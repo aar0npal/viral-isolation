@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Original art drop and design document (large; kept locally)
+design/
+.playwright-mcp
