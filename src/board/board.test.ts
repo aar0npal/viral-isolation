@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { EDGES, getNode, HOUSE_COUNT, linksFrom, NODES, SURVIVOR_SPAWNS } from "./board";
+import { EDGES, EXIT, getNode, HOUSE_COUNT, linksFrom, NODES, SURVIVOR_SPAWNS } from "./board";
+import { distancesTo } from "./distance";
 
 describe("board", () => {
   test("has unique nodes and 17 numbered houses", () => {
@@ -29,5 +30,19 @@ describe("board", () => {
       const [a, b] = [getNode(from), getNode(to)];
       expect(Math.hypot(a.x - b.x, a.y - b.y), `${from}-${to} (${kind})`).toBeLessThan(190);
     }
+  });
+
+  test("a survivor can reach the exit and every house from anywhere", () => {
+    const travel = { shortcuts: true, climbs: false, houses: true };
+    for (const goal of [EXIT, ...NODES.filter((n) => n.kind === "house").map((n) => n.id)]) {
+      expect(distancesTo(goal, travel).size, goal).toBe(NODES.length);
+    }
+  });
+
+  test("the Viral can roam most of the map without shortcuts", () => {
+    const travel = { shortcuts: false, climbs: false, houses: false };
+    const reach = distancesTo("v", travel);
+    expect(reach.has("c1")).toBe(true);
+    expect(reach.has("a1")).toBe(false);
   });
 });
