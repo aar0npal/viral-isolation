@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
+
+@font-face {
+  font-family: "House of Terror";
+  src: url("/fonts/HouseOfTerror.otf") format("opentype");
+  font-display: swap;
+}
+
+/* The art bible's palette: dark, cool and muted. Bright colours only mark things that matter. */
+@theme {
+  --color-ink: #0b0a0f;
+  --color-night: #17151d;
+  --color-slate: #2d2a38;
+  --color-moss: #363b35;
+  --color-fog: #7d8c86;
+  --color-bone: #e8e0d0;
+  --color-blood: #c4161c;
+  --color-virus: #4fae3a;
+  --color-event: #7a3fd6;
+  --color-spawn: #3b82d6;
+  --color-gate: #d8cf3a;
+
+  --font-sans: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "House of Terror", "Barlow Condensed", sans-serif;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow-ink: 0 3px 0 0 #000;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-ink text-bone font-sans text-lg leading-snug font-medium;
+    overscroll-behavior: none;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gate);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@theme {
+  --animate-tumble: tumble 520ms var(--ease-out) backwards;
+  --animate-banner: banner 2300ms var(--ease-out) both;
+  --animate-rise: rise 220ms var(--ease-out) backwards;
+
+  @keyframes tumble {
+    from {
+      transform: translateY(-46px) rotate(-260deg) scale(0.7);
+      opacity: 0;
+    }
+  }
+  @keyframes banner {
+    0% {
+      transform: translateY(14px) scale(0.96);
+      opacity: 0;
+    }
+    9%,
+    88% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-8px);
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+  }
+}
