@@ -1,0 +1,168 @@
+import {
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  Euler,
+  IcosahedronGeometry,
+  Matrix4,
+  Quaternion,
+  TorusGeometry,
+  Vector3,
+} from "three";
+
+type Triple = readonly [number, number, number];
+
+export interface Place {
+  at?: Triple;
+  /** Radians. */
+  turn?: Triple;
+  size?: number | Triple;
+  /** Pushes vertices around for a rough, hand-cut look. */
+  rough?: number;
+}
+
+const matrixFrom = ({ at = [0, 0, 0], turn = [0, 0, 0], size = 1 }: Place) =>
+  new Matrix4().compose(
+    new Vector3(...at),
+    new Quaternion().setFromEuler(new Euler(...turn)),
+    typeof size === "number" ? new Vector3(size, size, size) : new Vector3(...size),
+  );
+
+/** Same input, same wobble, so shared corners never split apart. */
+const wobble = (x: number, y: number, z: number, salt: number) => {
+  const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + salt * 53.3) * 43758.5453;
+  return (n - Math.floor(n)) * 2 - 1;
+};
+
+/**
+ * Builds a low-poly model out of coloured primitives and merges it into one geometry.
+ * All the game's models are made this way, so a whole village costs two draw calls.
+ */
+export class Kit {
+  #positions: number[] = [];
+  #normals: number[] = [];
+  #colors: number[] = [];
+  #outlines: number[] = [];
+  #matrix = new Matrix4();
+  #paint: (color: Color) => Color;
+
+  constructor(paint: (color: Color) => Color = (color) => color) {
+    this.#paint = paint;
+  }
+
+  /** Everything added inside `build` is moved, turned and scaled together. */
+  group(place: Place, build: (kit: this) => void) {
+    const before = this.#matrix.clone();
+    this.#matrix.multiply(matrixFrom(place));
+    build(this);
+    this.#matrix = before;
+    return this;
+  }
+
+  box(width: number, height: number, depth: number, color: string, place: Place = {}) {
+    return this.#add(new BoxGeometry(width, height, depth), color, place);
+  }
+
+  tube(top: number, bottom: number, height: number, color: string, place: Place = {}, sides = 7) {
+    return this.#add(new CylinderGeometry(top, bottom, height, sides), color, place);
+  }
+
+  cone(radius: number, height: number, color: string, place: Place = {}, sides = 6) {
+    return this.#add(new ConeGeometry(radius, height, sides), color, place);
+  }
+
+  ball(radius: number, color: string, place: Place = {}, detail = 1) {
+    return this.#add(new IcosahedronGeometry(radius, detail), color, place);
+  }
+
+  ring(radius: number, thickness: number, color: string, place: Place = {}, sides = 12) {
+    return this.#add(new TorusGeometry(radius, thickness, 5, sides), color, place);
+  }
+
+  /** A beam between two points: ropes, planks, branches. */
+  beam(from: Triple, to: Triple, radius: number, color: string, sides = 5, taper = 1) {
+    const a = new Vector3(...from);
+    const b = new Vector3(...to);
+    const axis = b.clone().sub(a);
+    const turn = new Euler().setFromQuaternion(
+      new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis.clone().normalize()),
+    );
+    const middle = a.add(b).multiplyScalar(0.5);
+    return this.tube(
+      radius * taper,
+      radius,
+      axis.length(),
+      color,
+      {
+        at: [middle.x, middle.y, middle.z],
+        turn: [turn.x, turn.y, turn.z],
+      },
+      sides,
+    );
+  }
+
+  #add(source: BufferGeometry, hex: string, place: Place) {
+    const geometry = source.index ? source.toNonIndexed() : source;
+    const position = geometry.getAttribute("position");
+    const { rough = 0 } = place;
+    const point = new Vector3();
+
+    if (rough > 0) {
+      for (let i = 0; i < position.count; i++) {
+        point.fromBufferAttribute(position, i);
+        const { x, y, z } = point;
+        const [rx, ry, rz] = [Math.round(x * 1e3) / 1e3, Math.round(y * 1e3) / 1e3, Math.round(z * 1e3) / 1e3];
+        position.setXYZ(
+          i,
+          x + wobble(rx, ry, rz, 1) * rough,
+          y + wobble(rx, ry, rz, 2) * rough,
+          z + wobble(rx, ry, rz, 3) * rough,
+        );
+      }
+    }
+    geometry.applyMatrix4(this.#matrix.clone().multiply(matrixFrom(place)));
+    geometry.computeVertexNormals();
+
+    // Outlines need normals averaged across faces, or the black hull cracks open at corners.
+    const normal = geometry.getAttribute("normal");
+    const shared = new Map<string, Vector3>();
+    const keyAt = (i: number) =>
+      `${position.getX(i).toFixed(3)},${position.getY(i).toFixed(3)},${position.getZ(i).toFixed(3)}`;
+    for (let i = 0; i < position.count; i++) {
+      const sum = shared.get(keyAt(i)) ?? new Vector3();
+      shared.set(keyAt(i), sum.add(point.fromBufferAttribute(normal, i)));
+    }
+
+    const color = this.#paint(new Color(hex));
+    for (let i = 0; i < position.count; i++) {
+      const smooth = shared.get(keyAt(i))!.clone().normalize();
+      this.#positions.push(position.getX(i), position.getY(i), position.getZ(i));
+      this.#normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+      this.#colors.push(color.r, color.g, color.b);
+      this.#outlines.push(smooth.x, smooth.y, smooth.z);
+    }
+    source.dispose();
+    geometry.dispose();
+    return this;
+  }
+
+  build(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(new Float32Array(this.#positions), 3));
+    geometry.setAttribute("normal", new BufferAttribute(new Float32Array(this.#normals), 3));
+    geometry.setAttribute("color", new BufferAttribute(new Float32Array(this.#colors), 3));
+    geometry.setAttribute("outline", new BufferAttribute(new Float32Array(this.#outlines), 3));
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+}
+
+/** Small helper for one-off models. */
+export const model = (build: (kit: Kit) => void, paint?: (color: Color) => Color) => {
+  const kit = new Kit(paint);
+  build(kit);
+  return kit.build();
+};
