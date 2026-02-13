@@ -1,0 +1,68 @@
+import { Canvas } from "@react-three/fiber";
+import { Suspense } from "react";
+import type { NodeId } from "../board/board";
+import type { GameState, Player } from "../engine";
+import { isActive, isSurvivor } from "../engine";
+import { Lights, Motes, Rain } from "./Atmosphere";
+import { CameraRig } from "./CameraRig";
+import { ObstaclePiece, Target } from "./Markers";
+import { Piece } from "./Piece";
+import { Gate, HouseNumbers, Village } from "./Village";
+
+export interface Choice {
+  nodes: readonly NodeId[];
+  color: string;
+}
+
+interface GameSceneProps {
+  state: GameState;
+  /** Nodes the player may click right now. */
+  choice: Choice | null;
+  onPick: (node: NodeId) => void;
+  focus: NodeId | null;
+  recenter: number;
+  activeId: string | null;
+}
+
+const byNode = (players: readonly Player[]) => Map.groupBy(players, (player) => player.pos);
+
+export function GameScene({ state, choice, onPick, focus, recenter, activeId }: GameSceneProps) {
+  const players = state.order.map((id) => state.players[id]!).filter(isActive);
+  const crowds = byNode(players);
+  const viewed = state.players[activeId ?? ""];
+  const searched = viewed && isSurvivor(viewed) ? viewed.visited : [];
+
+  return (
+    <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 17, 15], fov: 38, near: 0.5, far: 140 }}>
+      <color attach="background" args={["#0b0a0f"]} />
+      <fog attach="fog" args={["#0b0a0f", 34, 80]} />
+      <Lights rain={state.rain !== null} />
+      <Suspense fallback={null}>
+        <Village />
+        <HouseNumbers searched={searched} />
+      </Suspense>
+      <Gate open={state.gateOpen} />
+      {players.map((player) => {
+        const crowd = crowds.get(player.pos)!;
+        return (
+          <Piece
+            key={player.id}
+            player={player}
+            slot={crowd.indexOf(player)}
+            crowd={crowd.length}
+            active={player.id === activeId}
+          />
+        );
+      })}
+      {state.obstacles.map((obstacle) => (
+        <ObstaclePiece key={`${obstacle.node}-${obstacle.kind}`} {...obstacle} />
+      ))}
+      {choice?.nodes.map((node) => (
+        <Target key={node} node={node} color={choice.color} onPick={onPick} />
+      ))}
+      <Motes />
+      {state.rain !== null && <Rain />}
+      <CameraRig focus={focus} recenter={recenter} />
+    </Canvas>
+  );
+}
