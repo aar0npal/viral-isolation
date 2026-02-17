@@ -1,0 +1,156 @@
+import type { Mixer } from "./context";
+
+interface Tone {
+  /** Seconds from now. */
+  at?: number;
+  freq: number;
+  /** Slides to this frequency by the end. */
+  to?: number;
+  length: number;
+  gain?: number;
+  type?: OscillatorType;
+}
+
+interface Noise {
+  at?: number;
+  length: number;
+  gain?: number;
+  filter?: BiquadFilterType;
+  freq: number;
+  to?: number;
+  q?: number;
+}
+
+/** Fast attack, exponential tail. */
+function envelope({ ctx, effects }: Mixer, start: number, length: number, peak: number) {
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(peak, start + Math.min(0.012, length / 4));
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  gain.connect(effects);
+  return gain;
+}
+
+function tone(mixer: Mixer, { at = 0, freq, to, length, gain = 0.2, type = "sine" }: Tone) {
+  const start = mixer.ctx.currentTime + at;
+  const osc = mixer.ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  if (to) osc.frequency.exponentialRampToValueAtTime(to, start + length);
+  osc.connect(envelope(mixer, start, length, gain));
+  osc.start(start);
+  osc.stop(start + length);
+}
+
+let noiseBuffer: AudioBuffer | null = null;
+
+export function getNoise(ctx: AudioContext): AudioBuffer {
+  if (noiseBuffer) return noiseBuffer;
+  noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const samples = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  return noiseBuffer;
+}
+
+function noise(mixer: Mixer, { at = 0, length, gain = 0.2, filter = "bandpass", freq, to, q = 1 }: Noise) {
+  const start = mixer.ctx.currentTime + at;
+  const source = mixer.ctx.createBufferSource();
+  source.buffer = getNoise(mixer.ctx);
+  source.loop = true;
+  const biquad = mixer.ctx.createBiquadFilter();
+  biquad.type = filter;
+  biquad.Q.value = q;
+  biquad.frequency.setValueAtTime(freq, start);
+  if (to) biquad.frequency.exponentialRampToValueAtTime(to, start + length);
+  source.connect(biquad).connect(envelope(mixer, start, length, gain));
+  // A random offset keeps repeated sounds from being identical.
+  source.start(start, Math.random());
+  source.stop(start + length);
+}
+
+const vary = (value: number, amount = 0.15) => value * (1 + (Math.random() * 2 - 1) * amount);
+
+/** Every sound that is not one of the team's recordings. */
+export const SYNTH = {
+  click: (m) => tone(m, { freq: 520, to: 320, length: 0.05, gain: 0.08, type: "triangle" }),
+  dice: (m) => {
+    for (let i = 0; i < 9; i++) {
+      const at = i * 0.055 + Math.random() * 0.03;
+      noise(m, { at, length: 0.035, gain: 0.35 - i * 0.025, freq: vary(2600, 0.4), q: 4 });
+      tone(m, { at, freq: vary(900, 0.3), length: 0.03, gain: 0.06, type: "square" });
+    }
+  },
+  step: (m) => {
+    noise(m, { length: 0.09, gain: 0.22, filter: "lowpass", freq: vary(420) });
+    noise(m, { at: 0.03, length: 0.06, gain: 0.05, freq: vary(2200) });
+  },
+  card: (m) => noise(m, { length: 0.16, gain: 0.16, freq: 1200, to: 5200, q: 0.8 }),
+  trap: (m) => {
+    noise(m, { length: 0.05, gain: 0.5, filter: "highpass", freq: 2500 });
+    for (const freq of [1130, 1790, 2610]) tone(m, { freq, length: 0.35, gain: 0.08, type: "square" });
+    tone(m, { freq: 160, to: 60, length: 0.18, gain: 0.35 });
+  },
+  bite: (m) => {
+    tone(m, { freq: 190, to: 55, length: 0.5, gain: 0.3, type: "sawtooth" });
+    for (const at of [0.08, 0.17]) noise(m, { at, length: 0.07, gain: 0.45, freq: vary(1500), q: 2 });
+    noise(m, { at: 0.2, length: 0.3, gain: 0.2, filter: "lowpass", freq: 900, to: 150 });
+  },
+  kill: (m) => {
+    SYNTH.bite(m);
+    tone(m, { at: 0.35, freq: 90, to: 28, length: 1.4, gain: 0.5 });
+  },
+  vomit: (m) => {
+    for (let i = 0; i < 5; i++) {
+      noise(m, { at: i * 0.07, length: 0.14, gain: 0.3, freq: vary(700, 0.4), to: 180, q: 5 });
+    }
+  },
+  door: (m) => {
+    for (let i = 0; i < 7; i++) {
+      tone(m, { at: i * 0.06, freq: vary(210 + i * 18, 0.05), length: 0.07, gain: 0.05, type: "sawtooth" });
+    }
+    noise(m, { at: 0.45, length: 0.12, gain: 0.35, filter: "lowpass", freq: 300 });
+  },
+  gate: (m) => {
+    for (const [i, freq] of [660, 880].entries())
+      tone(m, { at: i * 0.13, freq, length: 0.12, gain: 0.1, type: "square" });
+    noise(m, { at: 0.32, length: 0.9, gain: 0.3, filter: "lowpass", freq: 500, to: 120 });
+    tone(m, { at: 1.1, freq: 85, to: 45, length: 0.4, gain: 0.45 });
+  },
+  cure: (m) => {
+    for (const [i, freq] of [523, 659, 784, 1047].entries()) tone(m, { at: i * 0.09, freq, length: 0.6, gain: 0.12 });
+  },
+  hit: (m) => {
+    noise(m, { length: 0.07, gain: 0.5, freq: 1800 });
+    for (const freq of [430, 1010]) tone(m, { freq, length: 0.4, gain: 0.14, type: "triangle" });
+    tone(m, { freq: 140, to: 50, length: 0.2, gain: 0.4 });
+  },
+  crash: (m) => {
+    noise(m, { length: 0.35, gain: 0.4, filter: "lowpass", freq: 900, to: 120 });
+    noise(m, { at: 0.05, length: 0.15, gain: 0.15, freq: 2400 });
+  },
+  skill: (m) => {
+    tone(m, { freq: 70, to: 210, length: 0.7, gain: 0.25, type: "sawtooth" });
+    tone(m, { at: 0.1, freq: 74, to: 223, length: 0.7, gain: 0.2, type: "sawtooth" });
+  },
+  turn: (m) => {
+    tone(m, { freq: 330, length: 0.18, gain: 0.08, type: "triangle" });
+    tone(m, { at: 0.1, freq: 440, length: 0.3, gain: 0.08, type: "triangle" });
+  },
+  round: (m) => tone(m, { freq: 110, length: 1.6, gain: 0.22, type: "triangle" }),
+  heartbeat: (m) => {
+    tone(m, { freq: 62, to: 40, length: 0.16, gain: 0.55 });
+    tone(m, { at: 0.22, freq: 54, to: 36, length: 0.2, gain: 0.4 });
+  },
+  win: (m) => {
+    for (const [i, freq] of [392, 494, 587, 784].entries()) {
+      tone(m, { at: i * 0.16, freq, length: 1.1, gain: 0.13, type: "triangle" });
+    }
+  },
+  lose: (m) => {
+    for (const [i, freq] of [311, 294, 233, 156].entries()) {
+      tone(m, { at: i * 0.28, freq, to: freq * 0.94, length: 1.2, gain: 0.13, type: "sawtooth" });
+    }
+  },
+} satisfies Record<string, (mixer: Mixer) => void>;
+
+export type SynthName = keyof typeof SYNTH;
