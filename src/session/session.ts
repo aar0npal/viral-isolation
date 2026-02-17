@@ -1,0 +1,43 @@
+import type { Action, GameView, PlayerId } from "../engine";
+
+export interface SessionSnapshot {
+  /** What the person at this screen may see. Null until the first state arrives. */
+  view: GameView | null;
+  /** The seat this screen may act for right now, or null while waiting. */
+  acting: PlayerId | null;
+  /** Shown once as a toast. A new object each time, so repeats still show. */
+  notice: { text: string } | null;
+  connected: boolean;
+}
+
+/** One interface for a local game and an online room. The game screen never knows which it has. */
+export interface Session {
+  mode: "local" | "online";
+  /** Room code, online only. */
+  code?: string;
+  subscribe(listener: () => void): () => void;
+  /** Must return the same object until something changes (for useSyncExternalStore). */
+  getSnapshot(): SessionSnapshot;
+  send(action: Action): void;
+  /** Starts timers or the connection. Safe to call again after `close`. */
+  open(): void;
+  close(): void;
+}
+
+/** Tiny observable used by both session types. */
+export class SnapshotStore {
+  #snapshot: SessionSnapshot = { view: null, acting: null, notice: null, connected: true };
+  #listeners = new Set<() => void>();
+
+  subscribe = (listener: () => void) => {
+    this.#listeners.add(listener);
+    return () => void this.#listeners.delete(listener);
+  };
+
+  getSnapshot = () => this.#snapshot;
+
+  update(patch: Partial<SessionSnapshot>) {
+    this.#snapshot = { ...this.#snapshot, ...patch };
+    for (const listener of this.#listeners) listener();
+  }
+}
