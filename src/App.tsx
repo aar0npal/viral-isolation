@@ -4,6 +4,7 @@ import Home from "./pages/Home";
 
 // Home loads at once. Each other page, including the 3D engine, waits until it is needed.
 const Rules = lazy(() => import("./pages/Rules"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 export function App() {
   return (
@@ -11,6 +12,7 @@ export function App() {
       <Routes>
         <Route index element={<Home />} />
         <Route path="rules" element={<Rules />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
   );
