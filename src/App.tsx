@@ -1,3 +1,17 @@
+import { lazy, Suspense } from "react";
+import { Route, Routes } from "react-router";
+import Home from "./pages/Home";
+
+// Home loads at once. Each other page, including the 3D engine, waits until it is needed.
+const Rules = lazy(() => import("./pages/Rules"));
+
 export function App() {
-  return <h1 className="font-title p-8 text-6xl">Viral Isolation</h1>;
+  return (
+    <Suspense fallback={<p className="grid h-dvh place-items-center text-2xl">Loading…</p>}>
+      <Routes>
+        <Route index element={<Home />} />
+        <Route path="rules" element={<Rules />} />
+      </Routes>
+    </Suspense>
+  );
 }
