@@ -1,0 +1,135 @@
+import { useEffect, useState } from "react";
+import type { NodeId } from "../board/board";
+import type { Action, GameView, Player } from "../engine";
+import { currentPlayer, legalSteps, pushTargets, spitTargets, viral } from "../engine";
+import type { Choice } from "../scene/GameScene";
+import { GameScene } from "../scene/GameScene";
+import type { Session } from "../session/session";
+import { Button } from "../ui/Button";
+import { ActionPanel, Prompt } from "./ActionPanel";
+import { Banner } from "./Banner";
+import { Dice } from "./Dice";
+import { Log } from "./Log";
+import { Menu } from "./Menu";
+import { MoveList } from "./MoveList";
+import { Results } from "./Results";
+import { TurnBar } from "./TurnBar";
+import { useSnapshot, useStory } from "./useSession";
+
+interface GameScreenProps {
+  session: Session;
+  onAgain: (() => void) | null;
+  onLeave: () => void;
+}
+
+/** What the acting player may click on the board. */
+function choiceFor(view: GameView, spitting: boolean): Choice | null {
+  if (view.phase.kind === "moving") return { nodes: legalSteps(view).map((link) => link.to), color: "#ffe27a" };
+  if (view.phase.kind === "push") return { nodes: pushTargets(view), color: "#ff6a5e" };
+  if (spitting && view.phase.kind === "ready") return { nodes: spitTargets(view), color: "#6fe04f" };
+  return null;
+}
+
+export function GameScreen({ session, onAgain, onLeave }: GameScreenProps) {
+  const { view, acting, notice, connected } = useSnapshot(session);
+  const banner = useStory(session);
+  const [spitting, setSpitting] = useState(false);
+  const [looking, setLooking] = useState<NodeId | null>(null);
+  const [recenter, setRecenter] = useState(0);
+  const [showLog, setShowLog] = useState(false);
+
+  if (!view) return <p className="grid h-full place-items-center text-2xl">Joining the game…</p>;
+
+  const active = currentPlayer(view);
+  const me: Player | null = acting ? view.players[acting]! : null;
+  const choice = me ? choiceFor(view, spitting) : null;
+  const send = (action: Action) => {
+    setSpitting(false);
+    setLooking(null);
+    session.send(action);
+  };
+  const pick = (node: NodeId) => {
+    if (view.phase.kind === "moving") send({ type: "step", to: node });
+    else if (view.phase.kind === "push") send({ type: "push", to: node });
+    else send({ type: "spit", node });
+  };
+  const lastRoll = view.log.findLast((entry) => entry.type === "roll" || entry.type === "turn");
+  const focus = looking ?? (view.phase.kind === "push" ? viral(view).pos : active.pos);
+
+  return (
+    <main className="relative h-dvh overflow-hidden select-none">
+      <GameScene state={view} choice={choice} onPick={pick} focus={focus} recenter={recenter} activeId={active.id} />
+
+      <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
+        <div className="pointer-events-auto grid gap-2">
+          <TurnBar
+            view={view}
+            onFocus={(player) => {
+              setLooking(player.pos);
+              setRecenter((n) => n + 1);
+            }}
+          />
+          <p className="flex items-center gap-3 text-xl font-bold drop-shadow-[0_2px_0_#000]">
+            Round {view.round}
+            {view.rain && <span className="text-[#9fd0e0]">Rain: steps halved</span>}
+            {view.gateOpen && <span className="text-gate">Gate open</span>}
+          </p>
+        </div>
+        <div className="pointer-events-auto flex gap-2">
+          <Button className="max-sm:hidden" aria-expanded={showLog} onClick={() => setShowLog(!showLog)}>
+            Log
+          </Button>
+          <Menu code={session.code} onLeave={onLeave} />
+        </div>
+      </header>
+
+      {showLog && (
+        <aside className="bg-night/95 shadow-ink absolute top-18 right-3 w-80 rounded-lg border-2 border-black p-3">
+          <Log view={view} />
+        </aside>
+      )}
+
+      {banner && <Banner key={banner.id} entry={banner} view={view} />}
+      <Notice notice={notice} connected={connected} />
+
+      <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
+        {choice && <MoveList nodes={choice.nodes} from={focus} onPick={pick} />}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {lastRoll?.type === "roll" && <Dice roll={lastRoll} />}
+          {me ? (
+            <ActionPanel key={me.id} view={view} me={me} send={send} spitting={spitting} setSpitting={setSpitting} />
+          ) : (
+            <Prompt title={waitingText(view)} />
+          )}
+        </div>
+      </footer>
+
+      {view.phase.kind === "over" && !banner && <Results view={view} onAgain={onAgain} onLeave={onLeave} />}
+    </main>
+  );
+}
+
+function waitingText(view: GameView) {
+  if (view.phase.kind === "over") return "Game over";
+  if (view.phase.kind === "defend") return "The Viral attacks…";
+  return `${currentPlayer(view).name} is ${view.phase.kind === "moving" ? "moving" : "thinking"}…`;
+}
+
+function Notice({ notice, connected }: { notice: { text: string } | null; connected: boolean }) {
+  const [hidden, setHidden] = useState<object | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setHidden(notice), 3200);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const text = connected ? (notice && notice !== hidden ? notice.text : null) : "Connection lost. Reconnecting…";
+  return (
+    <output className="absolute inset-x-0 top-28 flex justify-center px-4">
+      {text && (
+        <p className="bg-gate shadow-ink rounded-md border-2 border-black px-4 py-2 text-xl font-semibold text-black">
+          {text}
+        </p>
+      )}
+    </output>
+  );
+}
