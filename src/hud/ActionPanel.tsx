@@ -1,0 +1,293 @@
+import { useState } from "react";
+import type { Action, GameView, ItemId, Player, PlayerId, Survivor, Viral } from "../engine";
+import {
+  biteable,
+  canSkip,
+  canUse,
+  companions,
+  cureTargets,
+  currentPlayer,
+  diceCount,
+  getPlayer,
+  isActive,
+  isSurvivor,
+  itemTargets,
+  legalSteps,
+  spitTargets,
+  survivors,
+  weaponsOf,
+} from "../engine";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
+import { Portrait } from "../ui/Portrait";
+import { Hand } from "./Hand";
+import { SkillTree } from "./SkillTree";
+
+interface PanelProps {
+  view: GameView;
+  me: Player;
+  send: (action: Action) => void;
+  spitting: boolean;
+  setSpitting: (on: boolean) => void;
+}
+
+interface Aim {
+  title: string;
+  players: readonly Player[];
+  pick: (id: PlayerId) => void;
+}
+
+export function ActionPanel(props: PanelProps) {
+  const { view, me } = props;
+  if (view.phase.kind === "defend" && isSurvivor(me)) return <DefendPanel {...props} me={me} />;
+  if (view.phase.kind === "push") return <Prompt title="Where does the Viral land?" text="Pick a marked node." />;
+  if (view.phase.kind === "discard" && isSurvivor(me)) return <DiscardPanel {...props} me={me} />;
+  return isSurvivor(me) ? <SurvivorPanel {...props} me={me} /> : <ViralPanel {...props} me={me} />;
+}
+
+export function Prompt({ title, text }: { title: string; text?: string }) {
+  return (
+    <div className="max-w-60 grow sm:grow-0">
+      <p className="text-2xl leading-tight font-bold">{title}</p>
+      {text && <p className="text-bone/75 text-lg leading-tight">{text}</p>}
+    </div>
+  );
+}
+
+function DefendPanel({ me, send }: PanelProps & { me: Survivor }) {
+  const weapons = weaponsOf(me);
+  return (
+    <>
+      <Prompt title={`${me.name}, block the bite?`} text="Play a weapon, or take the bite and keep it." />
+      <Hand
+        survivor={me}
+        verb="Swing"
+        onPlay={(item) => {
+          const weapon = weapons.find((id) => id === item);
+          return weapon ? () => send({ type: "defend", player: me.id, item: weapon }) : null;
+        }}
+      />
+      <Button variant="danger" onClick={() => send({ type: "defend", player: me.id, item: null })}>
+        Take the bite
+      </Button>
+    </>
+  );
+}
+
+function DiscardPanel({ me, send }: PanelProps & { me: Survivor }) {
+  return (
+    <>
+      <Prompt title="Too many cards" text="Pick one to throw away." />
+      <Hand survivor={me} verb="Discard" onPlay={(item) => () => send({ type: "discard", item })} />
+    </>
+  );
+}
+
+function RollButtons({ view, send }: Pick<PanelProps, "view" | "send">) {
+  const dice = diceCount(view);
+  const bites = biteable(view).length > 0;
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="primary" className="min-h-14 px-6 text-2xl" onClick={() => send({ type: "roll" })}>
+        {bites ? "Bite" : `Roll ${dice} ${dice === 1 ? "die" : "dice"}`}
+      </Button>
+      <Button
+        className="min-h-14"
+        disabled={!canSkip(view)}
+        title={canSkip(view) ? "Stay put and draw a random event" : "You can only skip every other round"}
+        onClick={() => send({ type: "skip" })}
+      >
+        Stay put
+      </Button>
+    </div>
+  );
+}
+
+function movingPrompt(view: GameView) {
+  if (view.phase.kind !== "moving") return null;
+  const { steps } = view.phase;
+  if (legalSteps(view).length === 0) return <Prompt title="No steps left" />;
+  return <Prompt title={`${steps} ${steps === 1 ? "step" : "steps"} left`} text="Click a marked node to move." />;
+}
+
+function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
+  const [aim, setAim] = useState<Aim | null>(null);
+  const [trading, setTrading] = useState(false);
+  const ready = view.phase.kind === "ready";
+  const friends = companions(view);
+  const patients = cureTargets(view);
+
+  const play = (item: ItemId) => {
+    if (item === "cure" && patients.length > 0) {
+      const cure = (target: PlayerId) => send({ type: "cure", target });
+      if (patients.length === 1) return () => cure(patients[0]!.id);
+      return () => setAim({ title: "Cure whom?", players: patients, pick: cure });
+    }
+    if (!canUse(view, item)) return null;
+    const targets = itemTargets(view, item);
+    if (targets.length === 0) return () => send({ type: "use", item });
+    const title = item === "swapper" ? "Swap places with whom?" : "Summon whom?";
+    return () => setAim({ title, players: targets, pick: (target) => send({ type: "use", item, target }) });
+  };
+
+  const canTrade = friends.length > 0 && me.items.length + me.keycards > 0;
+  const mustEnd = view.phase.kind === "moving" && legalSteps(view).length === 0;
+
+  return (
+    <>
+      {ready ? (
+        <Prompt
+          title={`${me.name}, your move`}
+          text={me.infected ? "You are infected. Find a healthy survivor with a cure." : "Play cards first, then roll."}
+        />
+      ) : (
+        movingPrompt(view)
+      )}
+      <Hand survivor={me} onPlay={play} />
+      <div className="flex flex-wrap gap-2">
+        {ready && <RollButtons view={view} send={send} />}
+        {canTrade && <Button onClick={() => setTrading(true)}>Give a card</Button>}
+        {mustEnd && (
+          <Button variant="primary" onClick={() => send({ type: "end" })}>
+            End turn
+          </Button>
+        )}
+      </div>
+      {aim && <AimDialog aim={aim} onClose={() => setAim(null)} />}
+      {trading && canTrade && (
+        <TradeDialog
+          me={me}
+          friends={friends}
+          onGive={(target, what) => {
+            send({ type: "give", target, what });
+            setTrading(false);
+          }}
+          onClose={() => setTrading(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function AimDialog({ aim, onClose }: { aim: Aim; onClose: () => void }) {
+  return (
+    <Dialog title={aim.title} onClose={onClose}>
+      <ul className="grid gap-2">
+        {aim.players.map((player) => (
+          <li key={player.id}>
+            <Button
+              className="w-full justify-start"
+              onClick={() => {
+                aim.pick(player.id);
+                onClose();
+              }}
+            >
+              <Portrait player={player} className="my-1 size-11" />
+              {player.name}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
+  );
+}
+
+interface TradeDialogProps {
+  me: Survivor;
+  friends: readonly Survivor[];
+  onGive: (target: PlayerId, what: ItemId | "keycard") => void;
+  onClose: () => void;
+}
+
+function TradeDialog({ me, friends, onGive, onClose }: TradeDialogProps) {
+  const [target, setTarget] = useState(friends[0]!.id);
+  const options: (ItemId | "keycard")[] = [...(me.keycards > 0 ? (["keycard"] as const) : []), ...new Set(me.items)];
+  return (
+    <Dialog title="Give a card" onClose={onClose}>
+      <fieldset className="mb-4 flex flex-wrap gap-2">
+        <legend className="mb-1">To</legend>
+        {friends.map((friend) => (
+          <Button
+            key={friend.id}
+            aria-pressed={friend.id === target}
+            variant={friend.id === target ? "primary" : "ghost"}
+            onClick={() => setTarget(friend.id)}
+          >
+            {friend.name}
+          </Button>
+        ))}
+      </fieldset>
+      <ul className="flex flex-wrap gap-2">
+        {options.map((what) => (
+          <li key={what}>
+            <button type="button" onClick={() => onGive(target, what)} aria-label={`Give ${what}`}>
+              <img
+                src={`/cards/${what}.webp`}
+                alt=""
+                className="hover:border-gate w-24 rounded-md border-2 border-black"
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
+  );
+}
+
+function ViralPanel({ view, me, send, spitting, setSpitting }: PanelProps & { me: Viral }) {
+  const [open, setOpen] = useState<"skills" | "peek" | null>(null);
+  const ready = view.phase.kind === "ready";
+  const isMine = currentPlayer(view).id === me.id;
+  const peeked = view.flags.peeked ? getPlayer(view, view.flags.peeked) : null;
+
+  return (
+    <>
+      {ready ? <Prompt title={`${me.name}, hunt`} text="Mutate or use skills, then roll." /> : movingPrompt(view)}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button onClick={() => setOpen("skills")}>Mutations ({me.points})</Button>
+        {ready && me.rats > 0 && (
+          <Button onClick={() => send({ type: "eat-rat" })}>
+            <img src="/tokens/rat.webp" alt="" className="size-8" /> Eat rat ({me.rats})
+          </Button>
+        )}
+        {ready && me.skills.includes("acidReflux") && !view.flags.spat && (
+          <Button
+            aria-pressed={spitting}
+            variant={spitting ? "primary" : "ghost"}
+            disabled={spitTargets(view).length === 0}
+            onClick={() => setSpitting(!spitting)}
+          >
+            {spitting ? "Pick a node" : "Spit acid"}
+          </Button>
+        )}
+        {ready && me.skills.includes("mindsEye") && !peeked && (
+          <Button onClick={() => setOpen("peek")}>Read a mind</Button>
+        )}
+      </div>
+      {ready && <RollButtons view={view} send={send} />}
+      {peeked && isSurvivor(peeked) && (
+        <p className="bg-slate rounded-md border-2 border-black px-3 py-1.5">
+          {peeked.name} holds {peeked.items.length > 0 ? peeked.items.join(", ") : "nothing"}.
+        </p>
+      )}
+      {open === "skills" && (
+        <SkillTree
+          viral={me}
+          canSpend={ready && isMine}
+          onLearn={(skill) => send({ type: "learn", skill })}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {open === "peek" && (
+        <AimDialog
+          aim={{
+            title: "Whose hand do you want to see?",
+            players: survivors(view).filter(isActive),
+            pick: (target) => send({ type: "peek", target }),
+          }}
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </>
+  );
+}
