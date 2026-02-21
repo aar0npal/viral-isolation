@@ -5,6 +5,7 @@ import Home from "./pages/Home";
 // Home loads at once. Each other page, including the 3D engine, waits until it is needed.
 const NewGame = lazy(() => import("./pages/NewGame"));
 const Play = lazy(() => import("./pages/Play"));
+const Companion = lazy(() => import("./pages/Companion"));
 const Rules = lazy(() => import("./pages/Rules"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -15,6 +16,7 @@ export function App() {
         <Route index element={<Home />} />
         <Route path="new" element={<NewGame />} />
         <Route path="play" element={<Play />} />
+        <Route path="companion" element={<Companion />} />
         <Route path="rules" element={<Rules />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

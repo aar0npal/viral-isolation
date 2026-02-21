@@ -28,6 +28,9 @@ export default function Home() {
           <Link to="/new" className={buttonClass("primary", "min-h-14 px-7 text-2xl hover:bg-[#d92229]")}>
             Play now
           </Link>
+          <Link to="/companion" className={buttonClass("ghost", "min-h-14 px-6 text-2xl hover:bg-[#3a3648]")}>
+            I have the board
+          </Link>
           <Link to="/rules" className={buttonClass("ghost", "min-h-14 px-6 text-2xl hover:bg-[#3a3648]")}>
             Rules
           </Link>
