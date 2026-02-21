@@ -1,0 +1,86 @@
+import * as z from "zod";
+import type { Action, GameView, PlayerId } from "../engine";
+import { ITEM_IDS, SKILL_IDS } from "../engine";
+
+/** No 0/O or 1/I, so a code survives being read out loud. */
+export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const CODE_LENGTH = 4;
+export const ROOM_CODE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
+
+export const MAX_MESSAGE_LENGTH = 2048;
+export const NAME_LENGTH = 16;
+export const LOOKS = { survivor: 8, viral: 2 } as const;
+
+/** WebSocket close codes after which reconnecting is pointless. */
+export const CLOSE = { replaced: 4001, refused: 4003, notFound: 4004, left: 4005 } as const;
+
+/** Heartbeat frames. The server answers these without waking up. */
+export const PING = "ping";
+export const PONG = "pong";
+
+const id = z.string().min(1).max(40);
+const item = z.enum(ITEM_IDS);
+
+export const actionSchema: z.ZodType<Action> = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("learn"), skill: z.enum(SKILL_IDS) }),
+  z.object({ type: z.literal("peek"), target: id }),
+  z.object({ type: z.literal("spit"), node: id }),
+  z.object({ type: z.literal("eat-rat") }),
+  z.object({ type: z.literal("use"), item, target: id.optional() }),
+  z.object({ type: z.literal("give"), target: id, what: z.union([item, z.literal("keycard")]) }),
+  z.object({ type: z.literal("cure"), target: id }),
+  z.object({ type: z.literal("roll") }),
+  z.object({ type: z.literal("skip") }),
+  z.object({ type: z.literal("step"), to: id }),
+  z.object({ type: z.literal("end") }),
+  z.object({ type: z.literal("defend"), player: id, item: z.enum(["pan", "bat"]).nullable() }),
+  z.object({ type: z.literal("push"), to: id }),
+  z.object({ type: z.literal("discard"), item }),
+]);
+
+const role = z.enum(["survivor", "viral"]);
+const look = z.number().int().min(1).max(LOOKS.survivor);
+const name = z.string().trim().min(1).max(NAME_LENGTH);
+
+export const clientMessageSchema = z.discriminatedUnion("type", [
+  /** Must be the first message. `token` reclaims a seat after a dropped connection. */
+  z.object({ type: z.literal("join"), name, token: z.string().max(64).optional() }),
+  /** Changes your own seat. The host may also edit bots by passing `seat`. */
+  z.object({
+    type: z.literal("pick"),
+    seat: id.optional(),
+    name: name.optional(),
+    role: role.optional(),
+    look: look.optional(),
+  }),
+  z.object({ type: z.literal("add-bot") }),
+  z.object({ type: z.literal("remove-bot"), seat: id }),
+  z.object({ type: z.literal("start") }),
+  z.object({ type: z.literal("action"), action: actionSchema }),
+  z.object({ type: z.literal("rematch") }),
+  z.object({ type: z.literal("leave") }),
+]);
+
+export type ClientMessage = z.infer<typeof clientMessageSchema>;
+
+export interface LobbySeat {
+  id: PlayerId;
+  name: string;
+  role: "survivor" | "viral";
+  look: number;
+  bot: boolean;
+  connected: boolean;
+}
+
+export interface LobbyState {
+  code: string;
+  host: PlayerId | null;
+  seats: LobbySeat[];
+  started: boolean;
+}
+
+export type ServerMessage =
+  | { type: "welcome"; seat: PlayerId; token: string }
+  | { type: "lobby"; lobby: LobbyState }
+  | { type: "view"; view: GameView; acting: PlayerId | null }
+  | { type: "notice"; text: string };
