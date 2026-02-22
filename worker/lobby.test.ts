@@ -1,0 +1,72 @@
+import { describe, expect, test } from "bun:test";
+import { createGame } from "../src/engine";
+import { addBot, addPerson, createLobby, pick, publicLobby, removeBot, removePerson, seatsToStart } from "./lobby";
+
+const room = (...names: string[]) => {
+  const lobby = createLobby("ABCD");
+  for (const name of names) addPerson(lobby, name, name, `token-${name}`);
+  return lobby;
+};
+
+describe("lobby", () => {
+  test("the first person hosts, and duty passes on when they leave", () => {
+    const lobby = room("ann", "ben");
+    expect(lobby.host).toBe("ann");
+    removePerson(lobby, "ann");
+    expect(lobby.host).toBe("ben");
+    removePerson(lobby, "ben");
+    expect(lobby.host).toBeNull();
+  });
+
+  test("holds four survivors and one Viral, then is full", () => {
+    const lobby = room("a", "b", "c", "d", "e");
+    expect(lobby.seats.map((seat) => seat.role)).toEqual(["survivor", "survivor", "survivor", "survivor", "viral"]);
+    expect(() => addPerson(lobby, "f", "f", "t")).toThrow("full");
+  });
+
+  test("repeated names get a number and stay within the limit", () => {
+    const lobby = room("ann");
+    expect(addPerson(lobby, "Ann", "x", "t").name).toBe("Ann 2");
+    addPerson(lobby, "abcdefghijklmnop", "y", "t");
+    expect(addPerson(lobby, "abcdefghijklmnop", "z", "t").name).toBe("abcdefghijklmn 2");
+  });
+
+  test("only the host manages bots, and people cannot be removed as bots", () => {
+    const lobby = room("ann", "ben");
+    expect(() => addBot(lobby, "ben", "bot")).toThrow("host");
+    addBot(lobby, "ann", "bot");
+    expect(lobby.seats.at(-1)).toMatchObject({ role: "viral", bot: true });
+    expect(() => removeBot(lobby, "ann", "ben")).toThrow("not a bot");
+    removeBot(lobby, "ann", "bot");
+    expect(lobby.seats).toHaveLength(2);
+  });
+
+  test("a person takes the Viral from a bot but not from a person", () => {
+    const lobby = room("ann", "ben");
+    addBot(lobby, "ann", "bot");
+    pick(lobby, "ann", { type: "pick", role: "viral" });
+    expect(lobby.seats.map((seat) => seat.role)).toEqual(["viral", "survivor", "survivor"]);
+    expect(() => pick(lobby, "ben", { type: "pick", role: "viral" })).toThrow("Someone else");
+  });
+
+  test("characters stay unique", () => {
+    const lobby = room("ann", "ben");
+    expect(() => pick(lobby, "ann", { type: "pick", look: 2 })).toThrow("already picked");
+    pick(lobby, "ann", { type: "pick", look: 5 });
+    expect(lobby.seats[0]!.look).toBe(5);
+    expect(() => pick(lobby, "ben", { type: "pick", seat: "ann", look: 3 })).toThrow("host");
+  });
+
+  test("starts only with a Viral and two survivors", () => {
+    const lobby = room("ann");
+    expect(() => seatsToStart(lobby, "ann")).toThrow("Viral");
+    addBot(lobby, "ann", "b1");
+    expect(() => seatsToStart(lobby, "ann")).toThrow("survivors");
+    addBot(lobby, "ann", "b2");
+    expect(() => createGame(seatsToStart(lobby, "ann"), 1)).not.toThrow();
+  });
+
+  test("tokens never appear in what others see", () => {
+    expect(JSON.stringify(publicLobby(room("ann"), false, () => true))).not.toContain("token");
+  });
+});
