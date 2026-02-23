@@ -1,0 +1,54 @@
+import { useFrame } from "@react-three/fiber";
+import type { RefObject } from "react";
+import { useRef } from "react";
+import type { Group } from "three";
+import type { Player } from "../engine";
+import type { Body } from "./people";
+import { bodyFor, JOINTS } from "./people";
+import { Inked } from "./toon";
+
+const PARTS = Object.keys(JOINTS) as (keyof Body)[];
+
+interface FigureProps {
+  role: Player["role"];
+  look: number;
+  infected?: boolean;
+  /** Swing of the legs, from -1 to 1. Leave it out for someone standing still. */
+  stride?: RefObject<number>;
+}
+
+/** One character who breathes, looks around and swings their limbs. */
+export function Figure({ role, look, infected = false, stride }: FigureProps) {
+  const limbs = useRef<Partial<Record<keyof Body, Group | null>>>({});
+  const body = bodyFor(role, look, infected);
+  const undead = role === "viral" || infected;
+
+  useFrame(({ clock }) => {
+    const time = clock.elapsedTime + look * 1.7;
+    const step = stride?.current ?? 0;
+    const breath = Math.sin(time * (undead ? 1.6 : 2.4));
+    const { armLeft, armRight, legLeft, legRight, head, torso } = limbs.current;
+    armLeft?.rotation.set(undead ? -1.35 + breath * 0.1 : step * 0.9, 0, undead ? 0.1 : -0.12 - breath * 0.03);
+    armRight?.rotation.set(undead ? -1.1 - breath * 0.14 : -step * 0.9, 0, undead ? -0.1 : 0.12 + breath * 0.03);
+    legLeft?.rotation.set(-step * 0.8, 0, 0);
+    legRight?.rotation.set(step * 0.8, 0, 0);
+    head?.rotation.set(undead ? 0.12 : 0, Math.sin(time * 0.7) * 0.14, undead ? Math.sin(time * 0.9) * 0.16 : 0);
+    torso?.scale.setY(1 + breath * 0.015);
+  });
+
+  return (
+    <group scale={role === "viral" ? 1.28 : 1.12} dispose={null}>
+      {PARTS.map((part) => (
+        <group
+          key={part}
+          position={JOINTS[part]}
+          ref={(group) => {
+            limbs.current[part] = group;
+          }}
+        >
+          <Inked geometry={body[part]} fine />
+        </group>
+      ))}
+    </group>
+  );
+}

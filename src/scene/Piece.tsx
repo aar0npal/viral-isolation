@@ -5,9 +5,7 @@ import { MathUtils, Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { getNode, linksFrom, toWorld } from "../board/board";
 import type { Player } from "../engine";
-import type { Body } from "./people";
-import { bodyFor, JOINTS } from "./people";
-import { Inked } from "./toon";
+import { Figure } from "./Figure";
 
 interface Hop {
   to: Vector3;
@@ -51,10 +49,8 @@ interface PieceProps {
 
 export function Piece({ player, slot, crowd, active }: PieceProps) {
   const infected = player.role === "survivor" && player.infected;
-  const body = bodyFor(player.role, player.look, infected);
-
   const root = useRef<Group>(null);
-  const limbs = useRef<Partial<Record<keyof Body, Group | null>>>({});
+  const stride = useRef(0);
   const ring = useRef<Mesh>(null);
   const queue = useRef<Hop[]>([]);
   const motion = useRef({ node: player.pos, progress: 1, from: new Vector3(), facing: 0 });
@@ -76,10 +72,9 @@ export function Piece({ player, slot, crowd, active }: PieceProps) {
     const group = root.current;
     if (!group) return;
     const delta = Math.min(rawDelta, 0.05);
-    const time = clock.elapsedTime + player.look * 1.7;
     const state = motion.current;
     const hop = queue.current[0];
-    let stride = 0;
+    stride.current = 0;
 
     if (hop) {
       if (state.progress >= 1) {
@@ -97,7 +92,7 @@ export function Piece({ player, slot, crowd, active }: PieceProps) {
         group.position.y += Math.sin(t * Math.PI) * hop.arc;
         const [dx, dz] = [hop.to.x - state.from.x, hop.to.z - state.from.z];
         if (Math.hypot(dx, dz) > 0.5) state.facing = Math.atan2(dx, dz);
-        stride = Math.sin(t * Math.PI * 2);
+        stride.current = Math.sin(t * Math.PI * 2);
       }
       if (t >= 1) {
         group.scale.setScalar(1);
@@ -111,44 +106,17 @@ export function Piece({ player, slot, crowd, active }: PieceProps) {
     const turn = Math.atan2(Math.sin(state.facing - group.rotation.y), Math.cos(state.facing - group.rotation.y));
     group.rotation.y += turn * Math.min(1, delta * 12);
 
-    const undead = player.role === "viral" || infected;
-    const breath = Math.sin(time * (undead ? 1.6 : 2.4));
-    const { armLeft, armRight, legLeft, legRight, head, torso } = limbs.current;
-    if (armLeft && armRight) {
-      armLeft.rotation.set(undead ? -1.35 + breath * 0.1 : stride * 0.9, 0, undead ? 0.1 : -0.12 - breath * 0.03);
-      armRight.rotation.set(undead ? -1.1 - breath * 0.14 : -stride * 0.9, 0, undead ? -0.1 : 0.12 + breath * 0.03);
-    }
-    if (legLeft && legRight) {
-      legLeft.rotation.x = -stride * 0.8;
-      legRight.rotation.x = stride * 0.8;
-    }
-    if (head)
-      head.rotation.set(undead ? 0.12 : 0, Math.sin(time * 0.7) * 0.14, undead ? Math.sin(time * 0.9) * 0.16 : 0);
-    if (torso) torso.scale.y = 1 + breath * 0.015;
-    if (ring.current) ring.current.rotation.z = time * 0.8;
+    if (ring.current) ring.current.rotation.z = clock.elapsedTime * 0.8;
   });
 
   const start = standingSpot(player.pos, slot, crowd);
-  const parts = Object.keys(JOINTS) as (keyof Body)[];
   return (
     <group
       ref={root}
       dispose={null}
       onUpdate={(group) => void (group.userData.placed ??= group.position.copy(start) && true)}
     >
-      <group scale={player.role === "viral" ? 1.28 : 1.12}>
-        {parts.map((part) => (
-          <group
-            key={part}
-            position={JOINTS[part]}
-            ref={(group) => {
-              limbs.current[part] = group;
-            }}
-          >
-            <Inked geometry={body[part]} fine />
-          </group>
-        ))}
-      </group>
+      <Figure role={player.role} look={player.look} infected={infected} stride={stride} />
       {active && (
         <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
           <ringGeometry args={[0.6, 0.72, 6]} />
