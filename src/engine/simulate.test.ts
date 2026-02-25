@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { GameState, Seat } from "./index";
+import type { BotLevel, GameState, PlayerId, Seat } from "./index";
 import { actors, applyAction, chooseAction, createGame, isSurvivor } from "./index";
 
 const seats = (survivors: number): Seat[] => [
@@ -16,11 +16,11 @@ const seats = (survivors: number): Seat[] => [
   { id: "z", name: "Viral", role: "viral", look: 1, bot: true },
 ];
 
-function play(survivors: number, seed: number): GameState {
+function play(survivors: number, seed: number, level: (id: PlayerId) => BotLevel = () => "sharp"): GameState {
   let state = createGame(seats(survivors), seed);
   for (let i = 0; i < 6000 && state.phase.kind !== "over"; i++) {
     const [actor] = actors(state);
-    state = applyAction(state, actor!, chooseAction(state, actor!));
+    state = applyAction(state, actor!, chooseAction(state, actor!, level(actor!)));
     const held = Object.values(state.players)
       .filter(isSurvivor)
       .flatMap((s) => s.items).length;
@@ -47,3 +47,15 @@ describe("bots play whole games by the rules", () => {
     }, 30_000);
   }
 });
+
+test("a relaxed Viral catches fewer sharp survivors", () => {
+  const infections = (level: BotLevel) => {
+    let total = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const { players } = play(4, seed, (id) => (id === "z" ? level : "sharp"));
+      total += Object.values(players).filter((p) => isSurvivor(p) && (p.infected || p.dead)).length;
+    }
+    return total;
+  };
+  expect(infections("relaxed")).toBeLessThan(infections("sharp"));
+}, 30_000);

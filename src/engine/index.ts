@@ -6,4 +6,5 @@ export * from "./setup";
 export * from "./skills";
 export * from "./types";
 export * from "./view";
+export type { BotLevel } from "./bot";
 export { chooseAction } from "./bot";

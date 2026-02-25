@@ -35,14 +35,16 @@ const viralTravel = (player: Viral): Travel => ({
 const FAR = 99;
 const distance = (from: NodeId, goal: NodeId, travel: Travel) => distancesTo(goal, travel).get(from) ?? FAR;
 
-/** Picks a move using only what this player could see at a real table. */
-export function chooseAction(state: GameState, id: PlayerId): Action {
+export type BotLevel = "relaxed" | "sharp";
+
+/** Picks a move using only what this player could see at a real table. Relaxed bots wander off now and then. */
+export function chooseAction(state: GameState, id: PlayerId, level: BotLevel = "sharp"): Action {
   const me = getPlayer(state, id);
   const { phase } = state;
   if (phase.kind === "defend") return { type: "defend", player: id, item: weaponsOf(me as Survivor)[0] ?? null };
   if (phase.kind === "push") return { type: "push", to: furthestPush(state) };
   if (phase.kind === "discard") return { type: "discard", item: worstItem(me as Survivor) };
-  if (phase.kind === "moving") return move(state, me);
+  if (phase.kind === "moving") return move(state, me, level);
   return isSurvivor(me) ? prepareSurvivor(state, me) : prepareViral(state, me);
 }
 
@@ -152,8 +154,12 @@ function judgeViral(state: GameState, me: Viral): Judge {
 
 const SEARCH_LIMIT = 4000;
 
+/** Moments when even a careless player pays attention. */
+const inDanger = (state: GameState, me: Player) =>
+  isSurvivor(me) && distance(viral(state).pos, me.pos, viralTravel(viral(state))) <= 3;
+
 /** Walks every route the roll allows and takes the first step of the best one. */
-function move(state: GameState, me: Player): Action {
+function move(state: GameState, me: Player, level: BotLevel): Action {
   if (state.phase.kind !== "moving") return { type: "end" };
   if (isSurvivor(me)) {
     const patient = cureTargets(state)[0];
@@ -165,6 +171,11 @@ function move(state: GameState, me: Player): Action {
 
   const options = legalSteps(state);
   if (options.length === 0) return { type: "end" };
+  if (level === "relaxed" && !inDanger(state, me)) {
+    // Taken from the dice seed instead of a new roll, so a replayed game makes the same mistakes.
+    const whim = (state.rng ^ (state.phase.steps * 0x9e3779b1)) >>> 0;
+    if (whim % 100 < 45) return { type: "step", to: options[whim % options.length]!.to };
+  }
 
   const judge = isSurvivor(me) ? judgeSurvivor(state, me) : judgeViral(state, me);
   let budget = SEARCH_LIMIT;
