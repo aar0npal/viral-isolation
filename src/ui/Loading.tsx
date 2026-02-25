@@ -1,0 +1,28 @@
+import { useState } from "react";
+import { TIPS } from "./tips";
+
+/** Covers the screen while a page or the village loads, and teaches one thing meanwhile. */
+export function Loading({ label = "Loading", done = false }: { label?: string; done?: boolean }) {
+  const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]!);
+  return (
+    <div
+      className={`bg-ink fixed inset-0 z-30 grid place-items-center p-6 transition-opacity duration-500 ease-out ${done ? "pointer-events-none opacity-0" : "animate-fade"}`}
+      aria-hidden={done}
+    >
+      <div className="grid max-w-md justify-items-center gap-6 text-center landscape:max-w-2xl landscape:grid-cols-[auto_1fr] landscape:text-left">
+        <img
+          src={`/cards/${tip.card}.webp`}
+          alt=""
+          className="animate-deal shadow-ink w-32 rounded-lg border-2 border-black sm:w-44"
+        />
+        <div className="grid gap-4">
+          <p className="min-h-20 text-2xl text-balance">{tip.text}</p>
+          <div className="bg-night h-3 overflow-hidden rounded-full border-2 border-black">
+            <div className="animate-crawl bg-blood h-full w-2/5 rounded-full" />
+          </div>
+          <output className="text-bone/75">{label}…</output>
+        </div>
+      </div>
+    </div>
+  );
+}

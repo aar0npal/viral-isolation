@@ -9,6 +9,9 @@
   font-display: swap;
 }
 
+/* Phones held sideways. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 520px));
+
 /* The art bible's palette: dark, cool and muted. Bright colours only mark things that matter. */
 @theme {
   --color-ink: #0b0a0f;
@@ -75,6 +78,46 @@
   --animate-banner: banner 2300ms var(--ease-out) both;
   --animate-rise: rise 220ms var(--ease-out) backwards;
 
+  /* Pages and cards arrive. */
+  --animate-fade: fade 260ms 120ms var(--ease-out) backwards;
+  --animate-page: rise 320ms var(--ease-out) backwards;
+  --animate-deal: deal 520ms var(--ease-out) backwards;
+  --animate-crawl: crawl 1300ms ease-in-out infinite;
+  /* The title lands like a stamp, then the menu slides in one row at a time. */
+  --animate-stamp: stamp 480ms var(--ease-out) backwards;
+  --animate-slide: slide 380ms var(--ease-out) backwards;
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes deal {
+    from {
+      transform: translateY(40px) rotate(-14deg);
+      opacity: 0;
+    }
+  }
+  @keyframes crawl {
+    from {
+      transform: translateX(-110%);
+    }
+    to {
+      transform: translateX(270%);
+    }
+  }
+  @keyframes stamp {
+    from {
+      transform: scale(1.35) rotate(-3deg);
+      opacity: 0;
+    }
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(-36px);
+      opacity: 0;
+    }
+  }
   @keyframes tumble {
     from {
       transform: translateY(-46px) rotate(-260deg) scale(0.7);
