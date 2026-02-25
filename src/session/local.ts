@@ -1,4 +1,4 @@
-import type { Action, GameState, PlayerId, Seat } from "../engine";
+import type { Action, BotLevel, GameState, PlayerId, Seat } from "../engine";
 import { actors, applyAction, chooseAction, createGame, getPlayer, RuleError, viewFor } from "../engine";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
@@ -6,9 +6,18 @@ import { SnapshotStore } from "./session";
 /** Long enough to follow what a bot does, short enough not to bore. */
 const BOT_DELAY = { step: 330, other: 900 };
 
+/** One action and who took it. A seed and a list of these rebuild any game exactly. */
+export interface Move {
+  by: PlayerId;
+  action: Action;
+}
+
 export interface LocalOptions {
   seats: Seat[];
   seed: number;
+  level?: BotLevel;
+  /** Moves already made, to continue an earlier game. Throws `RuleError` if they do not fit the rules. */
+  moves?: readonly Move[];
   /** Multiplies bot delays. Tests use 0. */
   pace?: number;
 }
@@ -20,15 +29,23 @@ export class LocalSession implements Session {
   #store = new SnapshotStore();
   #timer: ReturnType<typeof setTimeout> | undefined;
   #pace: number;
+  #level: BotLevel;
+  #moves: Move[];
 
-  constructor({ seats, seed, pace = 1 }: LocalOptions) {
+  constructor({ seats, seed, level = "sharp", moves = [], pace = 1 }: LocalOptions) {
     this.#pace = pace;
-    this.#state = createGame(seats, seed);
+    this.#level = level;
+    this.#moves = [...moves];
+    this.#state = moves.reduce((state, { by, action }) => applyAction(state, by, action), createGame(seats, seed));
     this.#publish();
   }
 
   subscribe = this.#store.subscribe;
   getSnapshot = this.#store.getSnapshot;
+
+  get moves(): readonly Move[] {
+    return this.#moves;
+  }
 
   send(action: Action) {
     const { acting } = this.#store.getSnapshot();
@@ -46,6 +63,7 @@ export class LocalSession implements Session {
   #apply(by: PlayerId, action: Action) {
     try {
       this.#state = applyAction(this.#state, by, action);
+      this.#moves.push({ by, action });
       this.#publish();
       this.#wakeBot();
     } catch (error) {
@@ -68,7 +86,7 @@ export class LocalSession implements Session {
     clearTimeout(this.#timer);
     const bot = actors(this.#state).find((id) => getPlayer(this.#state, id).bot);
     if (!bot) return;
-    const action = chooseAction(this.#state, bot);
+    const action = chooseAction(this.#state, bot, this.#level);
     const delay = action.type === "step" ? BOT_DELAY.step : BOT_DELAY.other;
     this.#timer = setTimeout(() => this.#apply(bot, action), delay * this.#pace);
   }
