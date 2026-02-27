@@ -24,6 +24,8 @@ export const JOINTS = {
 
 export interface Look {
   title: string;
+  /** One line for the character screen. It has no effect on the rules. */
+  about: string;
   skin: string;
   top: string;
   sleeve: string;
@@ -63,6 +65,7 @@ const tie = (kit: Kit, color: string) => {
 export const SURVIVOR_LOOKS: readonly Look[] = [
   {
     title: "The Student",
+    about: "Missed the last bus out. Still has homework due on Monday.",
     skin: "#d8a98c",
     top: "#cfcbd8",
     sleeve: "#cfcbd8",
@@ -84,6 +87,7 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
   },
   {
     title: "The Prefect",
+    about: "Knows every rule in the handbook. None of them cover this.",
     skin: "#d9ae90",
     top: "#d5d1de",
     sleeve: "#d5d1de",
@@ -99,6 +103,7 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
   },
   {
     title: "The Militiaman",
+    about: "Stayed at the post when the others ran. Regrets it a little.",
     skin: "#b9805f",
     top: "#3f7a45",
     sleeve: "#3f7a45",
@@ -119,6 +124,7 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
   },
   {
     title: "The Elder",
+    about: "Has outlived three doctors. Does not plan to stop now.",
     skin: "#c99a80",
     top: "#4d3a58",
     sleeve: "#5c4469",
@@ -138,6 +144,7 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
   },
   {
     title: "The Brawler",
+    about: "Banned from two taverns. Finally hitting something useful.",
     skin: "#c08d72",
     top: "#a83a2c",
     sleeve: "#c08d72",
@@ -165,6 +172,7 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
   },
   {
     title: "The Runner",
+    about: "Fastest in the village, and first to hear the screaming.",
     skin: "#8a5a41",
     top: "#1f4f9c",
     sleeve: "#1f4f9c",
@@ -182,6 +190,7 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
   },
   {
     title: "The Florist",
+    about: "Grew half the flowers on the plateau. Wants the garden back.",
     skin: "#dcae8c",
     top: "#75922c",
     sleeve: "#8aa836",
@@ -198,6 +207,7 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
   },
   {
     title: "The Professor",
+    about: "Wrote the paper on this virus. Nobody read it.",
     skin: "#7a5138",
     top: "#d9d9de",
     sleeve: "#d9d9de",
@@ -237,6 +247,7 @@ const wounds = (kit: Kit) => {
 export const VIRAL_LOOKS: readonly Look[] = [
   {
     title: "The First Subject",
+    about: "Signed up for a paid trial. Read the small print too late.",
     skin: "#4f7f56",
     top: "#4f7f56",
     sleeve: "#4f7f56",
@@ -258,6 +269,7 @@ export const VIRAL_LOOKS: readonly Look[] = [
   },
   {
     title: "The Scientist",
+    about: "Swore the containment was perfect. Tested it personally.",
     skin: "#58904a",
     top: "#b9c0c6",
     sleeve: "#b9c0c6",
@@ -354,5 +366,7 @@ export function bodyFor(role: "survivor" | "viral", look: number, infected = fal
   return body;
 }
 
-export const lookTitle = (role: "survivor" | "viral", look: number) =>
-  (role === "viral" ? VIRAL_LOOKS : SURVIVOR_LOOKS)[look - 1]?.title ?? "";
+export function describeLook(role: "survivor" | "viral", look: number): Pick<Look, "title" | "about"> {
+  const looks = role === "viral" ? VIRAL_LOOKS : SURVIVOR_LOOKS;
+  return looks[(look - 1) % looks.length]!;
+}

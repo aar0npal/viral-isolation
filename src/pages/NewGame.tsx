@@ -1,9 +1,15 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import type { Seat } from "../engine";
+import type { BotLevel, Seat } from "../engine";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
+import { describeLook, SURVIVOR_LOOKS, VIRAL_LOOKS } from "../scene/people";
+import type { Setup } from "../session/save";
 import { Button } from "../ui/Button";
-import { SeatCard } from "../ui/SeatCard";
+import { Icon } from "../ui/Icon";
+import { portraitSrc } from "../ui/Portrait";
+import { Segmented } from "../ui/Segmented";
+
+const CharacterStage = lazy(() => import("../scene/CharacterStage"));
 
 const NAMES = ["Mara", "Theo", "Ines", "Cole"];
 const LOOKS = [7, 5, 1, 8];
@@ -27,74 +33,172 @@ const START: Seat[] = [
 export default function NewGame() {
   const navigate = useNavigate();
   const [seats, setSeats] = useState(START);
-  const survivors = seats.filter((seat) => seat.role === "survivor");
-  const people = seats.filter((seat) => !seat.bot).length;
-  const blank = seats.some((seat) => seat.name.trim() === "");
+  const [selectedId, setSelectedId] = useState(START[0]!.id);
+  const [level, setLevel] = useState<BotLevel>("sharp");
 
-  const update = (id: string, change: Partial<Seat>) =>
-    setSeats((all) => all.map((seat) => (seat.id === id ? { ...seat, ...change } : seat)));
+  const seat = seats.find((other) => other.id === selectedId) ?? seats[0]!;
+  const { title, about } = describeLook(seat.role, seat.look);
+  const survivorCount = seats.filter((other) => other.role === "survivor").length;
+  const people = seats.filter((other) => !other.bot).length;
+  const blank = seats.some((other) => other.name.trim() === "");
+
+  const update = (change: Partial<Seat>) =>
+    setSeats((all) => all.map((other) => (other.id === seat.id ? { ...other, ...change } : other)));
+
+  /** Taking a character somebody else has swaps the two. */
+  const wear = (look: number) =>
+    setSeats((all) =>
+      all.map((other) => {
+        if (other.id === seat.id) return { ...other, look };
+        return other.role === seat.role && other.look === look ? { ...other, look: seat.look } : other;
+      }),
+    );
+
+  const add = () => {
+    const index = START.findIndex((start) => !seats.some((other) => other.id === start.id));
+    const free = SURVIVOR_LOOKS.findIndex((_, i) => !seats.some((s) => s.role === "survivor" && s.look === i + 1)) + 1;
+    const joined = { ...survivorSeat(index, true), look: free };
+    setSeats((all) => [...all.slice(0, -1), joined, all.at(-1)!]);
+    setSelectedId(joined.id);
+  };
 
   const start = () => {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-    void navigate("/play", { state: { seats, seed } });
+    void navigate("/play", { state: { seats, seed, level } satisfies Setup });
   };
 
   return (
-    <main className="mx-auto max-w-5xl p-5 pb-12">
-      <Link to="/" className="text-fog hover:text-bone inline-flex min-h-11 items-center">
-        ‹ Main menu
-      </Link>
-      <h1 className="text-5xl font-bold">Who is playing?</h1>
-      <p className="text-bone/80 mt-1 mb-6 max-w-2xl text-xl">
-        Give each seat to a person or the computer. People share this screen and pass it around.
-      </p>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(10.25rem,1fr))] gap-3">
-        {seats.map((seat) => (
-          <SeatCard
-            key={seat.id}
-            seat={seat}
-            editable
-            taken={survivors
-              .filter((other) => other.id !== seat.id && seat.role === "survivor")
-              .map((other) => other.look)}
-            onChange={(change) => update(seat.id, change)}
+    <main className="animate-page short:grid-cols-2 grid min-h-dvh grid-rows-[minmax(13rem,1fr)_auto] lg:grid-cols-[1fr_28rem] lg:grid-rows-1 short:grid-rows-1">
+      <section
+        aria-label="Character"
+        className={`relative isolate overflow-hidden transition-colors duration-500 ${seat.role === "viral" ? "bg-[#1d2a1b]" : "bg-[#1c2230]"}`}
+      >
+        <div className="to-ink absolute inset-0 -z-10 bg-radial from-transparent to-85%" />
+        <div className="absolute inset-0 bottom-16 lg:bottom-28">
+          <Suspense
+            fallback={
+              <img src={portraitSrc(seat.role, seat.look)} alt="" className="mx-auto h-full max-h-60 object-contain" />
+            }
           >
-            <Button
-              aria-pressed={!seat.bot}
-              variant={seat.bot ? "ghost" : "primary"}
-              onClick={() => update(seat.id, { bot: !seat.bot })}
-            >
-              {seat.bot ? "Computer" : "Person"}
-            </Button>
-            {seat.role === "survivor" && survivors.length > MIN_SURVIVORS && (
+            <CharacterStage role={seat.role} look={seat.look} />
+          </Suspense>
+        </div>
+        <Link
+          to="/"
+          aria-label="Main menu"
+          className="hover:bg-slate absolute top-2 left-2 grid size-12 place-items-center rounded-md"
+        >
+          <Icon name="back" />
+        </Link>
+        {seat.role === "survivor" && survivorCount > MIN_SURVIVORS && (
+          <button
+            type="button"
+            className="text-bone/75 hover:bg-slate absolute top-2 right-2 min-h-12 rounded-md px-3"
+            onClick={() => setSeats((all) => all.filter((other) => other.id !== seat.id))}
+          >
+            Remove {seat.name}
+          </button>
+        )}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 text-center lg:p-8" aria-live="polite">
+          <h1 className="font-title text-4xl leading-none text-white drop-shadow-[0_3px_0_#000] lg:text-6xl short:text-3xl">
+            {title}
+          </h1>
+          <p className="text-bone/85 mx-auto mt-1 max-w-md text-lg leading-tight lg:text-xl">{about}</p>
+        </div>
+      </section>
+
+      <div className="bg-night grid content-end gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 lg:content-center lg:gap-5 short:max-h-dvh short:content-start short:overflow-y-auto">
+        <ul className="grid grid-cols-5 gap-1.5" aria-label="Players">
+          {seats.map((other) => (
+            <li key={other.id}>
               <button
                 type="button"
-                className="text-bone/70 hover:text-bone min-h-11 underline underline-offset-4"
-                onClick={() => setSeats((all) => all.filter((other) => other.id !== seat.id))}
+                aria-pressed={other.id === seat.id}
+                onClick={() => setSelectedId(other.id)}
+                className={`relative grid w-full justify-items-center rounded-md border-2 px-1 pt-1 pb-0.5 transition-colors ${other.id === seat.id ? "border-gate bg-slate" : "hover:bg-slate border-black"} ${other.role === "viral" ? "bg-moss" : ""}`}
               >
-                Remove
+                <img src={portraitSrc(other.role, other.look)} alt="" className="size-12 sm:size-14" />
+                <span className="w-full truncate text-base font-semibold">{other.name || "No name"}</span>
+                <span className="sr-only">{other.bot ? ", computer" : ", person"}</span>
+                <Icon
+                  name={other.bot ? "bot" : "person"}
+                  className={`bg-ink absolute top-1 right-1 size-6 rounded-full p-1 ${other.bot ? "text-fog" : "text-gate"}`}
+                />
               </button>
-            )}
-          </SeatCard>
-        ))}
-      </ul>
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Button variant="primary" className="min-h-14 px-8 text-2xl" disabled={blank} onClick={start}>
-          {people === 0 ? "Watch the bots" : "Start game"}
-        </Button>
-        {survivors.length < MAX_SURVIVORS && (
-          <Button
-            className="min-h-14"
-            onClick={() => {
-              const index = START.findIndex((seat) => !seats.some((other) => other.id === seat.id));
-              const look = LOOKS.find((n) => !survivors.some((s) => s.look === n)) ?? LOOKS[index]!;
-              setSeats((all) => [{ ...survivorSeat(index, true), look }, ...all]);
-            }}
-          >
-            Add a survivor
-          </Button>
+            </li>
+          ))}
+          {survivorCount < MAX_SURVIVORS && (
+            <li>
+              <button
+                type="button"
+                onClick={add}
+                aria-label="Add a survivor"
+                className="text-fog hover:text-bone border-slate grid size-full min-h-20 place-items-center rounded-md border-2 border-dashed"
+              >
+                <Icon name="plus" />
+              </button>
+            </li>
+          )}
+        </ul>
+
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            aria-label="Name"
+            value={seat.name}
+            maxLength={16}
+            onChange={(event) => update({ name: event.target.value })}
+            className="bg-ink min-h-12 w-full min-w-0 rounded-md border-2 border-black px-3 text-xl"
+          />
+          <Segmented
+            label="Played by"
+            value={seat.bot ? "bot" : "person"}
+            options={[
+              { value: "person", label: "Person" },
+              { value: "bot", label: "Bot" },
+            ]}
+            onChange={(value) => update({ bot: value === "bot" })}
+          />
+        </div>
+
+        <ul className="grid grid-cols-8 gap-1 lg:grid-cols-4 lg:gap-2" aria-label="Characters">
+          {(seat.role === "viral" ? VIRAL_LOOKS : SURVIVOR_LOOKS).map((option, i) => (
+            <li key={option.title}>
+              <button
+                type="button"
+                aria-label={option.title}
+                aria-pressed={seat.look === i + 1}
+                onClick={() => wear(i + 1)}
+                className={`grid aspect-square w-full place-items-center rounded-md border-2 transition-colors ${seat.look === i + 1 ? "border-gate bg-slate" : "hover:bg-slate border-transparent"}`}
+              >
+                <img src={portraitSrc(seat.role, i + 1)} alt="" className="w-full max-w-20" />
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        {people < seats.length && (
+          <Segmented
+            label="Bots play"
+            value={level}
+            options={[
+              { value: "relaxed", label: "Relaxed bots" },
+              { value: "sharp", label: "Sharp bots" },
+            ]}
+            onChange={setLevel}
+          />
         )}
-        {blank && <p className="text-[#ff8a86]">Every seat needs a name.</p>}
+
+        <div className="flex gap-2">
+          <Button variant="primary" className="min-h-14 grow text-2xl" disabled={blank} onClick={start}>
+            <Icon name="play" />
+            {people === 0 ? "Watch the bots" : "Start game"}
+          </Button>
+        </div>
+        {blank && (
+          <p role="alert" className="text-[#ff8a86]">
+            Every player needs a name.
+          </p>
+        )}
       </div>
     </main>
   );
