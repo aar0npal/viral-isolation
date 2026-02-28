@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
 import { SoundSettings } from "../hud/Menu";
+import { loadGame } from "../session/save";
 import { buttonClass } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import type { IconName } from "../ui/Icon";
@@ -8,8 +9,13 @@ import { Icon } from "../ui/Icon";
 
 const Diorama = lazy(() => import("../scene/Diorama"));
 
-const LINKS: { to: string; icon: IconName; label: string }[] = [
-  { to: "/new", icon: "play", label: "Play" },
+interface MenuLink {
+  to: string;
+  icon: IconName;
+  label: string;
+}
+
+const LINKS: MenuLink[] = [
   { to: "/companion", icon: "board", label: "I have the board" },
   { to: "/rules", icon: "book", label: "How to play" },
 ];
@@ -19,6 +25,12 @@ const row = "animate-slide min-h-14 w-full justify-start px-5 text-2xl short:min
 export default function Home() {
   const [lit, setLit] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [canContinue] = useState(() => loadGame() !== null);
+  const links: MenuLink[] = [
+    ...(canContinue ? [{ to: "/play", icon: "play", label: "Continue" } as const] : []),
+    { to: "/new", icon: canContinue ? "plus" : "play", label: canContinue ? "New game" : "Play" },
+    ...LINKS,
+  ];
 
   return (
     <main className="relative isolate flex min-h-dvh overflow-hidden">
@@ -48,7 +60,7 @@ export default function Home() {
         </div>
         <nav aria-label="Main menu" className="w-full max-w-sm short:flex-1">
           <ul className="grid gap-2.5">
-            {LINKS.map(({ to, icon, label }, i) => (
+            {links.map(({ to, icon, label }, i) => (
               <li key={to}>
                 <Link
                   to={to}
@@ -65,7 +77,7 @@ export default function Home() {
                 type="button"
                 onClick={() => setSettings(true)}
                 className={buttonClass("ghost", row)}
-                style={{ animationDelay: `${140 + LINKS.length * 60}ms` }}
+                style={{ animationDelay: `${140 + links.length * 60}ms` }}
               >
                 <Icon name="sound" />
                 Sound
