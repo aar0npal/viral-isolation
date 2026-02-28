@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { NodeId } from "../board/board";
 import type { Action, GameView, Player } from "../engine";
 import { currentPlayer, legalSteps, pushTargets, spitTargets, viral } from "../engine";
@@ -6,6 +6,7 @@ import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
+import { Loading } from "../ui/Loading";
 import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
 import { Dice } from "./Dice";
@@ -18,6 +19,8 @@ import { useSnapshot, useStory } from "./useSession";
 
 interface GameScreenProps {
   session: Session;
+  /** The village is on screen, so the game may begin. */
+  onReady?: () => void;
   onAgain: (() => void) | null;
   onLeave: () => void;
 }
@@ -30,7 +33,7 @@ function choiceFor(view: GameView, spitting: boolean): Choice | null {
   return null;
 }
 
-export function GameScreen({ session, onAgain, onLeave }: GameScreenProps) {
+export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenProps) {
   const { view, acting, notice, connected } = useSnapshot(session);
   const banner = useStory(session);
   const [spitting, setSpitting] = useState(false);
@@ -38,7 +41,13 @@ export function GameScreen({ session, onAgain, onLeave }: GameScreenProps) {
   const [recenter, setRecenter] = useState(0);
   const [showLog, setShowLog] = useState(false);
 
-  if (!view) return <p className="grid h-full place-items-center text-2xl">Joining the game…</p>;
+  const [loading, setLoading] = useState<"yes" | "fading" | "no">("yes");
+  const showVillage = useCallback(() => {
+    setLoading("fading");
+    onReady?.();
+  }, [onReady]);
+
+  if (!view) return <Loading label="Joining the game" />;
 
   const active = currentPlayer(view);
   const me: Player | null = acting ? view.players[acting]! : null;
@@ -58,7 +67,19 @@ export function GameScreen({ session, onAgain, onLeave }: GameScreenProps) {
 
   return (
     <main className="relative h-dvh overflow-hidden select-none">
-      <GameScene state={view} choice={choice} onPick={pick} focus={focus} recenter={recenter} activeId={active.id} />
+      <GameScene
+        state={view}
+        choice={choice}
+        onPick={pick}
+        focus={focus}
+        recenter={recenter}
+        activeId={active.id}
+        onReady={showVillage}
+      />
+
+      {loading !== "no" && (
+        <Loading label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")} />
+      )}
 
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
         <div className="pointer-events-auto grid gap-2">

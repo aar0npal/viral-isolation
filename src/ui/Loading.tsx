@@ -1,13 +1,21 @@
 import { useState } from "react";
 import { TIPS } from "./tips";
 
+interface LoadingProps {
+  label?: string;
+  /** Fades the screen out. `onGone` follows when it can be removed. */
+  done?: boolean;
+  onGone?: () => void;
+}
+
 /** Covers the screen while a page or the village loads, and teaches one thing meanwhile. */
-export function Loading({ label = "Loading", done = false }: { label?: string; done?: boolean }) {
+export function Loading({ label = "Loading", done = false, onGone }: LoadingProps) {
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]!);
   return (
     <div
       className={`bg-ink fixed inset-0 z-30 grid place-items-center p-6 transition-opacity duration-500 ease-out ${done ? "pointer-events-none opacity-0" : "animate-fade"}`}
       aria-hidden={done}
+      onTransitionEnd={onGone}
     >
       <div className="grid max-w-md justify-items-center gap-6 text-center landscape:max-w-2xl landscape:grid-cols-[auto_1fr] landscape:text-left">
         <img

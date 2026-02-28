@@ -7,6 +7,7 @@ import { Lights, Motes, Rain } from "./Atmosphere";
 import { CameraRig } from "./CameraRig";
 import { ObstaclePiece, Target } from "./Markers";
 import { Piece } from "./Piece";
+import { Ready } from "./Ready";
 import { Gate, HouseNumbers, Village } from "./Village";
 
 export interface Choice {
@@ -22,11 +23,12 @@ interface GameSceneProps {
   focus: NodeId | null;
   recenter: number;
   activeId: string | null;
+  onReady: () => void;
 }
 
 const byNode = (players: readonly Player[]) => Map.groupBy(players, (player) => player.pos);
 
-export function GameScene({ state, choice, onPick, focus, recenter, activeId }: GameSceneProps) {
+export function GameScene({ state, choice, onPick, focus, recenter, activeId, onReady }: GameSceneProps) {
   const players = state.order.map((id) => state.players[id]!).filter(isActive);
   const crowds = byNode(players);
   const viewed = state.players[activeId ?? ""];
@@ -40,6 +42,7 @@ export function GameScene({ state, choice, onPick, focus, recenter, activeId }: 
       <Suspense fallback={null}>
         <Village />
         <HouseNumbers searched={searched} />
+        <Ready onReady={onReady} />
       </Suspense>
       <Gate open={state.gateOpen} />
       {players.map((player) => {
