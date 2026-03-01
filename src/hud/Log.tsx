@@ -5,8 +5,11 @@ import { describe } from "../ui/describe";
 export function Log({ view }: { view: GameView }) {
   const end = useRef<HTMLLIElement>(null);
   const newest = view.log.at(-1)?.id;
-  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- scrolls whenever a line is added
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [newest]);
+  useEffect(() => {
+    // Newer browsers return a promise here, and React would mistake that for a cleanup function.
+    void end.current?.scrollIntoView({ block: "end" });
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- scrolls whenever a line is added
+  }, [newest]);
 
   return (
     <ol
