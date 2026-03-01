@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import Home from "./pages/Home";
+import { CrashScreen } from "./ui/CrashScreen";
 import { Loading } from "./ui/Loading";
 
 // Home loads at once. Each other page, including the 3D engine, waits until it is needed.
@@ -12,15 +13,17 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 export function App() {
   return (
-    <Suspense fallback={<Loading />}>
-      <Routes>
-        <Route index element={<Home />} />
-        <Route path="new" element={<NewGame />} />
-        <Route path="play" element={<Play />} />
-        <Route path="companion" element={<Companion />} />
-        <Route path="rules" element={<Rules />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Suspense>
+    <CrashScreen>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route index element={<Home />} />
+          <Route path="new" element={<NewGame />} />
+          <Route path="play" element={<Play />} />
+          <Route path="companion" element={<Companion />} />
+          <Route path="rules" element={<Rules />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </CrashScreen>
   );
 }
