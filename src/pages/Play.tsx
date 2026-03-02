@@ -5,6 +5,7 @@ import { GameScreen } from "../hud/GameScreen";
 import type { Move } from "../session/local";
 import { LocalSession } from "../session/local";
 import type { Setup } from "../session/save";
+import { PACE, useSettings } from "../ui/settings";
 import { forgetGame, loadGame, saveGame, setupSchema } from "../session/save";
 
 /** Picks the game up where it stopped, or starts it over if the rules have changed since. */
@@ -30,6 +31,9 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
       }),
     [session, setup],
   );
+
+  const { speed } = useSettings();
+  useEffect(() => session.setPace(PACE[speed]), [session, speed]);
 
   // Bots think on timers, so they wait for the village and stop with the page.
   useEffect(() => {

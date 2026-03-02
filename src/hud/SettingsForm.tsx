@@ -1,0 +1,72 @@
+import { useVolume } from "../audio/audio";
+import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
+import { Segmented } from "../ui/Segmented";
+import { buzz, changeSettings, useSettings } from "../ui/settings";
+
+const checkbox = "flex min-h-11 items-center gap-3";
+
+const toggleFullscreen = () =>
+  document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+
+export function SettingsForm() {
+  const [volume, setVolume] = useVolume();
+  const { speed, vibrate } = useSettings();
+  return (
+    <div className="grid gap-3">
+      {(["music", "effects"] as const).map((channel) => (
+        <label key={channel} className="grid grid-cols-[5rem_1fr] items-center gap-3 capitalize">
+          {channel}
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={volume[channel]}
+            onChange={(event) => setVolume({ [channel]: Number(event.target.value) })}
+            className="accent-blood h-11"
+          />
+        </label>
+      ))}
+      <label className={checkbox}>
+        <input
+          type="checkbox"
+          checked={volume.muted}
+          onChange={(event) => setVolume({ muted: event.target.checked })}
+          className="accent-blood size-5"
+        />
+        Mute everything
+      </label>
+      {"vibrate" in navigator && (
+        <label className={checkbox}>
+          <input
+            type="checkbox"
+            checked={vibrate}
+            onChange={(event) => {
+              changeSettings({ vibrate: event.target.checked });
+              buzz(40);
+            }}
+            className="accent-blood size-5"
+          />
+          Vibrate on my turn and when I am bitten
+        </label>
+      )}
+      <Segmented
+        label="Bot speed"
+        value={speed}
+        options={[
+          { value: "calm", label: "Slow bots" },
+          { value: "normal", label: "Normal" },
+          { value: "fast", label: "Fast" },
+        ]}
+        onChange={(value) => changeSettings({ speed: value })}
+      />
+      {document.fullscreenEnabled && (
+        <Button onClick={() => void toggleFullscreen()}>
+          <Icon name="expand" />
+          Full screen
+        </Button>
+      )}
+    </div>
+  );
+}

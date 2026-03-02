@@ -4,6 +4,7 @@ import { getNode } from "../board/board";
 import type { GameView, LogEntry } from "../engine";
 import { survivors, viral } from "../engine";
 import type { Session } from "../session/session";
+import { buzz } from "../ui/settings";
 
 export const useSnapshot = (session: Session) => useSyncExternalStore(session.subscribe, session.getSnapshot);
 
@@ -33,7 +34,12 @@ export function useStory(session: Session) {
     if ((view.log.at(-1)?.id ?? 0) < lastId.current) lastId.current = 0;
     const fresh = view.log.filter((entry) => entry.id > lastId.current);
     if (fresh.length > 0) lastId.current = fresh.at(-1)!.id;
-    for (const entry of fresh) playLog(entry, view);
+    for (const entry of fresh) {
+      playLog(entry, view);
+      if (!("player" in entry) || entry.player !== view.viewer) continue;
+      if (entry.type === "turn") buzz(35);
+      if (entry.type === "infect" || entry.type === "kill") buzz([90, 50, 160]);
+    }
     const big = fresh.filter((entry) => isBig(entry, view));
     if (big.length > 0) setBanners((queue) => [...queue, ...big].slice(-4));
     setRain(view.rain !== null);
@@ -63,7 +69,7 @@ export function useStory(session: Session) {
 }
 
 /** 0 when the Viral is far from every healthy survivor this screen cares about, 1 when it is on top of them. */
-function dangerLevel(view: GameView) {
+export function dangerLevel(view: GameView) {
   if (view.phase.kind === "over") return 0;
   const hunter = getNode(viral(view).pos);
   const mine = survivors(view).filter(

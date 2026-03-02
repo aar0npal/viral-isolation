@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
-import { SoundSettings } from "../hud/Menu";
+import { SettingsForm } from "../hud/SettingsForm";
 import { loadGame } from "../session/save";
 import { buttonClass } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -80,7 +80,7 @@ export default function Home() {
                 style={{ animationDelay: `${140 + links.length * 60}ms` }}
               >
                 <Icon name="sound" />
-                Sound
+                Settings
               </button>
             </li>
           </ul>
@@ -88,8 +88,8 @@ export default function Home() {
       </div>
 
       {settings && (
-        <Dialog title="Sound" onClose={() => setSettings(false)}>
-          <SoundSettings />
+        <Dialog title="Settings" onClose={() => setSettings(false)}>
+          <SettingsForm />
         </Dialog>
       )}
     </main>

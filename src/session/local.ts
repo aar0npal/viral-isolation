@@ -18,7 +18,7 @@ export interface LocalOptions {
   level?: BotLevel;
   /** Moves already made, to continue an earlier game. Throws `RuleError` if they do not fit the rules. */
   moves?: readonly Move[];
-  /** Multiplies bot delays. Tests use 0. */
+  /** Multiplies every pause a bot takes. Tests use 0. */
   pace?: number;
 }
 
@@ -45,6 +45,10 @@ export class LocalSession implements Session {
 
   get moves(): readonly Move[] {
     return this.#moves;
+  }
+
+  setPace(pace: number) {
+    this.#pace = pace;
   }
 
   send(action: Action) {
