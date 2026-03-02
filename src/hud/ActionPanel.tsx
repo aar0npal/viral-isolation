@@ -19,7 +19,9 @@ import {
 } from "../engine";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { Key } from "../ui/Key";
 import { Portrait } from "../ui/Portrait";
+import { useShortcut } from "../ui/useShortcut";
 import { Hand } from "./Hand";
 import { SkillTree } from "./SkillTree";
 
@@ -86,18 +88,24 @@ function DiscardPanel({ me, send }: PanelProps & { me: Survivor }) {
 function RollButtons({ view, send }: Pick<PanelProps, "view" | "send">) {
   const dice = diceCount(view);
   const bites = biteable(view).length > 0;
+  const roll = () => send({ type: "roll" });
+  const stay = () => send({ type: "skip" });
+  useShortcut("r", roll);
+  useShortcut("s", canSkip(view) ? stay : null);
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="primary" className="min-h-14 px-6 text-2xl" onClick={() => send({ type: "roll" })}>
+      <Button variant="primary" className="min-h-14 px-6 text-2xl" onClick={roll}>
         {bites ? "Bite" : `Roll ${dice} ${dice === 1 ? "die" : "dice"}`}
+        <Key>R</Key>
       </Button>
       <Button
         className="min-h-14"
         disabled={!canSkip(view)}
         title={canSkip(view) ? "Stay put and draw a random event" : "You can only skip every other round"}
-        onClick={() => send({ type: "skip" })}
+        onClick={stay}
       >
         Stay put
+        <Key>S</Key>
       </Button>
     </div>
   );
@@ -107,7 +115,7 @@ function movingPrompt(view: GameView) {
   if (view.phase.kind !== "moving") return null;
   const { steps } = view.phase;
   if (legalSteps(view).length === 0) return <Prompt title="No steps left" />;
-  return <Prompt title={`${steps} ${steps === 1 ? "step" : "steps"} left`} text="Click a marked node to move." />;
+  return <Prompt title={`${steps} ${steps === 1 ? "step" : "steps"} left`} text="Pick a marked node." />;
 }
 
 function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
@@ -133,6 +141,8 @@ function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
   const canTrade = friends.length > 0 && me.items.length + me.keycards > 0;
   const mustEnd = view.phase.kind === "moving" && legalSteps(view).length === 0;
 
+  useShortcut("e", mustEnd ? () => send({ type: "end" }) : null);
+
   return (
     <>
       {ready ? (
@@ -150,6 +160,7 @@ function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
         {mustEnd && (
           <Button variant="primary" onClick={() => send({ type: "end" })}>
             End turn
+            <Key>E</Key>
           </Button>
         )}
       </div>

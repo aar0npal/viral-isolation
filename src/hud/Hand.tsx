@@ -50,7 +50,7 @@ export function Hand({ survivor, onPlay, verb = "Use" }: HandProps) {
         );
       })}
       {cards.length === 0 && survivor.keycards === 0 && (
-        <li className="text-bone/70 max-w-44 pb-2 text-base">No cards yet. Search a house to find some.</li>
+        <li className="text-bone/70 max-w-44 pb-2 text-base">No cards yet. Houses hide some.</li>
       )}
     </ul>
   );
