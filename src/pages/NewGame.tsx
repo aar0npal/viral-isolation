@@ -188,12 +188,10 @@ export default function NewGame() {
           />
         )}
 
-        <div className="flex gap-2">
-          <Button variant="primary" className="min-h-14 grow text-2xl" disabled={blank} onClick={start}>
-            <Icon name="play" />
-            {people === 0 ? "Watch the bots" : "Start game"}
-          </Button>
-        </div>
+        <Button variant="primary" className="min-h-14 text-2xl" disabled={blank} onClick={start}>
+          <Icon name="play" />
+          {people === 0 ? "Watch the bots" : "Start game"}
+        </Button>
         {blank && (
           <p role="alert" className="text-[#ff8a86]">
             Every player needs a name.
