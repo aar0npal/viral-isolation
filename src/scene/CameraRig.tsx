@@ -2,47 +2,81 @@ import { MapControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { ComponentRef } from "react";
 import { useEffect, useRef } from "react";
-import { Vector3 } from "three";
+import { MathUtils, Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { BOARD_SIZE, getNode, toWorld } from "../board/board";
+import { useReducedMotion } from "../ui/useMedia";
 
 const MIN_DISTANCE = 7;
 /** Extra room to the south, because the action bar covers the bottom of the screen. */
 const FOOTER_ROOM = 3.5;
 
-/** How far from the centre the camera may look. The further out you zoom, the closer it stays to the middle. */
-const reach = (distance: number) => Math.max(2, BOARD_SIZE / 2 - 3 - (distance - MIN_DISTANCE) * 0.36);
+/** How far from the centre the camera may look. The more of the board it already sees, the closer it stays. */
+const reach = (visible: number) => Math.max(2, BOARD_SIZE / 2 - 1 - visible);
 
 interface CameraRigProps {
   /** The camera glides here when it changes. Dragging always wins over the glide. */
   focus: NodeId | null;
   /** Bump to jump back to the focus on request. */
   recenter: number;
+  /** Pulls back to show the whole board. */
+  overview: boolean;
+  /** Shakes the camera whenever it changes to a new number. */
+  jolt: number;
 }
 
-export function CameraRig({ focus, recenter }: CameraRigProps) {
+export function CameraRig({ focus, recenter, overview, jolt }: CameraRigProps) {
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
   const goal = useRef<Vector3 | null>(null);
   const portrait = useThree((state) => state.size.width < state.size.height);
 
+  const wantedDistance = useRef<number | null>(null);
+  const beforeOverview = useRef<number | null>(null);
+  const shake = useRef(0);
+  const calm = useReducedMotion();
+  const farthest = portrait ? 48 : 36;
+
+  useEffect(() => {
+    if (jolt > 0 && !calm) shake.current = 1;
+  }, [jolt, calm]);
+
+  useEffect(() => {
+    const rig = controls.current;
+    if (!rig) return;
+    if (overview) {
+      beforeOverview.current = rig.object.position.distanceTo(rig.target);
+      wantedDistance.current = farthest;
+    } else if (beforeOverview.current) {
+      wantedDistance.current = beforeOverview.current;
+    }
+  }, [overview, farthest]);
+
   useEffect(() => {
     if (!focus) return;
-    const [x, y, z] = toWorld(getNode(focus));
+    const [x, y, z] = overview ? [0, 0, 0] : toWorld(getNode(focus));
     goal.current = new Vector3(x, y, z + FOOTER_ROOM / 2);
     // `recenter` is a signal: bumping it glides back to the same node.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
-  }, [focus, recenter]);
+  }, [focus, recenter, overview]);
 
   // Narrow screens start further back, so a phone shows more than two nodes.
   const pulledBack = useRef(false);
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, clock, size }, delta) => {
     const rig = controls.current;
     if (!rig) return;
     if (portrait && !pulledBack.current) camera.position.multiplyScalar(1.45);
     pulledBack.current = true;
-    const limit = reach(camera.position.distanceTo(rig.target));
-    const clampX = (value: number) => Math.min(limit, Math.max(-limit, value));
-    const clampZ = (value: number) => Math.min(limit + FOOTER_ROOM, Math.max(-limit, value));
+    if (wantedDistance.current) {
+      const arm = camera.position.clone().sub(rig.target);
+      const length = MathUtils.damp(arm.length(), wantedDistance.current, 4, delta);
+      camera.position.copy(rig.target).add(arm.setLength(length));
+      if (Math.abs(length - wantedDistance.current) < 0.05) wantedDistance.current = null;
+    }
+    const tall = camera.position.distanceTo(rig.target) * 0.3;
+    const limitX = reach((tall * size.width) / size.height / 1.4);
+    const limitZ = reach(tall);
+    const clampX = (value: number) => Math.min(limitX, Math.max(-limitX, value));
+    const clampZ = (value: number) => Math.min(limitZ + FOOTER_ROOM, Math.max(-limitZ, value));
     if (goal.current) {
       goal.current.set(clampX(goal.current.x), goal.current.y, clampZ(goal.current.z));
       const step = goal.current
@@ -59,6 +93,13 @@ export function CameraRig({ focus, recenter }: CameraRigProps) {
     camera.position.x += x - rig.target.x;
     camera.position.z += z - rig.target.z;
     rig.target.set(x, rig.target.y, z);
+    if (shake.current > 0.01) {
+      // Only the view turns. The controls keep their own position, so the shake leaves no drift.
+      shake.current = MathUtils.damp(shake.current, 0, 5, delta);
+      const time = clock.elapsedTime * 40;
+      camera.rotateZ(Math.sin(time) * 0.012 * shake.current);
+      camera.rotateX(Math.sin(time * 1.3) * 0.01 * shake.current);
+    }
   });
 
   return (
@@ -66,7 +107,7 @@ export function CameraRig({ focus, recenter }: CameraRigProps) {
       ref={controls}
       makeDefault
       minDistance={MIN_DISTANCE}
-      maxDistance={portrait ? 48 : 36}
+      maxDistance={farthest}
       minPolarAngle={0.25}
       maxPolarAngle={1.12}
       enableDamping
@@ -74,6 +115,7 @@ export function CameraRig({ focus, recenter }: CameraRigProps) {
       zoomToCursor
       onStart={() => {
         goal.current = null;
+        wantedDistance.current = null;
       }}
     />
   );

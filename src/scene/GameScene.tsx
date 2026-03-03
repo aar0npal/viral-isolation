@@ -22,13 +22,25 @@ interface GameSceneProps {
   onPick: (node: NodeId) => void;
   focus: NodeId | null;
   recenter: number;
+  overview: boolean;
+  jolt: number;
   activeId: string | null;
   onReady: () => void;
 }
 
 const byNode = (players: readonly Player[]) => Map.groupBy(players, (player) => player.pos);
 
-export function GameScene({ state, choice, onPick, focus, recenter, activeId, onReady }: GameSceneProps) {
+export function GameScene({
+  state,
+  choice,
+  onPick,
+  focus,
+  recenter,
+  overview,
+  jolt,
+  activeId,
+  onReady,
+}: GameSceneProps) {
   const players = state.order.map((id) => state.players[id]!).filter(isActive);
   const crowds = byNode(players);
   const viewed = state.players[activeId ?? ""];
@@ -65,7 +77,7 @@ export function GameScene({ state, choice, onPick, focus, recenter, activeId, on
       ))}
       <Motes />
       {state.rain !== null && <Rain />}
-      <CameraRig focus={focus} recenter={recenter} />
+      <CameraRig focus={focus} recenter={recenter} overview={overview} jolt={jolt} />
     </Canvas>
   );
 }

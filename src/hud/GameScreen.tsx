@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import type { NodeId } from "../board/board";
-import type { Action, GameView, Player } from "../engine";
+import type { Action, GameView, LogEntry, Player } from "../engine";
 import { currentPlayer, legalSteps, pushTargets, spitTargets, viral } from "../engine";
 import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
+import { useShortcut } from "../ui/useShortcut";
 import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
 import { Dice } from "./Dice";
@@ -33,13 +35,22 @@ function choiceFor(view: GameView, spitting: boolean): Choice | null {
   return null;
 }
 
+/** Moments that shake the table. */
+const isHeavy = (entry: LogEntry | undefined) =>
+  entry?.type === "infect" ||
+  entry?.type === "kill" ||
+  (entry?.type === "event" && ["earthquake", "boulder", "tree"].includes(entry.event));
+
 export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenProps) {
   const { view, acting, notice, connected } = useSnapshot(session);
   const banner = useStory(session);
   const [spitting, setSpitting] = useState(false);
   const [looking, setLooking] = useState<NodeId | null>(null);
   const [recenter, setRecenter] = useState(0);
+  const [overview, setOverview] = useState(false);
   const [showLog, setShowLog] = useState(false);
+  useShortcut("m", () => setOverview(!overview));
+  useShortcut("l", () => setShowLog(!showLog));
 
   const [loading, setLoading] = useState<"yes" | "fading" | "no">("yes");
   const showVillage = useCallback(() => {
@@ -73,6 +84,8 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
         onPick={pick}
         focus={focus}
         recenter={recenter}
+        overview={overview}
+        jolt={banner && isHeavy(banner) ? banner.id : 0}
         activeId={active.id}
         onReady={showVillage}
       />
@@ -96,16 +109,30 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
             {view.gateOpen && <span className="text-gate">Gate open</span>}
           </p>
         </div>
-        <div className="pointer-events-auto flex gap-2">
-          <Button className="max-sm:hidden" aria-expanded={showLog} onClick={() => setShowLog(!showLog)}>
-            Log
+        <div className="pointer-events-auto flex gap-2 max-sm:flex-col-reverse">
+          <Button
+            className="min-w-11 px-2.5"
+            aria-label="Show the whole board"
+            aria-pressed={overview}
+            variant={overview ? "primary" : "ghost"}
+            onClick={() => setOverview(!overview)}
+          >
+            <Icon name="board" />
+          </Button>
+          <Button
+            className="min-w-11 px-2.5"
+            aria-label="Game log"
+            aria-expanded={showLog}
+            onClick={() => setShowLog(!showLog)}
+          >
+            <Icon name="list" />
           </Button>
           <Menu code={session.code} onLeave={onLeave} />
         </div>
       </header>
 
       {showLog && (
-        <aside className="bg-night/95 shadow-ink absolute top-18 right-3 w-80 rounded-lg border-2 border-black p-3">
+        <aside className="bg-night/95 shadow-ink absolute top-18 right-3 w-80 max-sm:top-45 rounded-lg border-2 border-black p-3">
           <Log view={view} />
         </aside>
       )}
