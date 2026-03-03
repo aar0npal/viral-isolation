@@ -8,6 +8,7 @@ import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
+import { Portrait } from "../ui/Portrait";
 import { useShortcut } from "../ui/useShortcut";
 import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
@@ -17,7 +18,8 @@ import { Menu } from "./Menu";
 import { MoveList } from "./MoveList";
 import { Results } from "./Results";
 import { TurnBar } from "./TurnBar";
-import { useSnapshot, useStory } from "./useSession";
+import { dangerLevel, useSnapshot, useStory } from "./useSession";
+import { useWakeLock } from "./useWakeLock";
 
 interface GameScreenProps {
   session: Session;
@@ -49,6 +51,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
   const [recenter, setRecenter] = useState(0);
   const [overview, setOverview] = useState(false);
   const [showLog, setShowLog] = useState(false);
+  /** The person last known to hold the device, when several share it. */
+  const [holder, setHolder] = useState<string | null>(null);
+  useWakeLock();
   useShortcut("m", () => setOverview(!overview));
   useShortcut("l", () => setShowLog(!showLog));
 
@@ -62,7 +67,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
 
   const active = currentPlayer(view);
   const me: Player | null = acting ? view.players[acting]! : null;
-  const choice = me ? choiceFor(view, spitting) : null;
+  const shared = session.mode === "local" && Object.values(view.players).filter((player) => !player.bot).length > 1;
+  const mustPass = shared && me !== null && me.id !== holder;
+  const choice = me && !mustPass ? choiceFor(view, spitting) : null;
   const send = (action: Action) => {
     setSpitting(false);
     setLooking(null);
@@ -90,6 +97,11 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
         onReady={showVillage}
       />
 
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-radial from-transparent from-50% to-[#c4161c] transition-opacity duration-700"
+        style={{ opacity: dangerLevel(view) * 0.45 }}
+      />
       {loading !== "no" && (
         <Loading label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")} />
       )}
@@ -145,7 +157,11 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {lastRoll?.type === "roll" && <Dice roll={lastRoll} />}
           {me ? (
-            <ActionPanel key={me.id} view={view} me={me} send={send} spitting={spitting} setSpitting={setSpitting} />
+            mustPass ? (
+              <PassPrompt player={me} onTake={() => setHolder(me.id)} />
+            ) : (
+              <ActionPanel key={me.id} view={view} me={me} send={send} spitting={spitting} setSpitting={setSpitting} />
+            )
           ) : (
             <Prompt title={waitingText(view)} />
           )}
@@ -154,6 +170,19 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
 
       {view.phase.kind === "over" && !banner && <Results view={view} onAgain={onAgain} onLeave={onLeave} />}
     </main>
+  );
+}
+
+/** Hides the next hand until the right person holds the device. */
+function PassPrompt({ player, onTake }: { player: Player; onTake: () => void }) {
+  return (
+    <div className="animate-rise flex w-full items-center gap-3">
+      <Portrait player={player} className="size-14" />
+      <Prompt title={`Pass to ${player.name}`} text="Everybody else, look away." />
+      <Button variant="primary" className="ml-auto min-h-14" onClick={onTake}>
+        I am {player.name}
+      </Button>
+    </div>
   );
 }
 
