@@ -1,5 +1,9 @@
+import { useState } from "react";
 import type { ItemId, Survivor } from "../engine";
 import { ITEMS } from "../engine";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
+import { useMedia } from "../ui/useMedia";
 
 interface HandProps {
   survivor: Survivor;
@@ -10,6 +14,9 @@ interface HandProps {
 
 /** The real cards from the box. Playable ones lift; the rest stay flat but readable. */
 export function Hand({ survivor, onPlay, verb = "Use" }: HandProps) {
+  // A finger cannot hover to read a card, so a tap opens it first.
+  const touch = useMedia("(hover: none)");
+  const [reading, setReading] = useState<ItemId | null>(null);
   const seen = new Map<ItemId, number>();
   const cards = survivor.items.map((item) => {
     const copy = (seen.get(item) ?? 0) + 1;
@@ -18,40 +25,86 @@ export function Hand({ survivor, onPlay, verb = "Use" }: HandProps) {
   });
 
   return (
-    <ul className="flex items-end gap-1.5" aria-label="Your cards">
-      {Array.from({ length: survivor.keycards }, (_, i) => (
-        <li key={`keycard-${i + 1}`}>
-          <img src="/cards/keycard.webp" alt="Keycard" className="w-16 rounded-md border-2 border-black sm:w-24" />
-        </li>
-      ))}
-      {cards.map(({ item, key }) => {
-        const play = onPlay(item);
-        const { name, effect, when } = ITEMS[item];
-        return (
-          <li key={key} className="animate-rise group relative">
-            <button
-              type="button"
-              disabled={!play}
-              onClick={play ?? undefined}
-              aria-label={`${play ? verb : "Cannot use"} ${name}. ${effect} ${when}.`}
-              className={`block rounded-md border-2 transition-transform duration-200 ease-out ${play ? "border-gate hover:-translate-y-3" : "border-black"}`}
-            >
-              <img
-                src={`/cards/${item}.webp`}
-                alt=""
-                className={`w-16 rounded-sm sm:w-24 ${play ? "" : "brightness-60"}`}
-              />
-            </button>
-            <span className="bg-ink pointer-events-none absolute bottom-full left-1/2 z-10 mb-5 hidden w-52 -translate-x-1/2 rounded-md border-2 border-black p-2.5 text-base leading-tight group-hover:block">
-              <strong className="block text-lg">{name}</strong>
-              {effect} <span className="text-fog">{when}.</span>
-            </span>
+    <>
+      <ul className="flex items-end gap-1.5" aria-label="Your cards">
+        {Array.from({ length: survivor.keycards }, (_, i) => (
+          <li key={`keycard-${i + 1}`}>
+            <img
+              src="/cards/keycard.webp"
+              alt="Keycard"
+              className="w-14 rounded-md border-2 border-black sm:w-24 short:w-12"
+            />
           </li>
-        );
-      })}
-      {cards.length === 0 && survivor.keycards === 0 && (
-        <li className="text-bone/70 max-w-44 pb-2 text-base">No cards yet. Houses hide some.</li>
-      )}
-    </ul>
+        ))}
+        {cards.map(({ item, key }) => {
+          const play = onPlay(item);
+          const { name, effect, when } = ITEMS[item];
+          return (
+            <li key={key} className="animate-rise group relative">
+              <button
+                type="button"
+                disabled={!play && !touch}
+                onClick={touch ? () => setReading(item) : (play ?? undefined)}
+                aria-label={`${touch ? "Read" : play ? verb : "Cannot use"} ${name}. ${effect} ${when}.`}
+                className={`block rounded-md border-2 transition-transform duration-200 ease-out ${play ? "border-gate pointer-fine:hover:-translate-y-3" : "border-black"}`}
+              >
+                <img
+                  src={`/cards/${item}.webp`}
+                  alt=""
+                  className={`w-14 rounded-sm sm:w-24 short:w-12 ${play ? "" : "brightness-60"}`}
+                />
+              </button>
+              <span className="bg-ink pointer-events-none absolute bottom-full left-1/2 z-10 mb-5 hidden w-52 -translate-x-1/2 rounded-md border-2 border-black p-2.5 text-base leading-tight pointer-fine:group-hover:block">
+                <strong className="block text-lg">{name}</strong>
+                {effect} <span className="text-fog">{when}.</span>
+              </span>
+            </li>
+          );
+        })}
+        {cards.length === 0 && survivor.keycards === 0 && (
+          <li className="text-bone/70 max-w-44 pb-2 text-base">No cards yet. Houses hide some.</li>
+        )}
+      </ul>
+      {reading && <CardDialog item={reading} verb={verb} play={onPlay(reading)} onClose={() => setReading(null)} />}
+    </>
+  );
+}
+
+interface CardDialogProps {
+  item: ItemId;
+  verb: string;
+  play: (() => void) | null;
+  onClose: () => void;
+}
+
+function CardDialog({ item, verb, play, onClose }: CardDialogProps) {
+  const { name, effect, when } = ITEMS[item];
+  return (
+    <Dialog title={name} onClose={onClose}>
+      <div className="flex gap-4">
+        <img
+          src={`/cards/${item}.webp`}
+          alt=""
+          className="animate-deal shadow-ink w-32 self-start rounded-lg border-2 border-black"
+        />
+        <div className="grid content-between gap-4">
+          <div>
+            <p className="text-xl">{effect}</p>
+            <p className="text-bone/70 mt-2">{when}.</p>
+          </div>
+          <Button
+            variant="primary"
+            className="min-h-14 text-2xl"
+            disabled={!play}
+            onClick={() => {
+              play?.();
+              onClose();
+            }}
+          >
+            {play ? verb : "Not now"}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
