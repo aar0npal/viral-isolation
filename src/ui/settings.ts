@@ -6,10 +6,11 @@ const KEY = "viral-isolation:settings";
 const settingsSchema = z.object({
   speed: z.enum(["calm", "normal", "fast"]),
   vibrate: z.boolean(),
+  seenHints: z.array(z.string()).default([]),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
-const DEFAULTS: Settings = { speed: "normal", vibrate: true };
+const DEFAULTS: Settings = { speed: "normal", vibrate: true, seenHints: [] };
 
 /** Multiplies every pause a bot takes. */
 export const PACE: Record<Settings["speed"], number> = { calm: 1.7, normal: 1, fast: 0.4 };

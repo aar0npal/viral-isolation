@@ -11,7 +11,7 @@ const toggleFullscreen = () =>
 
 export function SettingsForm() {
   const [volume, setVolume] = useVolume();
-  const { speed, vibrate } = useSettings();
+  const { speed, vibrate, seenHints } = useSettings();
   return (
     <div className="grid gap-3">
       {(["music", "effects"] as const).map((channel) => (
@@ -61,6 +61,7 @@ export function SettingsForm() {
         ]}
         onChange={(value) => changeSettings({ speed: value })}
       />
+      {seenHints.length > 0 && <Button onClick={() => changeSettings({ seenHints: [] })}>Show the hints again</Button>}
       {document.fullscreenEnabled && (
         <Button onClick={() => void toggleFullscreen()}>
           <Icon name="expand" />

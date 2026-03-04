@@ -12,6 +12,7 @@ import { Portrait } from "../ui/Portrait";
 import { useShortcut } from "../ui/useShortcut";
 import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
+import { Coach } from "./Coach";
 import { Dice } from "./Dice";
 import { Log } from "./Log";
 import { Menu } from "./Menu";
@@ -153,6 +154,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
       <Notice notice={notice} connected={connected} />
 
       <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
+        {me && !mustPass && <Coach view={view} me={me} />}
         {choice && <MoveList nodes={choice.nodes} from={focus} onPick={pick} />}
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {lastRoll?.type === "roll" && <Dice roll={lastRoll} />}
