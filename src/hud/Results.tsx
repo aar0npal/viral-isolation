@@ -1,9 +1,14 @@
+import { lazy, Suspense, useState } from "react";
 import type { GameView } from "../engine";
 import { survivors, viral } from "../engine";
+import { loadRecord, outcome, streak } from "../session/record";
 import { Button } from "../ui/Button";
 import { Portrait } from "../ui/Portrait";
 
+const CharacterStage = lazy(() => import("../scene/CharacterStage"));
+
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const row = "animate-slide flex items-center gap-3 rounded-md border-2 border-black p-2 pr-4";
 
 interface ResultsProps {
   view: GameView;
@@ -12,33 +17,53 @@ interface ResultsProps {
 }
 
 export function Results({ view, onAgain, onLeave }: ResultsProps) {
+  const [record] = useState(loadRecord);
   if (view.phase.kind !== "over") return null;
   const hunter = viral(view);
   const viralWon = view.phase.winner === "viral";
-  const me = view.viewer ? view.players[view.viewer] : null;
-  const iWon = me && (me.role === "viral" ? viralWon : me.escaped);
+  const won = outcome(view);
+  const wins = record.filter((game) => game.won).length;
+  const star = viralWon
+    ? hunter
+    : (survivors(view)
+        .filter((s) => s.escaped)
+        .toSorted((a) => (a.id === view.viewer ? -1 : 1))[0] ?? hunter);
 
   return (
     <section
       aria-label="Results"
-      className="animate-rise bg-night/95 absolute inset-0 z-20 grid place-items-center overflow-y-auto p-4"
+      className="animate-fade bg-night absolute inset-0 z-20 overflow-y-auto lg:grid lg:grid-cols-2 short:grid short:grid-cols-2"
     >
-      <div className="w-full max-w-2xl">
-        <h1 className={`font-title text-center text-5xl sm:text-7xl ${viralWon ? "text-virus" : "text-gate"}`}>
+      <div
+        className={`relative h-[38dvh] lg:h-auto short:sticky short:top-0 short:h-dvh ${viralWon ? "bg-[#1d2a1b]" : "bg-[#1c2230]"}`}
+      >
+        <Suspense fallback={null}>
+          <CharacterStage role={star.role} look={star.look} />
+        </Suspense>
+        <h1
+          className={`animate-stamp font-title pointer-events-none absolute inset-x-0 bottom-2 text-center text-5xl drop-shadow-[0_4px_0_#000] sm:text-7xl lg:bottom-10 short:text-4xl ${viralWon ? "text-virus" : "text-gate"}`}
+        >
           {viralWon ? "The Viral wins" : "They got out"}
         </h1>
-        <p className="mt-2 mb-6 text-center text-xl">
-          {me ? (iWon ? "You won" : "You lost") : "Game over"} after {count(view.round, "round")}.
+      </div>
+      <div className="mx-auto grid w-full max-w-xl content-center gap-4 p-4">
+        <p className="text-center text-xl">
+          {won === null ? "Game over" : won ? "You won" : "You lost"} after {count(view.round, "round")}.
+          {won !== null && record.length > 1 && (
+            <span className="text-bone/75 block text-lg">
+              {wins} of your last {record.length} games won
+              {streak(record) > 1 && `, ${streak(record)} in a row`}
+            </span>
+          )}
         </p>
         <ul className="grid gap-2">
-          {survivors(view).map((s) => (
-            <li key={s.id} className="bg-slate flex items-center gap-3 rounded-md border-2 border-black p-2 pr-4">
-              <Portrait player={s} className="size-14" />
+          {survivors(view).map((s, i) => (
+            <li key={s.id} className={`bg-slate ${row}`} style={{ animationDelay: `${200 + i * 80}ms` }}>
+              <Portrait player={s} className="size-13" />
               <div className="grow">
                 <p className="text-xl font-bold">{s.name}</p>
-                <p className="text-bone/75 leading-tight">
-                  {count(s.visited.length, "house")} searched, {count(s.cures, "cure")}, {count(s.cleanRounds, "round")}{" "}
-                  healthy
+                <p className="text-bone/75 text-base leading-tight">
+                  {count(s.visited.length, "house")}, {count(s.cures, "cure")}, {count(s.cleanRounds, "healthy round")}
                 </p>
               </div>
               <p className={`text-xl font-bold ${s.escaped ? "text-gate" : "text-virus"}`}>
@@ -46,24 +71,26 @@ export function Results({ view, onAgain, onLeave }: ResultsProps) {
               </p>
             </li>
           ))}
-          <li className="bg-moss flex items-center gap-3 rounded-md border-2 border-black p-2 pr-4">
-            <Portrait player={hunter} className="size-14" />
-            <div className="grow">
+          <li className={`bg-moss ${row}`} style={{ animationDelay: "560ms" }}>
+            <Portrait player={hunter} className="size-13" />
+            <div>
               <p className="text-xl font-bold">{hunter.name}</p>
-              <p className="text-bone/75 leading-tight">
+              <p className="text-bone/75 text-base leading-tight">
                 {count(hunter.infections, "infection")}, {count(hunter.kills, "kill")},{" "}
                 {count(hunter.skills.length, "skill")}
               </p>
             </div>
           </li>
         </ul>
-        <div className="mt-6 flex justify-center gap-3">
+        <div className="flex gap-3 pb-[env(safe-area-inset-bottom)]">
           {onAgain && (
-            <Button variant="primary" onClick={onAgain}>
+            <Button variant="primary" className="min-h-14 grow text-2xl" onClick={onAgain}>
               Play again
             </Button>
           )}
-          <Button onClick={onLeave}>Main menu</Button>
+          <Button className="min-h-14 grow" onClick={onLeave}>
+            Main menu
+          </Button>
         </div>
       </div>
     </section>

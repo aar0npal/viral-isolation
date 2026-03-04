@@ -6,6 +6,7 @@ import type { Move } from "../session/local";
 import { LocalSession } from "../session/local";
 import type { Setup } from "../session/save";
 import { PACE, useSettings } from "../ui/settings";
+import { remember } from "../session/record";
 import { forgetGame, loadGame, saveGame, setupSchema } from "../session/save";
 
 /** Picks the game up where it stopped, or starts it over if the rules have changed since. */
@@ -26,8 +27,10 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
   useEffect(
     () =>
       session.subscribe(() => {
-        if (session.getSnapshot().view?.phase.kind === "over") forgetGame();
-        else saveGame(setup, session.moves);
+        const { view } = session.getSnapshot();
+        if (view?.phase.kind !== "over") return saveGame(setup, session.moves);
+        remember(view);
+        forgetGame();
       }),
     [session, setup],
   );
