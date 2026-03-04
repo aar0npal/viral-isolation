@@ -22,15 +22,10 @@ import {
 } from "./queries";
 import type { SkillId } from "./skills";
 import { canLearn } from "./skills";
+import { viralTravel } from "./threat";
 import type { Action, GameState, Player, PlayerId, Survivor, Viral } from "./types";
 
 const SURVIVOR_TRAVEL: Travel = { shortcuts: true, climbs: false, houses: true };
-
-const viralTravel = (player: Viral): Travel => ({
-  shortcuts: player.skills.includes("pathfinder"),
-  climbs: player.skills.includes("pathfinder"),
-  houses: player.skills.includes("apex"),
-});
 
 const FAR = 99;
 const distance = (from: NodeId, goal: NodeId, travel: Travel) => distancesTo(goal, travel).get(from) ?? FAR;

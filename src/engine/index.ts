@@ -4,6 +4,7 @@ export * from "./items";
 export * from "./queries";
 export * from "./setup";
 export * from "./skills";
+export { viralStepsTo } from "./threat";
 export * from "./types";
 export * from "./view";
 export type { BotLevel } from "./bot";

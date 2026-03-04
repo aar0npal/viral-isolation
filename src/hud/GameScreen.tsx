@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { NodeId } from "../board/board";
 import type { Action, GameView, LogEntry, Player } from "../engine";
-import { currentPlayer, legalSteps, pushTargets, spitTargets, viral } from "../engine";
+import { currentPlayer, isSurvivor, legalSteps, pushTargets, spitTargets, viral, viralStepsTo } from "../engine";
 import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
 import type { Session } from "../session/session";
@@ -81,6 +81,8 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
     else if (view.phase.kind === "push") send({ type: "push", to: node });
     else send({ type: "spit", node });
   };
+  const viewer = view.viewer ? view.players[view.viewer]! : null;
+  const threat = viewer && isSurvivor(viewer) && !viewer.infected ? viralStepsTo(view, viewer.pos) : null;
   const lastRoll = view.log.findLast((entry) => entry.type === "roll" || entry.type === "turn");
   const focus = looking ?? (view.phase.kind === "push" ? viral(view).pos : active.pos);
 
@@ -116,8 +118,13 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
               setRecenter((n) => n + 1);
             }}
           />
-          <p className="flex items-center gap-3 text-xl font-bold drop-shadow-[0_2px_0_#000]">
+          <p className="flex max-w-64 flex-wrap items-center gap-x-3 text-xl leading-tight font-bold sm:max-w-none drop-shadow-[0_2px_0_#000]">
             Round {view.round}
+            {threat !== null && !mustPass && view.phase.kind !== "over" && (
+              <span className={threat <= 7 ? "text-[#ff8a86]" : "text-bone/75"}>
+                Viral {threat} {threat === 1 ? "step" : "steps"} away
+              </span>
+            )}
             {view.rain && <span className="text-[#9fd0e0]">Rain: steps halved</span>}
             {view.gateOpen && <span className="text-gate">Gate open</span>}
           </p>
