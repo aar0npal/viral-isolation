@@ -34,7 +34,7 @@ export default function Diorama({ onReady }: { onReady: () => void }) {
     <Canvas shadows="percentage" dpr={[1, 1.5]} camera={{ position: [0, 9, 15], fov: 40, near: 0.5, far: 120 }}>
       <color attach="background" args={["#0b0a0f"]} />
       <fog attach="fog" args={["#0b0a0f", 18, 46]} />
-      <Lights rain={false} />
+      <Lights rain={false} night={0.35} />
       <Suspense fallback={null}>
         <Village />
         <Ready onReady={onReady} />

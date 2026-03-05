@@ -50,7 +50,7 @@ export function GameScene({
     <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 17, 15], fov: 38, near: 0.5, far: 140 }}>
       <color attach="background" args={["#0b0a0f"]} />
       <fog attach="fog" args={["#0b0a0f", 34, 80]} />
-      <Lights rain={state.rain !== null} />
+      <Lights rain={state.rain !== null} night={(state.round - 1) / 11} />
       <Suspense fallback={null}>
         <Village />
         <HouseNumbers searched={searched} />

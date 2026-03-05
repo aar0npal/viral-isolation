@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-import type { BufferAttribute, LineSegments, Points } from "three";
+import type { BufferAttribute, DirectionalLight, HemisphereLight, LineSegments, Points } from "three";
+import { Color, MathUtils } from "three";
 import { BOARD_SIZE } from "../board/board";
 
 const HALF = BOARD_SIZE / 2;
@@ -74,14 +75,41 @@ export function Motes() {
   );
 }
 
-export function Lights({ rain }: { rain: boolean }) {
+const scratch = new Color();
+const DUSK = { sky: new Color("#a9a3d8"), sun: new Color("#ffdcb0") };
+const MIDNIGHT = { sky: new Color("#6f8fe0"), sun: new Color("#a9c4ff") };
+const STORM = { sky: new Color("#8fa3d8"), sun: new Color("#9db4d8") };
+
+interface LightsProps {
+  rain: boolean;
+  /** 0 is dusk, 1 is midnight. */
+  night: number;
+}
+
+/** Dusk turns into a cold blue night as the game goes on. Rain dims everything. */
+export function Lights({ rain, night }: LightsProps) {
+  const sky = useRef<HemisphereLight>(null);
+  const sun = useRef<DirectionalLight>(null);
+
+  useFrame((_, delta) => {
+    if (!sky.current || !sun.current) return;
+    const late = MathUtils.clamp(night, 0, 1);
+    const ease = 1 - Math.exp(-delta * 1.5);
+    const mix = (from: Color, to: Color) => scratch.lerpColors(from, to, late);
+    sky.current.color.lerp(rain ? STORM.sky : mix(DUSK.sky, MIDNIGHT.sky), ease);
+    sun.current.color.lerp(rain ? STORM.sun : mix(DUSK.sun, MIDNIGHT.sun), ease);
+    sky.current.intensity = MathUtils.damp(sky.current.intensity, rain ? 1.2 : 1.8 - late * 0.3, 1.5, delta);
+    sun.current.intensity = MathUtils.damp(sun.current.intensity, rain ? 1.5 : 2.6 - late * 0.5, 1.5, delta);
+  });
+
   return (
     <>
-      <hemisphereLight args={["#8fa3d8", "#3a2a30", rain ? 1.2 : 1.75]} />
+      <hemisphereLight ref={sky} args={["#a9a3d8", "#3a2a30", 1.8]} />
       <directionalLight
+        ref={sun}
         position={[-14, 24, 12]}
-        intensity={rain ? 1.5 : 2.5}
-        color={rain ? "#9db4d8" : "#ffe9cf"}
+        intensity={2.6}
+        color="#ffdcb0"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0006}
