@@ -5,9 +5,18 @@ import { useMemo, useRef } from "react";
 import type { Group, Mesh } from "three";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { BOARD_SIZE, NODES, toWorld } from "../board/board";
-import { bands, Inked } from "./toon";
+import { bands, Inked, toon } from "./toon";
 import { buildSkirt, buildTerrain, FLOOR, WATER_LEVEL } from "./terrain";
-import { buildDecks, buildGate, buildHouses, buildScenery, buildShortcuts, buildWalls, GATE_AT } from "./layout";
+import {
+  buildDecks,
+  buildDiscs,
+  buildGate,
+  buildHouses,
+  buildScenery,
+  buildShortcuts,
+  buildWalls,
+  GATE_AT,
+} from "./layout";
 
 function Ground() {
   const geometry = useMemo(() => buildTerrain(), []);
@@ -128,31 +137,6 @@ export function Gate({ open }: { open: boolean }) {
   );
 }
 
-const NODE_COLORS = {
-  regular: "#d3c3bc",
-  event: "#7a3fd6",
-  "survivor-spawn": "#3b82d6",
-  "viral-spawn": "#37a34a",
-  exit: "#d8cf3a",
-  house: "#ffffff",
-} as const;
-
-/** Wooden discs on every node, slightly proud of the ground. */
-function Discs() {
-  return NODES.filter((node) => node.kind !== "house").map((node) => (
-    <group key={node.id} position={toWorld(node)}>
-      <mesh position={[0, 0.03, 0]} receiveShadow>
-        <cylinderGeometry args={[0.52, 0.56, 0.1, 20]} />
-        <meshToonMaterial color={NODE_COLORS[node.kind]} gradientMap={bands} />
-      </mesh>
-      <mesh position={[0, 0.01, 0]}>
-        <cylinderGeometry args={[0.59, 0.6, 0.08, 20]} />
-        <meshBasicMaterial color="#050407" />
-      </mesh>
-    </group>
-  ));
-}
-
 const BEACON_AT = toWorld({ x: 668, y: 790, z: 3.63 });
 
 function Beacon(props: ThreeElements["mesh"]) {
@@ -172,6 +156,7 @@ function Beacon(props: ThreeElements["mesh"]) {
 export function Village() {
   const models = useMemo(
     () => ({
+      discs: buildDiscs(),
       houses: buildHouses(),
       scenery: buildScenery(),
       walls: buildWalls(),
@@ -185,7 +170,7 @@ export function Village() {
       <Ground />
       <Base />
       <Ripples />
-      <Discs />
+      <mesh geometry={models.discs} material={toon} receiveShadow />
       <Beacon position={BEACON_AT} />
       <Inked geometry={models.houses} />
       <Inked geometry={models.scenery} />

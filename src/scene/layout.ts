@@ -129,6 +129,25 @@ export function houseTurn(id: string) {
   return Math.round(angle / (Math.PI / 2)) * (Math.PI / 2);
 }
 
+const NODE_COLORS = {
+  regular: "#d3c3bc",
+  event: "#7a3fd6",
+  "survivor-spawn": "#3b82d6",
+  "viral-spawn": "#37a34a",
+  exit: "#d8cf3a",
+} as const;
+
+/** Wooden discs on every node, slightly proud of the ground. */
+export const buildDiscs = () =>
+  model((kit) => {
+    for (const node of NODES) {
+      if (node.kind === "house") continue;
+      const [x, y, z] = toWorld(node);
+      kit.tube(0.52, 0.56, 0.1, NODE_COLORS[node.kind], { at: [x, y + 0.03, z] }, 20);
+      kit.tube(0.59, 0.6, 0.08, "#050407", { at: [x, y + 0.01, z] }, 20);
+    }
+  });
+
 export const buildHouses = () =>
   model((kit) => {
     for (const node of NODES.filter((n) => n.kind === "house")) {
