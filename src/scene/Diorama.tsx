@@ -2,6 +2,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Suspense } from "react";
 import { getNode, toWorld } from "../board/board";
 import { useReducedMotion } from "../ui/useMedia";
+import { AutoQuality } from "./AutoQuality";
 import { Lights, Motes } from "./Atmosphere";
 import { Figure } from "./Figure";
 import { Ready } from "./Ready";
@@ -49,6 +50,7 @@ export default function Diorama({ onReady }: { onReady: () => void }) {
         );
       })}
       <Motes />
+      <AutoQuality best={1.5} />
       <DriftingCamera still={still} />
     </Canvas>
   );

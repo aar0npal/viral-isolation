@@ -4,6 +4,7 @@ import type { NodeId } from "../board/board";
 import type { GameState, Player } from "../engine";
 import { isActive, isSurvivor } from "../engine";
 import { Lights, Motes, Rain } from "./Atmosphere";
+import { AutoQuality } from "./AutoQuality";
 import { Bursts } from "./Bursts";
 import { CameraRig } from "./CameraRig";
 import { ObstaclePiece, Target } from "./Markers";
@@ -78,6 +79,7 @@ export function GameScene({
       ))}
       <Motes />
       <Bursts state={state} />
+      <AutoQuality best={1.75} />
       {state.rain !== null && <Rain />}
       <CameraRig focus={focus} recenter={recenter} overview={overview} jolt={jolt} />
     </Canvas>
