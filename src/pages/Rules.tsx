@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 import type { EventId } from "../engine";
 import {
   ANNOUNCE_ROUND,
@@ -16,6 +15,7 @@ import {
   SURVIVOR_EVENTS,
   VIRAL_EVENTS,
 } from "../engine";
+import { PageHeader } from "../ui/PageHeader";
 
 const SECTIONS = [
   { id: "goal", title: "Goal" },
@@ -57,12 +57,9 @@ const EVENT_TABLES: { title: string; rows: readonly { id: EventId; chance: numbe
 
 export default function Rules() {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6">
-      <Link to="/" className="underline underline-offset-4">
-        Back to menu
-      </Link>
-      <h1 className="mt-2 text-4xl font-bold">How to play</h1>
-      <nav aria-label="Rules" className="sticky top-0 z-10 -mx-4 my-4 overflow-x-auto bg-ink px-4 py-2">
+    <main className="animate-page mx-auto max-w-5xl px-4 py-6">
+      <PageHeader title="How to play" />
+      <nav aria-label="Rules" className="sticky top-0 z-10 -mx-4 my-4 scrollbar-none overflow-x-auto bg-ink px-4 py-2">
         <ul className="flex gap-2">
           {SECTIONS.map(({ id, title }) => (
             <li key={id}>
@@ -145,11 +142,28 @@ export default function Rules() {
           <p className="max-w-prose">
             Keycards are not in the deck. Each one waits in a house for its owner, and can be traded once found.
           </p>
-          <Table
-            caption="The item deck"
-            head={["Item", "Effect", "Use it", "Cards"]}
-            rows={ITEM_IDS.map((id) => [ITEMS[id].name, ITEMS[id].effect, ITEMS[id].when, String(ITEMS[id].count)])}
-          />
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {ITEM_IDS.map((id) => {
+              const { name, effect, when, count } = ITEMS[id];
+              return (
+                <li key={id} className="flex gap-3">
+                  <img
+                    src={`/cards/${id}.webp`}
+                    alt=""
+                    loading="lazy"
+                    className="w-20 shrink-0 self-start rounded-md border-2 border-black"
+                  />
+                  <div>
+                    <h3 className="text-xl font-bold">{name}</h3>
+                    <p>{effect}</p>
+                    <p className="text-[#a9b5b0]">
+                      {when}. {count} in the deck.
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </Section>
 
         <Section index={5}>

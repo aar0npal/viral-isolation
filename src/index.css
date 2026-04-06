@@ -9,6 +9,11 @@
   font-display: swap;
 }
 
+/* Rows that scroll sideways under a finger need no bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+}
+
 /* Phones held sideways. */
 @custom-variant short (@media (orientation: landscape) and (max-height: 520px));
 
