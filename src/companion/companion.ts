@@ -28,6 +28,8 @@ const houseNumber = z.number().int().min(1).max(17);
 const survivorSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** Which wooden piece they play. Older saves have none. */
+  look: z.number().int().min(1).max(8).default(1),
   keycardHouse: houseNumber,
   hasKeycard: z.boolean(),
   searched: z.array(houseNumber),
@@ -81,12 +83,15 @@ export type CompanionAction =
 
 export const VIRAL = "viral";
 
-export function startCompanion(names: readonly string[], viralName: string, seed: number): CompanionGame {
+export type Guest = Pick<CompanionSurvivor, "name" | "look">;
+
+export function startCompanion(guests: readonly Guest[], viralName: string, seed: number): CompanionGame {
   const rng = { rng: seed | 0 };
-  const survivors = names.map(
-    (name, i): CompanionSurvivor => ({
+  const survivors = guests.map(
+    ({ name, look }, i): CompanionSurvivor => ({
       id: `survivor-${i + 1}`,
       name,
+      look,
       keycardHouse: randomInt(rng, 1, 17),
       hasKeycard: false,
       searched: [],

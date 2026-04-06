@@ -5,7 +5,7 @@ import { parseSaved } from "./storage";
 
 const start = (survivors = 3) =>
   startCompanion(
-    Array.from({ length: survivors }, (_, i) => `S${i + 1}`),
+    Array.from({ length: survivors }, (_, i) => ({ name: `S${i + 1}`, look: i + 1 })),
     "Viral",
     7,
   );

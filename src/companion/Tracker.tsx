@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { EventId, SkillId } from "../engine";
 import { canLearn, EVENT_INFO, SKILL_COST, SKILL_IDS, SKILLS } from "../engine";
 import { Button } from "../ui/Button";
+import { portraitSrc } from "../ui/Portrait";
 import type { CompanionAction, CompanionGame, CompanionSurvivor, EventTable } from "./companion";
 import { currentSurvivor, onBoard } from "./companion";
 import { HoldButton } from "./HoldButton";
@@ -65,17 +66,28 @@ function TurnOrder({ game }: { game: CompanionGame }) {
           <li
             key={id}
             aria-current={active ? "step" : undefined}
-            className={`rounded-md border-2 px-3 py-1 ${active ? "border-gate bg-slate" : "border-black bg-night"}`}
+            className={`flex items-center gap-2 rounded-md border-2 py-1 pr-3 pl-1 leading-tight transition-colors ${active ? "border-gate bg-slate" : "border-black bg-night"}`}
           >
-            <span className="font-bold">{survivor?.name ?? game.viral.name}</span>{" "}
-            {survivor ? (
-              <span className={STATUS_COLOR[survivor.status]}>
-                {survivor.status}
-                {survivor.hasKeycard && ", keycard"}
-              </span>
-            ) : (
-              <span className="text-[#a9b5b0] tabular-nums">{game.viral.points} pts</span>
-            )}
+            <img
+              src={
+                survivor
+                  ? portraitSrc("survivor", survivor.look, survivor.status === "infected" || survivor.status === "dead")
+                  : portraitSrc("viral", 2)
+              }
+              alt=""
+              className="size-11"
+            />
+            <div className="grid">
+              <span className="font-bold">{survivor?.name ?? game.viral.name}</span>
+              {survivor ? (
+                <span className={STATUS_COLOR[survivor.status]}>
+                  {survivor.status}
+                  {survivor.hasKeycard && ", keycard"}
+                </span>
+              ) : (
+                <span className="text-[#a9b5b0] tabular-nums">{game.viral.points} pts</span>
+              )}
+            </div>
           </li>
         );
       })}

@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
 import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
+import { portraitSrc } from "../ui/Portrait";
+import type { Guest } from "./companion";
 
 interface SetupFormProps {
-  onStart: (names: string[], viralName: string) => void;
+  onStart: (guests: Guest[], viralName: string) => void;
 }
 
-const newRow = (number: number) => ({ key: crypto.randomUUID(), name: `Survivor ${number}` });
+const newRow = (number: number) => ({ key: crypto.randomUUID(), name: `Survivor ${number}`, look: number });
+const LOOKS = 8;
 
 export function SetupForm({ onStart }: SetupFormProps) {
   const [rows, setRows] = useState(() => [newRow(1), newRow(2)]);
@@ -20,17 +24,44 @@ export function SetupForm({ onStart }: SetupFormProps) {
       ? "Names must be different."
       : null;
 
+  const add = () => {
+    const free = Array.from({ length: LOOKS }, (_, i) => i + 1).find((look) => !rows.some((row) => row.look === look));
+    setRows([...rows, { ...newRow(rows.length + 1), look: free ?? 1 }]);
+  };
+
+  /** The next piece nobody else at the table has. */
+  const nextLook = (key: string) => {
+    const others = new Set(rows.filter((row) => row.key !== key).map((row) => row.look));
+    const next = (from: number): number => {
+      const look = (from % LOOKS) + 1;
+      return others.has(look) ? next(look) : look;
+    };
+    setRows(rows.map((row) => (row.key === key ? { ...row, look: next(row.look) } : row)));
+  };
+
   return (
     <form
       className="grid gap-4 rounded-md border-2 border-black bg-night p-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!problem) onStart(names, viralName.trim());
+        if (!problem)
+          onStart(
+            rows.map(({ look }, i) => ({ name: names[i]!, look })),
+            viralName.trim(),
+          );
       }}
     >
       <h2 className="text-2xl font-bold">Who is at the table?</h2>
       {rows.map((row, i) => (
         <div key={row.key} className="flex items-end gap-2">
+          <button
+            type="button"
+            aria-label={`Change the piece of survivor ${i + 1}`}
+            onClick={() => nextLook(row.key)}
+            className="hover:bg-slate -mb-1 shrink-0 rounded-md transition-colors"
+          >
+            <img key={row.look} src={portraitSrc("survivor", row.look)} alt="" className="animate-rise size-14" />
+          </button>
           <NameField
             label={`Survivor ${i + 1}`}
             value={row.name}
@@ -39,15 +70,16 @@ export function SetupForm({ onStart }: SetupFormProps) {
           {rows.length > MIN_SURVIVORS && (
             <Button
               aria-label={`Remove survivor ${i + 1}`}
+              className="px-3"
               onClick={() => setRows(rows.filter((other) => other.key !== row.key))}
             >
-              Remove
+              <Icon name="close" />
             </Button>
           )}
         </div>
       ))}
       {rows.length < MAX_SURVIVORS && (
-        <Button className="justify-self-start" onClick={() => setRows([...rows, newRow(rows.length + 1)])}>
+        <Button className="justify-self-start" onClick={add}>
           Add survivor
         </Button>
       )}
@@ -62,10 +94,10 @@ export function SetupForm({ onStart }: SetupFormProps) {
 
 function NameField({ label, value, onChange }: { label: string; value: string; onChange: (name: string) => void }) {
   return (
-    <label className="grid grow gap-1">
+    <label className="grid min-w-0 grow gap-1">
       <span className="text-[#a9b5b0]">{label}</span>
       <input
-        className="min-h-11 rounded-md border-2 border-black bg-slate px-3 text-xl"
+        className="min-h-11 w-full rounded-md border-2 border-black bg-slate px-3 text-xl"
         value={value}
         maxLength={20}
         autoComplete="off"

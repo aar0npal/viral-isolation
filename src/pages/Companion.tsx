@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { announce, sfx } from "../audio/audio";
 import type { CompanionAction, CompanionGame } from "../companion/companion";
 import { startCompanion } from "../companion/companion";
@@ -10,6 +9,7 @@ import type { EventId } from "../engine";
 import { EVENT_INFO } from "../engine";
 import { isSoundName } from "../audio/sfx";
 import { Button } from "../ui/Button";
+import { PageHeader } from "../ui/PageHeader";
 
 const ACTION_SOUND = {
   "end-turn": "turn",
@@ -47,14 +47,8 @@ export default function Companion() {
   };
 
   return (
-    <main className="mx-auto grid max-w-4xl gap-5 px-4 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link to="/" className="underline underline-offset-4">
-            Back to menu
-          </Link>
-          <h1 className="text-4xl font-bold">Table companion</h1>
-        </div>
+    <main className="animate-page mx-auto grid max-w-4xl gap-5 px-4 py-6">
+      <PageHeader title="Table companion">
         {game && (
           <div className="flex gap-2">
             <Button onClick={undo} disabled={!canUndo}>
@@ -63,7 +57,7 @@ export default function Companion() {
             <HoldButton onConfirm={() => setGame(null)}>New game</HoldButton>
           </div>
         )}
-      </header>
+      </PageHeader>
       {!game && (
         <>
           <p className="max-w-prose">
@@ -71,8 +65,8 @@ export default function Companion() {
             random events. Hold a button to confirm it.
           </p>
           <SetupForm
-            onStart={(names, viralName) =>
-              setGame(startCompanion(names, viralName, crypto.getRandomValues(new Int32Array(1))[0]!))
+            onStart={(players, viralName) =>
+              setGame(startCompanion(players, viralName, crypto.getRandomValues(new Int32Array(1))[0]!))
             }
           />
         </>
