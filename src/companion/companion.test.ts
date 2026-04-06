@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { CompanionAction, CompanionGame } from "./companion";
 import { companionReducer, companionSchema, currentSurvivor, startCompanion, VIRAL } from "./companion";
-import { parseSaved } from "./storage";
+import { savedSchema } from "./storage";
 
 const start = (survivors = 3) =>
   startCompanion(
@@ -109,13 +109,11 @@ describe("companion", () => {
 describe("saved games", () => {
   test("round-trip", () => {
     const game = start();
-    expect(parseSaved(JSON.stringify({ game, past: [game] }))).toEqual({ game, past: [game] });
+    expect(savedSchema.parse(JSON.parse(JSON.stringify({ game, past: [game] })))).toEqual({ game, past: [game] });
   });
 
   test("damaged saves are ignored", () => {
-    const empty = { game: null, past: [] };
-    expect(parseSaved("{oops")).toEqual(empty);
-    expect(parseSaved(JSON.stringify({ game: { round: "two" }, past: [] }))).toEqual(empty);
+    expect(savedSchema.safeParse({ game: { round: "two" }, past: [] }).success).toBe(false);
     expect(companionSchema.safeParse({ ...start(), turn: 9 }).success).toBe(false);
     expect(companionSchema.safeParse({ ...start(), order: ["x", "y", VIRAL] }).success).toBe(false);
   });

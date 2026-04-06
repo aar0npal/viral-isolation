@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { readStored, writeStored } from "../ui/storage";
 import type { Move } from "./local";
 import { actionSchema } from "./protocol";
 
@@ -19,41 +20,12 @@ export const setupSchema = z.object({
 });
 export type Setup = z.infer<typeof setupSchema>;
 
-const savedSchema = setupSchema.extend({ moves: z.array(z.object({ by: z.string(), action: actionSchema })) });
+export const savedSchema = setupSchema.extend({ moves: z.array(z.object({ by: z.string(), action: actionSchema })) });
 export type SavedGame = z.infer<typeof savedSchema>;
 
-/** Null when there is no save, or when it is damaged. */
-export function parseGame(text: string | null): SavedGame | null {
-  if (!text) return null;
-  try {
-    return savedSchema.parse(JSON.parse(text));
-  } catch {
-    return null;
-  }
-}
-
-export function loadGame(): SavedGame | null {
-  try {
-    return parseGame(localStorage.getItem(KEY));
-  } catch {
-    // Private windows may refuse storage.
-    return null;
-  }
-}
+export const loadGame = (): SavedGame | null => readStored(KEY, savedSchema);
 
 /** Keeps one game. It stores the moves, not the board, so a save can never hold an impossible position. */
-export function saveGame(setup: Setup, moves: readonly Move[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ ...setup, moves }));
-  } catch {
-    // Storage may be full or blocked. The game goes on, it just cannot be continued later.
-  }
-}
+export const saveGame = (setup: Setup, moves: readonly Move[]) => writeStored(KEY, { ...setup, moves });
 
-export function forgetGame() {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // Nothing was stored either.
-  }
-}
+export const forgetGame = () => writeStored(KEY, null);

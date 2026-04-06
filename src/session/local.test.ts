@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Seat } from "../engine";
 import { LocalSession } from "./local";
-import { parseGame } from "./save";
+import { savedSchema } from "./save";
 
 const seats: Seat[] = [
   { id: "a", name: "A", role: "survivor", look: 1, bot: true },
@@ -25,17 +25,14 @@ describe("continuing a game", () => {
     const first = new LocalSession({ ...setup, pace: 0 });
     await playFor(first, 60);
 
-    const saved = parseGame(JSON.stringify({ ...setup, moves: first.moves }))!;
+    const saved = savedSchema.parse(JSON.parse(JSON.stringify({ ...setup, moves: first.moves })));
     const second = new LocalSession({ ...saved, pace: 0 });
     expect(second.getSnapshot().view).toEqual(first.getSnapshot().view);
   });
 
-  test("damaged saves are ignored", () => {
-    expect(parseGame(null)).toBeNull();
-    expect(parseGame("{oops")).toBeNull();
-    expect(
-      parseGame(JSON.stringify({ seats, seed: 1, level: "sharp", moves: [{ by: "a", action: "fly" }] })),
-    ).toBeNull();
+  test("damaged saves are refused", () => {
+    const moves = [{ by: "a", action: "fly" }];
+    expect(savedSchema.safeParse({ seats, seed: 1, level: "sharp", moves }).success).toBe(false);
   });
 
   test("moves that break the rules are refused", () => {
