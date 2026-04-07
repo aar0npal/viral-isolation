@@ -1,7 +1,7 @@
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
 import type { NodeId } from "../board/board";
-import type { GameState, Player } from "../engine";
+import type { GameState, Player, Routes } from "../engine";
 import { isActive, isSurvivor } from "../engine";
 import { Lights, Motes, Rain } from "./Atmosphere";
 import { AutoQuality } from "./AutoQuality";
@@ -10,10 +10,13 @@ import { CameraRig } from "./CameraRig";
 import { ObstaclePiece, Target } from "./Markers";
 import { Piece } from "./Piece";
 import { Ready } from "./Ready";
+import { RouteTargets } from "./Route";
 import { Gate, HouseNumbers, Village } from "./Village";
 
 export interface Choice {
   nodes: readonly NodeId[];
+  /** Ways to nodes further on, when a whole walk can be picked at once. */
+  routes?: Routes;
   color: string;
 }
 
@@ -77,6 +80,7 @@ export function GameScene({
       {choice?.nodes.map((node) => (
         <Target key={node} node={node} color={choice.color} onPick={onPick} />
       ))}
+      {choice?.routes && <RouteTargets routes={choice.routes} color={choice.color} onPick={onPick} />}
       <Motes />
       <Bursts state={state} />
       <AutoQuality best={1.75} />

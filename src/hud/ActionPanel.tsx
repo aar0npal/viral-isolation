@@ -115,7 +115,7 @@ function movingPrompt(view: GameView) {
   if (view.phase.kind !== "moving") return null;
   const { steps } = view.phase;
   if (legalSteps(view).length === 0) return <Prompt title="No steps left" />;
-  return <Prompt title={`${steps} ${steps === 1 ? "step" : "steps"} left`} text="Pick a marked node." />;
+  return <Prompt title={`${steps} ${steps === 1 ? "step" : "steps"} left`} text="Pick where to go." />;
 }
 
 function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {

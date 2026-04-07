@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import type { NodeId } from "../board/board";
+import { getNode } from "../board/board";
 import type { Action, GameView, LogEntry, Player } from "../engine";
-import { currentPlayer, isSurvivor, legalSteps, pushTargets, spitTargets, viral, viralStepsTo } from "../engine";
+import {
+  currentPlayer,
+  isSurvivor,
+  legalSteps,
+  pushTargets,
+  routes,
+  spitTargets,
+  viral,
+  viralStepsTo,
+} from "../engine";
 import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
 import type { Session } from "../session/session";
@@ -21,6 +31,7 @@ import { Results } from "./Results";
 import { TurnBar } from "./TurnBar";
 import { dangerLevel, useSnapshot, useStory } from "./useSession";
 import { useWakeLock } from "./useWakeLock";
+import { useWalk } from "./useWalk";
 
 interface GameScreenProps {
   session: Session;
@@ -32,11 +43,17 @@ interface GameScreenProps {
 
 /** What the acting player may click on the board. */
 function choiceFor(view: GameView, spitting: boolean): Choice | null {
-  if (view.phase.kind === "moving") return { nodes: legalSteps(view).map((link) => link.to), color: "#ffe27a" };
+  if (view.phase.kind === "moving") {
+    return { nodes: legalSteps(view).map((link) => link.to), routes: routes(view), color: "#ffe27a" };
+  }
   if (view.phase.kind === "push") return { nodes: pushTargets(view), color: "#ff6a5e" };
   if (spitting && view.phase.kind === "ready") return { nodes: spitTargets(view), color: "#6fe04f" };
   return null;
 }
+
+/** Houses within this roll but more than one step away. */
+const farHouses = ({ nodes, routes: ways }: Choice) =>
+  [...(ways?.keys() ?? [])].filter((node) => !nodes.includes(node) && getNode(node).kind === "house");
 
 /** Moments that shake the table. */
 const isHeavy = (entry: LogEntry | undefined) =>
@@ -47,6 +64,7 @@ const isHeavy = (entry: LogEntry | undefined) =>
 export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenProps) {
   const { view, acting, notice, connected } = useSnapshot(session);
   const banner = useStory(session);
+  const { walking, walk } = useWalk(session);
   const [spitting, setSpitting] = useState(false);
   const [looking, setLooking] = useState<NodeId | null>(null);
   const [recenter, setRecenter] = useState(0);
@@ -70,14 +88,15 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
   const me: Player | null = acting ? view.players[acting]! : null;
   const shared = session.mode === "local" && Object.values(view.players).filter((player) => !player.bot).length > 1;
   const mustPass = shared && me !== null && me.id !== holder;
-  const choice = me && !mustPass ? choiceFor(view, spitting) : null;
+  const choice = me && !mustPass && !walking ? choiceFor(view, spitting) : null;
   const send = (action: Action) => {
     setSpitting(false);
     setLooking(null);
     session.send(action);
   };
   const pick = (node: NodeId) => {
-    if (view.phase.kind === "moving") send({ type: "step", to: node });
+    setLooking(null);
+    if (view.phase.kind === "moving") walk(choice?.routes?.get(node) ?? []);
     else if (view.phase.kind === "push") send({ type: "push", to: node });
     else send({ type: "spit", node });
   };
@@ -162,7 +181,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
 
       <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
         {me && !mustPass && <Coach view={view} me={me} />}
-        {choice && <MoveList nodes={choice.nodes} from={focus} onPick={pick} />}
+        {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {lastRoll?.type === "roll" && <Dice roll={lastRoll} />}
           {me ? (

@@ -14,7 +14,10 @@ export function hintFor(view: GameView, me: Player): { id: string; text: string 
     if (isSurvivor(me) && companions(view).length > 0) {
       return { id: "meet", text: "You met another survivor. You can give them cards before you walk on." };
     }
-    return { id: "move", text: "Glowing nodes are one step away. You cannot step on the same node twice in a turn." };
+    return {
+      id: "move",
+      text: "Tap any glowing node to walk there. You cannot step on the same node twice in a turn.",
+    };
   }
   if (phase.kind !== "ready") return null;
   if (!isSurvivor(me)) {
