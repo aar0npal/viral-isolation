@@ -4,6 +4,8 @@ export * from "./items";
 export * from "./queries";
 export * from "./setup";
 export * from "./skills";
+export { routes } from "./routes";
+export type { Routes } from "./routes";
 export { viralStepsTo } from "./threat";
 export * from "./types";
 export * from "./view";
