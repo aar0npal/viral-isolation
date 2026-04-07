@@ -11,6 +11,7 @@ import { ObstaclePiece, Target } from "./Markers";
 import { Piece } from "./Piece";
 import { Ready } from "./Ready";
 import { RouteTargets } from "./Route";
+import { Trail } from "./Trail";
 import { Gate, HouseNumbers, Village } from "./Village";
 
 export interface Choice {
@@ -81,6 +82,9 @@ export function GameScene({
         <Target key={node} node={node} color={choice.color} onPick={onPick} />
       ))}
       {choice?.routes && <RouteTargets routes={choice.routes} color={choice.color} onPick={onPick} />}
+      {"trail" in state.phase && (
+        <Trail trail={state.phase.trail} color={viewed?.role === "viral" ? "#6fe04f" : "#f3ead8"} />
+      )}
       <Motes />
       <Bursts state={state} />
       <AutoQuality best={1.75} />
