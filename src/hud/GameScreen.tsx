@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 import type { NodeId } from "../board/board";
 import { getNode } from "../board/board";
@@ -39,6 +40,10 @@ interface GameScreenProps {
   onReady?: () => void;
   onAgain: (() => void) | null;
   onLeave: () => void;
+  /** Stands in for the action bar when nobody plays, as in a replay. */
+  controls?: ReactNode;
+  /** Where to watch this game again, once it is over. */
+  replay?: string;
 }
 
 /** What the acting player may click on the board. */
@@ -61,7 +66,7 @@ const isHeavy = (entry: LogEntry | undefined) =>
   entry?.type === "kill" ||
   (entry?.type === "event" && ["earthquake", "boulder", "tree"].includes(entry.event));
 
-export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenProps) {
+export function GameScreen({ session, onReady, onAgain, onLeave, controls, replay }: GameScreenProps) {
   const { view, acting, notice, connected } = useSnapshot(session);
   const banner = useStory(session);
   const { walking, walk } = useWalk(session);
@@ -184,19 +189,29 @@ export function GameScreen({ session, onReady, onAgain, onLeave }: GameScreenPro
         {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {lastRoll?.type === "roll" && <Dice roll={lastRoll} />}
-          {me ? (
-            mustPass ? (
-              <PassPrompt player={me} onTake={() => setHolder(me.id)} />
+          {controls ??
+            (me ? (
+              mustPass ? (
+                <PassPrompt player={me} onTake={() => setHolder(me.id)} />
+              ) : (
+                <ActionPanel
+                  key={me.id}
+                  view={view}
+                  me={me}
+                  send={send}
+                  spitting={spitting}
+                  setSpitting={setSpitting}
+                />
+              )
             ) : (
-              <ActionPanel key={me.id} view={view} me={me} send={send} spitting={spitting} setSpitting={setSpitting} />
-            )
-          ) : (
-            <Prompt title={waitingText(view)} />
-          )}
+              <Prompt title={waitingText(view)} />
+            ))}
         </div>
       </footer>
 
-      {view.phase.kind === "over" && !banner && <Results view={view} onAgain={onAgain} onLeave={onLeave} />}
+      {view.phase.kind === "over" && !banner && !controls && (
+        <Results view={view} replay={replay} onAgain={onAgain} onLeave={onLeave} />
+      )}
     </main>
   );
 }

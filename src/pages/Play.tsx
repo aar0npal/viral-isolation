@@ -7,6 +7,7 @@ import { LocalSession } from "../session/local";
 import type { Setup } from "../session/save";
 import { PACE, useSettings } from "../ui/settings";
 import { remember } from "../session/record";
+import { archive } from "../session/archive";
 import { forgetGame, loadGame, saveGame, setupSchema } from "../session/save";
 
 /** Picks the game up where it stopped, or starts it over if the rules have changed since. */
@@ -23,6 +24,7 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
   const navigate = useNavigate();
   const [session] = useState(() => resume(setup, moves));
   const [ready, setReady] = useState(false);
+  const [replay, setReplay] = useState<string>();
 
   useEffect(
     () =>
@@ -30,6 +32,9 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
         const { view } = session.getSnapshot();
         if (view?.phase.kind !== "over") return saveGame(setup, session.moves);
         remember(view);
+        const { winner } = view.phase;
+        const { at } = archive(setup, session.moves, { winner, rounds: view.round });
+        setReplay(`/replay/${at}`);
         forgetGame();
       }),
     [session, setup],
@@ -49,7 +54,9 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
     const next: Setup = { ...setup, seed: (setup.seed * 31 + 7) >>> 0 };
     void navigate("/play", { replace: true, state: next });
   };
-  return <GameScreen session={session} onReady={start} onAgain={again} onLeave={() => void navigate("/")} />;
+  return (
+    <GameScreen session={session} onReady={start} onAgain={again} replay={replay} onLeave={() => void navigate("/")} />
+  );
 }
 
 export default function Play() {

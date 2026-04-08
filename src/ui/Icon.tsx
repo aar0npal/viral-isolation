@@ -1,5 +1,9 @@
 /** Stroked 24×24 paths, drawn with the same heavy line as the board art. */
 const PATHS = {
+  pause: "M7.5 4.5v15M16.5 4.5v15",
+  previous: "M18 5v14l-10-7zM5.5 5v14",
+  next: "M6 5v14l10-7zM18.5 5v14",
+  film: "M3.5 5h17v14h-17zM8 5v14M16 5v14M3.5 9.7H8M3.5 14.3H8M16 9.7h4.5M16 14.3h4.5",
   play: "M7 4.5v15l12-7.5z",
   board: "M4 5l5-1.5 6 2 5-1.5v15l-5 1.5-6-2L4 20zM9 3.5v15M15 5.5v15",
   book: "M12 6.5C10 5 7 4.5 4 4.5v14c3 0 6 .5 8 2 2-1.5 5-2 8-2v-14c-3 0-6 .5-8 2zm0 0v14",

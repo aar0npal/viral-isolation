@@ -20,6 +20,10 @@ const isBig = (entry: LogEntry, view: GameView) =>
   entry.type === "skill" ||
   (entry.type === "house" && (entry.player === view.viewer || entry.found === "keycard"));
 
+/** Entries a new game starts with. */
+const OPENING = 2;
+/** More new entries than one move can cause. */
+const LEAP = 12;
 const BANNER_MS = 2300;
 
 /** Turns new log entries into sound and banners, exactly once each. */
@@ -30,8 +34,11 @@ export function useStory(session: Session) {
   const onChange = useEffectEvent(() => {
     const { view } = session.getSnapshot();
     if (!view) return;
-    // A rematch starts counting again from one.
-    if ((view.log.at(-1)?.id ?? 0) < lastId.current) lastId.current = 0;
+    const newest = view.log.at(-1)?.id ?? 0;
+    // A rematch starts counting again from one. A replay that jumps should not tell the whole story at once.
+    const rematch = newest < lastId.current && view.log.length <= OPENING;
+    if (rematch) lastId.current = 0;
+    if (newest < lastId.current || newest > lastId.current + LEAP) lastId.current = newest;
     const fresh = view.log.filter((entry) => entry.id > lastId.current);
     if (fresh.length > 0) lastId.current = fresh.at(-1)!.id;
     for (const entry of fresh) {

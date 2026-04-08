@@ -16,6 +16,7 @@ interface MenuLink {
 }
 
 const LINKS: MenuLink[] = [
+  { to: "/games", icon: "film", label: "Your games" },
   { to: "/companion", icon: "board", label: "I have the board" },
   { to: "/rules", icon: "book", label: "How to play" },
 ];

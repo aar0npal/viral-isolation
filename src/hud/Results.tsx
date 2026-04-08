@@ -2,7 +2,9 @@ import { lazy, Suspense, useState } from "react";
 import type { GameView } from "../engine";
 import { survivors, viral } from "../engine";
 import { loadRecord, outcome, streak } from "../session/record";
-import { Button } from "../ui/Button";
+import { Link } from "react-router";
+import { Button, buttonClass } from "../ui/Button";
+import { Icon } from "../ui/Icon";
 import { Portrait } from "../ui/Portrait";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
@@ -12,11 +14,12 @@ const row = "animate-slide flex items-center gap-3 rounded-md border-2 border-bl
 
 interface ResultsProps {
   view: GameView;
+  replay?: string;
   onAgain: (() => void) | null;
   onLeave: () => void;
 }
 
-export function Results({ view, onAgain, onLeave }: ResultsProps) {
+export function Results({ view, replay, onAgain, onLeave }: ResultsProps) {
   const [record] = useState(loadRecord);
   if (view.phase.kind !== "over") return null;
   const hunter = viral(view);
@@ -82,6 +85,12 @@ export function Results({ view, onAgain, onLeave }: ResultsProps) {
             </div>
           </li>
         </ul>
+        {replay && (
+          <Link to={replay} className={buttonClass()}>
+            <Icon name="film" />
+            Watch the replay
+          </Link>
+        )}
         <div className="flex gap-3 pb-[env(safe-area-inset-bottom)]">
           {onAgain && (
             <Button variant="primary" className="min-h-14 grow text-2xl" onClick={onAgain}>
