@@ -8,6 +8,8 @@ const KEY = "viral-isolation:game";
 export const setupSchema = z.object({
   seed: z.number(),
   level: z.enum(["relaxed", "sharp"]),
+  /** The day, if this is a daily game. */
+  daily: z.string().optional(),
   seats: z.array(
     z.object({
       id: z.string(),

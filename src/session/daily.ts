@@ -1,0 +1,62 @@
+import type { Seat } from "../engine";
+import { random, randomInt, shuffle } from "../engine/rng";
+import type { GameRecord } from "./record";
+import type { Setup } from "./save";
+
+const NAMES = ["Mara", "Theo", "Ines", "Cole", "Vera", "Otto", "Lida", "Bram"];
+const LOOKS = [1, 2, 3, 4, 5, 6, 7, 8];
+const SUNDAY = 0;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** A calendar day in the player's own time zone, such as "2026-04-09". */
+export function dayOf(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Noon, so that no change of clocks can move it to another day. */
+export const dateOf = (day: string) => new Date(`${day}T12:00:00`);
+
+export function daysBefore(day: string, count: number): string {
+  const date = dateOf(day);
+  date.setDate(date.getDate() - count);
+  return dayOf(date);
+}
+
+/** The same game for everyone on the same day. On Sundays you are the Viral. */
+export function dailySetup(day: string): Setup {
+  const rng = { rng: Number(day.replaceAll("-", "")) };
+  // The first numbers of close seeds are alike.
+  for (let i = 0; i < 5; i++) random(rng);
+  const hunting = dateOf(day).getDay() === SUNDAY;
+  const [names, looks] = [shuffle(rng, NAMES), shuffle(rng, LOOKS)];
+  const survivors = Array.from(
+    { length: randomInt(rng, 2, 4) },
+    (_, i): Seat => ({
+      id: `s${i + 1}`,
+      name: names[i]!,
+      role: "survivor",
+      look: looks[i]!,
+      bot: hunting || i > 0,
+    }),
+  );
+  const viral: Seat = {
+    id: "viral",
+    name: "The Viral",
+    role: "viral",
+    look: randomInt(rng, 1, 8),
+    bot: !hunting,
+  };
+  return { seats: [...survivors, viral], seed: randomInt(rng, 1, 2 ** 31), level: "sharp", daily: day };
+}
+
+/** Only the first try of a day counts. */
+export const dailyResult = (record: GameRecord, day: string) => record.find((game) => game.daily === day) ?? null;
+
+/** Days in a row with a finished daily game. Today only adds to it, so an unplayed morning breaks nothing. */
+export function dailyStreak(record: GameRecord, today: string): number {
+  const played = new Set(record.map((game) => game.daily));
+  let count = played.has(today) ? 1 : 0;
+  for (let back = 1; played.has(daysBefore(today, back)); back++) count++;
+  return count;
+}

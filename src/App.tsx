@@ -8,6 +8,7 @@ import { Loading } from "./ui/Loading";
 const NewGame = lazy(() => import("./pages/NewGame"));
 const Play = lazy(() => import("./pages/Play"));
 const Companion = lazy(() => import("./pages/Companion"));
+const Daily = lazy(() => import("./pages/Daily"));
 const Games = lazy(() => import("./pages/Games"));
 const Replay = lazy(() => import("./pages/Replay"));
 const Rules = lazy(() => import("./pages/Rules"));
@@ -21,6 +22,7 @@ export function App() {
           <Route index element={<Home />} />
           <Route path="new" element={<NewGame />} />
           <Route path="play" element={<Play />} />
+          <Route path="daily" element={<Daily />} />
           <Route path="games" element={<Games />} />
           <Route path="replay/:id" element={<Replay />} />
           <Route path="companion" element={<Companion />} />

@@ -31,7 +31,7 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
       session.subscribe(() => {
         const { view } = session.getSnapshot();
         if (view?.phase.kind !== "over") return saveGame(setup, session.moves);
-        remember(view);
+        remember(view, setup.daily);
         const { winner } = view.phase;
         const { at } = archive(setup, session.moves, { winner, rounds: view.round });
         setReplay(`/replay/${at}`);
@@ -51,7 +51,8 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
 
   const start = useCallback(() => setReady(true), []);
   const again = () => {
-    const next: Setup = { ...setup, seed: (setup.seed * 31 + 7) >>> 0 };
+    // A rematch is a new village, so it is no longer the daily game.
+    const next: Setup = { ...setup, daily: undefined, seed: (setup.seed * 31 + 7) >>> 0 };
     void navigate("/play", { replace: true, state: next });
   };
   return (
