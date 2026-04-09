@@ -2,8 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { ArchivedGame } from "../session/archive";
 import { loadArchive } from "../session/archive";
+import { MEDALS } from "../session/medals";
+import type { Tally } from "../session/record";
+import { loadRecord, tally } from "../session/record";
 import { buttonClass } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { Medal } from "../ui/Medal";
 import { PageHeader } from "../ui/PageHeader";
 import { portraitSrc } from "../ui/Portrait";
 
@@ -11,6 +15,8 @@ const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle
 
 export default function Games() {
   const [games] = useState(loadArchive);
+  const [record] = useState(loadRecord);
+  const timesEarned = (id: string) => record.filter((game) => game.medals.includes(id)).length;
   return (
     <main className="animate-page mx-auto grid max-w-3xl gap-5 px-4 py-6">
       <PageHeader title="Your games" />
@@ -31,7 +37,37 @@ export default function Games() {
           ))}
         </ul>
       )}
+      <section className="grid gap-3">
+        <h2 className="text-3xl font-bold">Record</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Score title="As a survivor" score={tally(record, "survivor")} className="bg-slate" />
+          <Score title="As the Viral" score={tally(record, "viral")} className="bg-moss" />
+        </div>
+      </section>
+      <section className="grid gap-4">
+        <h2 className="text-3xl font-bold">Medals</h2>
+        <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          {MEDALS.map((medal) => (
+            <li key={medal.id}>
+              <Medal medal={medal} earned={timesEarned(medal.id) > 0} count={timesEarned(medal.id)} />
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
+  );
+}
+
+function Score({ title, score, className }: { title: string; score: Tally; className: string }) {
+  return (
+    <div className={`rounded-md border-2 border-black p-4 ${className}`}>
+      <h3 className="text-bone/75 text-xl">{title}</h3>
+      <p className="text-4xl leading-tight font-bold tabular-nums">
+        {score.won}
+        <span className="text-bone/75 text-2xl"> of {score.played} won</span>
+      </p>
+      <p className="text-bone/75">{score.fastest ? `Fastest win: ${score.fastest} rounds` : "No wins yet"}</p>
+    </div>
   );
 }
 

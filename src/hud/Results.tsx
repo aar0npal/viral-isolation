@@ -1,10 +1,12 @@
 import { lazy, Suspense, useState } from "react";
 import type { GameView } from "../engine";
 import { survivors, viral } from "../engine";
+import { MEDALS, medalsFor } from "../session/medals";
 import { loadRecord, outcome, streak } from "../session/record";
 import { Link } from "react-router";
 import { Button, buttonClass } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { Medal } from "../ui/Medal";
 import { Portrait } from "../ui/Portrait";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
@@ -25,6 +27,7 @@ export function Results({ view, replay, onAgain, onLeave }: ResultsProps) {
   const hunter = viral(view);
   const viralWon = view.phase.winner === "viral";
   const won = outcome(view);
+  const medals = medalsFor(view);
   const wins = record.filter((game) => game.won).length;
   const star = viralWon
     ? hunter
@@ -59,6 +62,15 @@ export function Results({ view, replay, onAgain, onLeave }: ResultsProps) {
             </span>
           )}
         </p>
+        {medals.length > 0 && (
+          <ul aria-label="Medals" className="grid gap-2">
+            {MEDALS.filter((medal) => medals.includes(medal.id)).map((medal, i) => (
+              <li key={medal.id} className="animate-stamp" style={{ animationDelay: `${500 + i * 220}ms` }}>
+                <Medal medal={medal} earned />
+              </li>
+            ))}
+          </ul>
+        )}
         <ul className="grid gap-2">
           {survivors(view).map((s, i) => (
             <li key={s.id} className={`bg-slate ${row}`} style={{ animationDelay: `${200 + i * 80}ms` }}>

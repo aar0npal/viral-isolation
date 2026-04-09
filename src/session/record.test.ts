@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
-import { parseRecord, streak } from "./record";
+import type { GameRecord } from "./record";
+import { streak, tally } from "./record";
 
-const games = (...wins: boolean[]) => wins.map((won) => ({ role: "viral" as const, won, rounds: 9 }));
+const games = (...wins: boolean[]): GameRecord =>
+  wins.map((won, i) => ({ role: "viral" as const, won, rounds: 9 + i, medals: [] }));
 
 test("counts wins back from the latest game", () => {
   expect(streak([])).toBe(0);
@@ -10,7 +12,8 @@ test("counts wins back from the latest game", () => {
   expect(streak(games(true, true))).toBe(2);
 });
 
-test("a damaged record starts over", () => {
-  expect(parseRecord("{")).toEqual([]);
-  expect(parseRecord(JSON.stringify(games(true)))).toEqual(games(true));
+test("sums up one role at a time", () => {
+  const record = games(false, true, true);
+  expect(tally(record, "viral")).toEqual({ played: 3, won: 2, fastest: 10 });
+  expect(tally(record, "survivor")).toEqual({ played: 0, won: 0, fastest: null });
 });
