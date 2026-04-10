@@ -25,6 +25,7 @@ import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
 import { Coach } from "./Coach";
 import { Dice } from "./Dice";
+import { FoundCard } from "./Find";
 import { lineFor } from "./lines";
 import { Log } from "./Log";
 import { Menu } from "./Menu";
@@ -108,6 +109,13 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   };
   const viewer = view.viewer ? view.players[view.viewer]! : null;
   const threat = viewer && isSurvivor(viewer) && !viewer.infected ? viralStepsTo(view, viewer.pos) : null;
+  // A new card always goes to the end of the hand.
+  const find =
+    banner?.type === "house" && banner.found !== "nothing" && viewer?.id === banner.player && isSurvivor(viewer)
+      ? banner.found === "keycard"
+        ? "keycard"
+        : viewer.items.at(-1)
+      : undefined;
   const lastRoll = view.log.findLast((entry) => entry.type === "roll" || entry.type === "turn");
   const spoken = view.log.slice(-6).flatMap((entry) => {
     const line = lineFor(entry, view);
@@ -188,7 +196,12 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         </aside>
       )}
 
-      {banner && <Banner key={banner.id} entry={banner} view={view} />}
+      {banner &&
+        (banner.type === "house" && find ? (
+          <FoundCard key={banner.id} find={banner} card={find} />
+        ) : (
+          <Banner key={banner.id} entry={banner} view={view} />
+        ))}
       <Notice notice={notice} connected={connected} />
 
       <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">

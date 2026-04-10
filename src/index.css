@@ -81,6 +81,9 @@
 @theme {
   --animate-tumble: tumble 520ms var(--ease-out) backwards;
   --animate-banner: banner 2300ms var(--ease-out) both;
+  /* A card turns over, holds, and drops into the hand. */
+  --animate-flip: flip 620ms 120ms var(--ease-out) backwards;
+  --animate-reveal: reveal 2300ms var(--ease-out) both;
   --animate-balloon: balloon 2000ms var(--ease-out) both;
   --animate-rise: rise 220ms var(--ease-out) backwards;
 
@@ -95,6 +98,26 @@
 
   @keyframes fade {
     from {
+      opacity: 0;
+    }
+  }
+  @keyframes flip {
+    from {
+      transform: rotateY(180deg) rotateZ(8deg);
+    }
+  }
+  @keyframes reveal {
+    0% {
+      transform: translateY(-30vh) scale(0.5);
+      opacity: 0;
+    }
+    14%,
+    82% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(45vh) scale(0.3);
       opacity: 0;
     }
   }
