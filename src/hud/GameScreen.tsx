@@ -25,6 +25,7 @@ import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
 import { Coach } from "./Coach";
 import { Dice } from "./Dice";
+import { lineFor } from "./lines";
 import { Log } from "./Log";
 import { Menu } from "./Menu";
 import { MoveList } from "./MoveList";
@@ -108,6 +109,11 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const viewer = view.viewer ? view.players[view.viewer]! : null;
   const threat = viewer && isSurvivor(viewer) && !viewer.infected ? viralStepsTo(view, viewer.pos) : null;
   const lastRoll = view.log.findLast((entry) => entry.type === "roll" || entry.type === "turn");
+  const spoken = view.log.slice(-6).flatMap((entry) => {
+    const line = lineFor(entry, view);
+    return line ? [{ id: entry.id, who: line.who.id, text: line.text }] : [];
+  });
+  const speech = spoken.at(-1) ?? null;
   const focus = looking ?? (view.phase.kind === "push" ? viral(view).pos : active.pos);
 
   return (
@@ -121,6 +127,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         overview={overview}
         jolt={banner && isHeavy(banner) ? banner.id : 0}
         activeId={active.id}
+        speech={speech}
         onReady={showVillage}
       />
 

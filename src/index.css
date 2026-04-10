@@ -81,6 +81,7 @@
 @theme {
   --animate-tumble: tumble 520ms var(--ease-out) backwards;
   --animate-banner: banner 2300ms var(--ease-out) both;
+  --animate-balloon: balloon 2000ms var(--ease-out) both;
   --animate-rise: rise 220ms var(--ease-out) backwards;
 
   /* Pages and cards arrive. */
@@ -94,6 +95,20 @@
 
   @keyframes fade {
     from {
+      opacity: 0;
+    }
+  }
+  @keyframes balloon {
+    0% {
+      transform: translateY(10px) scale(0.5);
+      opacity: 0;
+    }
+    9%,
+    88% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
       opacity: 0;
     }
   }

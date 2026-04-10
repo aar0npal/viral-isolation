@@ -6,6 +6,7 @@ import type { NodeId } from "../board/board";
 import { getNode, linksFrom, toWorld } from "../board/board";
 import type { Player } from "../engine";
 import { Figure } from "./Figure";
+import { Speech } from "./Speech";
 
 interface Hop {
   to: Vector3;
@@ -45,9 +46,11 @@ interface PieceProps {
   slot: number;
   crowd: number;
   active: boolean;
+  /** What they are saying. The id restarts the balloon when the words repeat. */
+  says: { id: number; text: string } | null;
 }
 
-export function Piece({ player, slot, crowd, active }: PieceProps) {
+export function Piece({ player, slot, crowd, active, says }: PieceProps) {
   const infected = player.role === "survivor" && player.infected;
   const root = useRef<Group>(null);
   const stride = useRef(0);
@@ -116,6 +119,7 @@ export function Piece({ player, slot, crowd, active }: PieceProps) {
       dispose={null}
       onUpdate={(group) => void (group.userData.placed ??= group.position.copy(start) && true)}
     >
+      {says && <Speech key={says.id} text={says.text} />}
       <Figure role={player.role} look={player.look} infected={infected} stride={stride} />
       {active && (
         <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>

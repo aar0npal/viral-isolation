@@ -1,11 +1,12 @@
 import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
 import type { NodeId } from "../board/board";
-import type { GameState, Player, Routes } from "../engine";
+import type { GameView, Player, Routes } from "../engine";
 import { isActive, isSurvivor } from "../engine";
 import { Lights, Motes, Rain } from "./Atmosphere";
 import { AutoQuality } from "./AutoQuality";
 import { Bursts } from "./Bursts";
+import { Goals } from "./Goals";
 import { CameraRig } from "./CameraRig";
 import { ObstaclePiece, Target } from "./Markers";
 import { Piece } from "./Piece";
@@ -22,7 +23,7 @@ export interface Choice {
 }
 
 interface GameSceneProps {
-  state: GameState;
+  state: GameView;
   /** Nodes the player may click right now. */
   choice: Choice | null;
   onPick: (node: NodeId) => void;
@@ -31,6 +32,8 @@ interface GameSceneProps {
   overview: boolean;
   jolt: number;
   activeId: string | null;
+  /** The latest spoken line. */
+  speech: { id: number; who: string; text: string } | null;
   onReady: () => void;
 }
 
@@ -45,6 +48,7 @@ export function GameScene({
   overview,
   jolt,
   activeId,
+  speech,
   onReady,
 }: GameSceneProps) {
   const players = state.order.map((id) => state.players[id]!).filter(isActive);
@@ -72,6 +76,7 @@ export function GameScene({
             slot={crowd.indexOf(player)}
             crowd={crowd.length}
             active={player.id === activeId}
+            says={speech?.who === player.id ? speech : null}
           />
         );
       })}
@@ -85,6 +90,7 @@ export function GameScene({
       {"trail" in state.phase && (
         <Trail trail={state.phase.trail} color={viewed?.role === "viral" ? "#6fe04f" : "#f3ead8"} />
       )}
+      <Goals view={state} />
       <Motes />
       <Bursts state={state} />
       <AutoQuality best={1.75} />
