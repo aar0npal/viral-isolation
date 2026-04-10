@@ -126,18 +126,20 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
 
   return (
     <main className="relative h-dvh overflow-hidden select-none">
-      <GameScene
-        state={view}
-        choice={choice}
-        onPick={pick}
-        focus={focus}
-        recenter={recenter}
-        overview={overview}
-        jolt={banner && isHeavy(banner) ? banner.id : 0}
-        activeId={active.id}
-        speech={speech}
-        onReady={showVillage}
-      />
+      <div className="absolute inset-0 isolate">
+        <GameScene
+          state={view}
+          choice={choice}
+          onPick={pick}
+          focus={focus}
+          recenter={recenter}
+          overview={overview}
+          jolt={banner && isHeavy(banner) ? banner.id : 0}
+          activeId={active.id}
+          speech={speech}
+          onReady={showVillage}
+        />
+      </div>
 
       <div
         aria-hidden
