@@ -5,7 +5,15 @@ import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { SettingsForm } from "./SettingsForm";
 
-export function Menu({ code, onLeave }: { code?: string | undefined; onLeave: () => void }) {
+export function Menu({
+  code,
+  onLeave,
+  onPhoto,
+}: {
+  code?: string | undefined;
+  onPhoto: () => void;
+  onLeave: () => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -16,6 +24,15 @@ export function Menu({ code, onLeave }: { code?: string | undefined; onLeave: ()
         <Dialog title={code ? `Room ${code}` : "Menu"} onClose={() => setOpen(false)}>
           <SettingsForm />
           <div className="mt-5 grid gap-2">
+            <Button
+              onClick={() => {
+                setOpen(false);
+                onPhoto();
+              }}
+            >
+              <Icon name="camera" />
+              Photo mode
+            </Button>
             <Link to="/rules" target="_blank" className={buttonClass()}>
               Read the rules
             </Link>

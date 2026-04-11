@@ -1,4 +1,5 @@
 import { Canvas } from "@react-three/fiber";
+import type { Ref } from "react";
 import { Suspense } from "react";
 import type { NodeId } from "../board/board";
 import type { GameView, Player, Routes } from "../engine";
@@ -13,6 +14,8 @@ import { Piece } from "./Piece";
 import { Ready } from "./Ready";
 import { Rolls } from "./Rolls";
 import { RouteTargets } from "./Route";
+import type { Shutter } from "./Shutter";
+import { CameraShutter } from "./Shutter";
 import { Trail } from "./Trail";
 import { Gate, HouseNumbers, Village } from "./Village";
 
@@ -36,6 +39,7 @@ interface GameSceneProps {
   /** The latest spoken line. */
   speech: { id: number; who: string; text: string } | null;
   onReady: () => void;
+  shutter: Ref<Shutter>;
 }
 
 const byNode = (players: readonly Player[]) => Map.groupBy(players, (player) => player.pos);
@@ -51,6 +55,7 @@ export function GameScene({
   activeId,
   speech,
   onReady,
+  shutter,
 }: GameSceneProps) {
   const players = state.order.map((id) => state.players[id]!).filter(isActive);
   const crowds = byNode(players);
@@ -97,6 +102,7 @@ export function GameScene({
       <Bursts state={state} />
       <AutoQuality best={1.75} />
       {state.rain !== null && <Rain />}
+      <CameraShutter ref={shutter} />
       <CameraRig focus={focus} recenter={recenter} overview={overview} jolt={jolt} />
     </Canvas>
   );

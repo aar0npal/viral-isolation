@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { NodeId } from "../board/board";
 import { getNode } from "../board/board";
 import type { Action, GameView, LogEntry, Player } from "../engine";
@@ -15,6 +15,7 @@ import {
 } from "../engine";
 import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
+import type { Shutter } from "../scene/Shutter";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -30,6 +31,7 @@ import { lineFor } from "./lines";
 import { Log } from "./Log";
 import { Menu } from "./Menu";
 import { MoveList } from "./MoveList";
+import { PhotoMode } from "./PhotoMode";
 import { Results } from "./Results";
 import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
@@ -77,6 +79,8 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const [looking, setLooking] = useState<NodeId | null>(null);
   const [recenter, setRecenter] = useState(0);
   const [overview, setOverview] = useState(false);
+  const [photo, setPhoto] = useState(false);
+  const camera = useRef<Shutter>(null);
   const [showLog, setShowLog] = useState(false);
   /** The person last known to hold the device, when several share it. */
   const [holder, setHolder] = useState<string | null>(null);
@@ -96,7 +100,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const me: Player | null = acting ? view.players[acting]! : null;
   const shared = session.mode === "local" && Object.values(view.players).filter((player) => !player.bot).length > 1;
   const mustPass = shared && me !== null && me.id !== holder;
-  const choice = me && !mustPass && !walking ? choiceFor(view, spitting) : null;
+  const choice = me && !mustPass && !walking && !photo ? choiceFor(view, spitting) : null;
   const send = (action: Action) => {
     setSpitting(false);
     setLooking(null);
@@ -140,6 +144,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           activeId={active.id}
           speech={speech}
           onReady={showVillage}
+          shutter={camera}
         />
       </div>
 
@@ -152,93 +157,96 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <Loading label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")} />
       )}
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
-        <div className="pointer-events-auto grid gap-2">
-          <TurnBar
-            view={view}
-            onFocus={(player) => {
-              setLooking(player.pos);
-              setRecenter((n) => n + 1);
-            }}
-          />
-          <p className="flex max-w-64 flex-wrap items-center gap-x-3 text-xl leading-tight font-bold sm:max-w-none drop-shadow-[0_2px_0_#000]">
-            Round {view.round}
-            {threat !== null && !mustPass && view.phase.kind !== "over" && (
-              <span className={threat <= 7 ? "text-[#ff8a86]" : "text-bone/75"}>
-                Viral {threat} {threat === 1 ? "step" : "steps"} away
-              </span>
-            )}
-            {view.rain && <span className="text-[#9fd0e0]">Rain: steps halved</span>}
-            {view.gateOpen && <span className="text-gate">Gate open</span>}
-          </p>
-        </div>
-        <div className="pointer-events-auto flex gap-2 max-sm:flex-col-reverse">
-          <Button
-            className="min-w-11 px-2.5"
-            aria-label="Show the whole board"
-            aria-pressed={overview}
-            variant={overview ? "primary" : "ghost"}
-            onClick={() => setOverview(!overview)}
-          >
-            <Icon name="board" />
-          </Button>
-          <Button
-            className="min-w-11 px-2.5"
-            aria-label="Game log"
-            aria-expanded={showLog}
-            onClick={() => setShowLog(!showLog)}
-          >
-            <Icon name="list" />
-          </Button>
-          <Menu code={session.code} onLeave={onLeave} />
-        </div>
-      </header>
+      {photo && <PhotoMode camera={camera} onClose={() => setPhoto(false)} />}
+      <div className={photo ? "hidden" : "contents"}>
+        <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
+          <div className="pointer-events-auto grid gap-2">
+            <TurnBar
+              view={view}
+              onFocus={(player) => {
+                setLooking(player.pos);
+                setRecenter((n) => n + 1);
+              }}
+            />
+            <p className="flex max-w-64 flex-wrap items-center gap-x-3 text-xl leading-tight font-bold sm:max-w-none drop-shadow-[0_2px_0_#000]">
+              Round {view.round}
+              {threat !== null && !mustPass && view.phase.kind !== "over" && (
+                <span className={threat <= 7 ? "text-[#ff8a86]" : "text-bone/75"}>
+                  Viral {threat} {threat === 1 ? "step" : "steps"} away
+                </span>
+              )}
+              {view.rain && <span className="text-[#9fd0e0]">Rain: steps halved</span>}
+              {view.gateOpen && <span className="text-gate">Gate open</span>}
+            </p>
+          </div>
+          <div className="pointer-events-auto flex gap-2 max-sm:flex-col-reverse">
+            <Button
+              className="min-w-11 px-2.5"
+              aria-label="Show the whole board"
+              aria-pressed={overview}
+              variant={overview ? "primary" : "ghost"}
+              onClick={() => setOverview(!overview)}
+            >
+              <Icon name="board" />
+            </Button>
+            <Button
+              className="min-w-11 px-2.5"
+              aria-label="Game log"
+              aria-expanded={showLog}
+              onClick={() => setShowLog(!showLog)}
+            >
+              <Icon name="list" />
+            </Button>
+            <Menu code={session.code} onPhoto={() => setPhoto(true)} onLeave={onLeave} />
+          </div>
+        </header>
 
-      {showLog && (
-        <aside className="bg-night/95 shadow-ink absolute top-18 right-3 w-80 max-sm:top-45 rounded-lg border-2 border-black p-3">
-          <Log view={view} />
-        </aside>
-      )}
+        {showLog && (
+          <aside className="bg-night/95 shadow-ink absolute top-18 right-3 w-80 max-sm:top-45 rounded-lg border-2 border-black p-3">
+            <Log view={view} />
+          </aside>
+        )}
 
-      {banner &&
-        (banner.type === "house" && find ? (
-          <FoundCard key={banner.id} find={banner} card={find} />
-        ) : (
-          <Banner key={banner.id} entry={banner} view={view} />
-        ))}
-      {me &&
-        !mustPass &&
-        !banner &&
-        me.id === active.id &&
-        view.phase.kind === "ready" &&
-        loading === "no" &&
-        lastTurn && <TurnCard key={lastTurn.id} player={me} view={view} />}
-      <Notice notice={notice} connected={connected} />
+        {banner &&
+          (banner.type === "house" && find ? (
+            <FoundCard key={banner.id} find={banner} card={find} />
+          ) : (
+            <Banner key={banner.id} entry={banner} view={view} />
+          ))}
+        {me &&
+          !mustPass &&
+          !banner &&
+          me.id === active.id &&
+          view.phase.kind === "ready" &&
+          loading === "no" &&
+          lastTurn && <TurnCard key={lastTurn.id} player={me} view={view} />}
+        <Notice notice={notice} connected={connected} />
 
-      <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
-        {me && !mustPass && <Coach view={view} me={me} />}
-        {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {lastRoll?.type === "roll" && <Dice roll={lastRoll} />}
-          {controls ??
-            (me ? (
-              mustPass ? (
-                <PassPrompt player={me} onTake={() => setHolder(me.id)} />
+        <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
+          {me && !mustPass && <Coach view={view} me={me} />}
+          {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {lastRoll?.type === "roll" && <Dice roll={lastRoll} />}
+            {controls ??
+              (me ? (
+                mustPass ? (
+                  <PassPrompt player={me} onTake={() => setHolder(me.id)} />
+                ) : (
+                  <ActionPanel
+                    key={me.id}
+                    view={view}
+                    me={me}
+                    send={send}
+                    spitting={spitting}
+                    setSpitting={setSpitting}
+                  />
+                )
               ) : (
-                <ActionPanel
-                  key={me.id}
-                  view={view}
-                  me={me}
-                  send={send}
-                  spitting={spitting}
-                  setSpitting={setSpitting}
-                />
-              )
-            ) : (
-              <Prompt title={waitingText(view)} />
-            ))}
-        </div>
-      </footer>
+                <Prompt title={waitingText(view)} />
+              ))}
+          </div>
+        </footer>
+      </div>
 
       {view.phase.kind === "over" && !banner && !controls && (
         <Results view={view} replay={replay} onAgain={onAgain} onLeave={onLeave} />
