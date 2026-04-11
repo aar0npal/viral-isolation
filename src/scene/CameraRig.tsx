@@ -2,7 +2,7 @@ import { MapControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { ComponentRef } from "react";
 import { useEffect, useRef } from "react";
-import { MathUtils, Vector3 } from "three";
+import { Fog, MathUtils, Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { BOARD_SIZE, getNode, toWorld } from "../board/board";
 import { useReducedMotion } from "../ui/useMedia";
@@ -34,7 +34,7 @@ export function CameraRig({ focus, recenter, overview, jolt }: CameraRigProps) {
   const beforeOverview = useRef<number | null>(null);
   const shake = useRef(0);
   const calm = useReducedMotion();
-  const farthest = portrait ? 48 : 36;
+  const farthest = portrait ? 82 : 38;
 
   useEffect(() => {
     if (jolt > 0 && !calm) shake.current = 1;
@@ -61,7 +61,7 @@ export function CameraRig({ focus, recenter, overview, jolt }: CameraRigProps) {
 
   // Narrow screens start further back, so a phone shows more than two nodes.
   const pulledBack = useRef(false);
-  useFrame(({ camera, clock, size }, delta) => {
+  useFrame(({ camera, clock, scene, size }, delta) => {
     const rig = controls.current;
     if (!rig) return;
     if (portrait && !pulledBack.current) camera.position.multiplyScalar(1.45);
@@ -71,6 +71,12 @@ export function CameraRig({ focus, recenter, overview, jolt }: CameraRigProps) {
       const length = MathUtils.damp(arm.length(), wantedDistance.current, 4, delta);
       camera.position.copy(rig.target).add(arm.setLength(length));
       if (Math.abs(length - wantedDistance.current) < 0.05) wantedDistance.current = null;
+    }
+    // The fog hides the edge of the world, never the board itself.
+    if (scene.fog instanceof Fog) {
+      const away = camera.position.distanceTo(rig.target);
+      scene.fog.near = Math.max(34, away * 1.1);
+      scene.fog.far = scene.fog.near + 46;
     }
     const tall = camera.position.distanceTo(rig.target) * 0.3;
     const limitX = reach((tall * size.width) / size.height / 1.4);
