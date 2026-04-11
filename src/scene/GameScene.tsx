@@ -11,6 +11,7 @@ import { CameraRig } from "./CameraRig";
 import { ObstaclePiece, Target } from "./Markers";
 import { Piece } from "./Piece";
 import { Ready } from "./Ready";
+import { Rolls } from "./Rolls";
 import { RouteTargets } from "./Route";
 import { Trail } from "./Trail";
 import { Gate, HouseNumbers, Village } from "./Village";
@@ -90,6 +91,7 @@ export function GameScene({
       {"trail" in state.phase && (
         <Trail trail={state.phase.trail} color={viewed?.role === "viral" ? "#6fe04f" : "#f3ead8"} />
       )}
+      <Rolls state={state} />
       <Goals view={state} />
       <Motes />
       <Bursts state={state} />

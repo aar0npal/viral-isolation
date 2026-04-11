@@ -13,7 +13,7 @@ import {
   Vector3,
 } from "three";
 
-type Triple = readonly [number, number, number];
+export type Triple = readonly [number, number, number];
 
 export interface Place {
   at?: Triple;
