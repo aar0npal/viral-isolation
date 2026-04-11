@@ -32,6 +32,7 @@ import { Menu } from "./Menu";
 import { MoveList } from "./MoveList";
 import { Results } from "./Results";
 import { TurnBar } from "./TurnBar";
+import { TurnCard } from "./TurnCard";
 import { dangerLevel, useSnapshot, useStory } from "./useSession";
 import { useWakeLock } from "./useWakeLock";
 import { useWalk } from "./useWalk";
@@ -116,6 +117,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         ? "keycard"
         : viewer.items.at(-1)
       : undefined;
+  const lastTurn = view.log.findLast((entry) => entry.type === "turn");
   const lastRoll = view.log.findLast((entry) => entry.type === "roll" || entry.type === "turn");
   const spoken = view.log.slice(-6).flatMap((entry) => {
     const line = lineFor(entry, view);
@@ -204,6 +206,13 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         ) : (
           <Banner key={banner.id} entry={banner} view={view} />
         ))}
+      {me &&
+        !mustPass &&
+        !banner &&
+        me.id === active.id &&
+        view.phase.kind === "ready" &&
+        loading === "no" &&
+        lastTurn && <TurnCard key={lastTurn.id} player={me} view={view} />}
       <Notice notice={notice} connected={connected} />
 
       <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">

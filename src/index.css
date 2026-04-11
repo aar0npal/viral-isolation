@@ -84,6 +84,7 @@
   /* A card turns over, holds, and drops into the hand. */
   --animate-flip: flip 620ms 120ms var(--ease-out) backwards;
   --animate-reveal: reveal 2300ms var(--ease-out) both;
+  --animate-sweep: sweep 1250ms both;
   --animate-balloon: balloon 2000ms var(--ease-out) both;
   --animate-rise: rise 220ms var(--ease-out) backwards;
 
@@ -99,6 +100,22 @@
   @keyframes fade {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes sweep {
+    0% {
+      transform: translateX(-100%) skewX(-8deg);
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    30% {
+      transform: none;
+    }
+    74% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.3);
+    }
+    100% {
+      transform: translateX(100%) skewX(-8deg);
     }
   }
   @keyframes flip {
