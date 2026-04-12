@@ -7,14 +7,17 @@ const KEY = "viral-isolation:settings";
 const settingsSchema = z.object({
   speed: z.enum(["calm", "normal", "fast"]),
   vibrate: z.boolean(),
+  textSize: z.enum(["normal", "large", "largest"]).default("normal"),
   seenHints: z.array(z.string()).default([]),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
-const DEFAULTS: Settings = { speed: "normal", vibrate: true, seenHints: [] };
+const DEFAULTS: Settings = { speed: "normal", vibrate: true, textSize: "normal", seenHints: [] };
 
 /** Multiplies every pause a bot takes. */
 export const PACE: Record<Settings["speed"], number> = { calm: 1.7, normal: 1, fast: 0.4 };
+
+const TEXT_SIZES: Record<Settings["textSize"], string> = { normal: "", large: "112.5%", largest: "125%" };
 
 let settings = readStored(KEY, settingsSchema) ?? DEFAULTS;
 const listeners = new Set<() => void>();
@@ -26,7 +29,13 @@ const subscribe = (listener: () => void) => {
 export function changeSettings(patch: Partial<Settings>) {
   settings = { ...settings, ...patch };
   writeStored(KEY, settings);
+  applyTextSize();
   for (const listener of listeners) listener();
+}
+
+/** Every size in the app is in rem, so the root size scales them all. */
+export function applyTextSize() {
+  document.documentElement.style.fontSize = TEXT_SIZES[settings.textSize];
 }
 
 export const useSettings = () => useSyncExternalStore(subscribe, () => settings);

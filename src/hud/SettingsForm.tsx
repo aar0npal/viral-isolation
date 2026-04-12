@@ -11,7 +11,7 @@ const toggleFullscreen = () =>
 
 export function SettingsForm() {
   const [volume, setVolume] = useVolume();
-  const { speed, vibrate, seenHints } = useSettings();
+  const { speed, vibrate, textSize, seenHints } = useSettings();
   return (
     <div className="grid gap-3">
       {(["music", "effects"] as const).map((channel) => (
@@ -60,6 +60,16 @@ export function SettingsForm() {
           { value: "fast", label: "Fast" },
         ]}
         onChange={(value) => changeSettings({ speed: value })}
+      />
+      <Segmented
+        label="Text size"
+        value={textSize}
+        options={[
+          { value: "normal", label: "Text" },
+          { value: "large", label: "Large" },
+          { value: "largest", label: "Largest" },
+        ]}
+        onChange={(value) => changeSettings({ textSize: value })}
       />
       {seenHints.length > 0 && <Button onClick={() => changeSettings({ seenHints: [] })}>Show the hints again</Button>}
       {document.fullscreenEnabled && (
