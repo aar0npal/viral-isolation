@@ -62,7 +62,7 @@ export function Hand({ survivor, onPlay, verb = "Use" }: HandProps) {
           );
         })}
         {cards.length === 0 && survivor.keycards === 0 && (
-          <li className="text-bone/70 pb-2 text-base sm:max-w-44">No cards yet. Houses hide some.</li>
+          <li className="text-bone/70 pb-2 text-base">No cards yet. Houses hide some.</li>
         )}
       </ul>
       {reading && <CardDialog item={reading} verb={verb} play={onPlay(reading)} onClose={() => setReading(null)} />}

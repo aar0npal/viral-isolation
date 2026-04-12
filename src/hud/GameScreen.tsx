@@ -21,9 +21,11 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { Portrait } from "../ui/Portrait";
+import { useSettings } from "../ui/settings";
 import { useShortcut } from "../ui/useShortcut";
 import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
+import { Captions } from "./Captions";
 import { Coach } from "./Coach";
 import { Dice } from "./Dice";
 import { FoundCard } from "./Find";
@@ -84,6 +86,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const [showLog, setShowLog] = useState(false);
   /** The person last known to hold the device, when several share it. */
   const [holder, setHolder] = useState<string | null>(null);
+  const { captions } = useSettings();
   useWakeLock();
   useShortcut("m", () => setOverview(!overview));
   useShortcut("l", () => setShowLog(!showLog));
@@ -223,6 +226,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <Notice notice={notice} connected={connected} />
 
         <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
+          {captions && <Captions />}
           {me && !mustPass && <Coach view={view} me={me} />}
           {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

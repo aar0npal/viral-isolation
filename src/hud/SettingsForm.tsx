@@ -11,7 +11,7 @@ const toggleFullscreen = () =>
 
 export function SettingsForm() {
   const [volume, setVolume] = useVolume();
-  const { speed, vibrate, textSize, seenHints } = useSettings();
+  const { speed, vibrate, captions, textSize, seenHints } = useSettings();
   return (
     <div className="grid gap-3">
       {(["music", "effects"] as const).map((channel) => (
@@ -36,6 +36,15 @@ export function SettingsForm() {
           className="accent-blood size-5"
         />
         Mute everything
+      </label>
+      <label className={checkbox}>
+        <input
+          type="checkbox"
+          checked={captions}
+          onChange={(event) => changeSettings({ captions: event.target.checked })}
+          className="accent-blood size-5"
+        />
+        Write sounds as captions
       </label>
       {"vibrate" in navigator && (
         <label className={checkbox}>

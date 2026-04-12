@@ -1,3 +1,4 @@
+import { caption } from "./captions";
 import { getMixer } from "./context";
 import type { SampleName } from "./samples";
 import { playSample, SAMPLES } from "./samples";
@@ -11,6 +12,7 @@ export const isSoundName = (name: string): name is SoundName => isSample(name) |
 
 export const sfx = {
   play(name: SoundName) {
+    caption(name);
     // Sounds asked for before the first gesture are dropped. Playing them late would be confusing.
     const mixer = getMixer();
     if (!mixer) return;
