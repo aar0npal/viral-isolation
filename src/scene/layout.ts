@@ -137,6 +137,19 @@ const NODE_COLORS = {
   exit: "#d8cf3a",
 } as const;
 
+/** A shape per kind of node, for anyone who cannot tell the colours apart. */
+function inlay(kit: Kit, kind: keyof typeof NODE_COLORS, at: readonly [number, number, number]) {
+  if (kind === "event") {
+    kit.tube(0.36, 0.36, 0.01, "#b58cf5", { at }, 4);
+    kit.tube(0.24, 0.24, 0.014, NODE_COLORS.event, { at }, 4);
+  }
+  if (kind === "survivor-spawn") {
+    kit.box(0.6, 0.012, 0.13, "#a9cdf5", { at });
+    kit.box(0.13, 0.012, 0.6, "#a9cdf5", { at });
+  }
+  if (kind === "viral-spawn") kit.tube(0.38, 0.38, 0.01, "#a4e0ab", { at }, 3);
+}
+
 /** Wooden discs on every node, slightly proud of the ground. */
 export const buildDiscs = () =>
   model((kit) => {
@@ -144,6 +157,7 @@ export const buildDiscs = () =>
       if (node.kind === "house") continue;
       const [x, y, z] = toWorld(node);
       kit.tube(0.52, 0.56, 0.1, NODE_COLORS[node.kind], { at: [x, y + 0.03, z] }, 20);
+      inlay(kit, node.kind, [x, y + 0.085, z]);
       kit.tube(0.59, 0.6, 0.08, "#050407", { at: [x, y + 0.01, z] }, 20);
     }
   });
