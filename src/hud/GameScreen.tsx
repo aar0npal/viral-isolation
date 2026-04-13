@@ -25,6 +25,7 @@ import { useSettings } from "../ui/settings";
 import { useShortcut } from "../ui/useShortcut";
 import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
+import { BoardKeys } from "./BoardKeys";
 import { Captions } from "./Captions";
 import { Coach } from "./Coach";
 import { Dice } from "./Dice";
@@ -79,6 +80,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const { walking, walk } = useWalk(session);
   const [spitting, setSpitting] = useState(false);
   const [looking, setLooking] = useState<NodeId | null>(null);
+  const [aimed, setAimed] = useState<NodeId | null>(null);
   const [recenter, setRecenter] = useState(0);
   const [overview, setOverview] = useState(false);
   const [photo, setPhoto] = useState(false);
@@ -111,6 +113,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   };
   const pick = (node: NodeId) => {
     setLooking(null);
+    setAimed(null);
     if (view.phase.kind === "moving") walk(choice?.routes?.get(node) ?? []);
     else if (view.phase.kind === "push") send({ type: "push", to: node });
     else send({ type: "spit", node });
@@ -139,6 +142,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <GameScene
           state={view}
           choice={choice}
+          aimed={aimed}
           onPick={pick}
           focus={focus}
           recenter={recenter}
@@ -228,6 +232,15 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
           {captions && <Captions />}
           {me && !mustPass && <Coach view={view} me={me} />}
+          {choice && (
+            <BoardKeys
+              from={view.phase.kind === "moving" ? active.pos : viral(view).pos}
+              nodes={[...new Set([...choice.nodes, ...(choice.routes?.keys() ?? [])])]}
+              aimed={aimed}
+              onAim={setAimed}
+              onPick={pick}
+            />
+          )}
           {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {lastRoll?.type === "roll" && <Dice roll={lastRoll} />}

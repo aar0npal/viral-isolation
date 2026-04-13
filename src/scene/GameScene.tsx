@@ -30,6 +30,8 @@ interface GameSceneProps {
   state: GameView;
   /** Nodes the player may click right now. */
   choice: Choice | null;
+  /** The node chosen with the keyboard, waiting for Enter. */
+  aimed: NodeId | null;
   onPick: (node: NodeId) => void;
   focus: NodeId | null;
   recenter: number;
@@ -47,6 +49,7 @@ const byNode = (players: readonly Player[]) => Map.groupBy(players, (player) => 
 export function GameScene({
   state,
   choice,
+  aimed,
   onPick,
   focus,
   recenter,
@@ -90,9 +93,9 @@ export function GameScene({
         <ObstaclePiece key={`${obstacle.node}-${obstacle.kind}`} {...obstacle} />
       ))}
       {choice?.nodes.map((node) => (
-        <Target key={node} node={node} color={choice.color} onPick={onPick} />
+        <Target key={node} node={node} color={choice.color} aimed={node === aimed} onPick={onPick} />
       ))}
-      {choice?.routes && <RouteTargets routes={choice.routes} color={choice.color} onPick={onPick} />}
+      {choice?.routes && <RouteTargets routes={choice.routes} aimed={aimed} color={choice.color} onPick={onPick} />}
       {"trail" in state.phase && (
         <Trail trail={state.phase.trail} color={viewed?.role === "viral" ? "#6fe04f" : "#f3ead8"} />
       )}

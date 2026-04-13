@@ -88,14 +88,15 @@ export function ObstaclePiece({ node, kind }: Obstacle) {
 interface TargetProps {
   node: NodeId;
   color: string;
-  label?: string;
+  aimed: boolean;
   onPick: (node: NodeId) => void;
 }
 
 /** A pulsing arrow over a node the player can choose. The whole column is clickable, which helps on phones. */
-export function Target({ node, color, onPick }: TargetProps) {
+export function Target({ node, color, aimed, onPick }: TargetProps) {
   const ref = useRef<Group>(null);
-  const [hot, setHot] = useState(false);
+  const [pointed, setPointed] = useState(false);
+  const hot = pointed || aimed;
   const [x, y, z] = useMemo(() => toWorld(getNode(node)), [node]);
   const isHouse = getNode(node).kind === "house";
   const lift = isHouse ? 2.9 : 1.05;
@@ -116,11 +117,11 @@ export function Target({ node, color, onPick }: TargetProps) {
         onPointerOver={(event) => {
           event.stopPropagation();
           document.body.style.cursor = "pointer";
-          setHot(true);
+          setPointed(true);
         }}
         onPointerOut={() => {
           document.body.style.cursor = "";
-          setHot(false);
+          setPointed(false);
         }}
       >
         <cylinderGeometry args={[0.85, 0.85, lift + 0.8, 10]} />
