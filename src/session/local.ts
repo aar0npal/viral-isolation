@@ -1,5 +1,5 @@
 import type { Action, BotLevel, GameState, PlayerId, Seat } from "../engine";
-import { actors, applyAction, chooseAction, createGame, getPlayer, RuleError, viewFor } from "../engine";
+import { actors, applyAction, chooseAction, createGame, getPlayer, isActive, RuleError, viewFor } from "../engine";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
 
@@ -58,6 +58,27 @@ export class LocalSession implements Session {
 
   open() {
     this.#wakeBot();
+  }
+
+  /** Lets the bots play the rest at once. Only when no person has a turn left to take. */
+  finish() {
+    if (!this.canFinish) return;
+    clearTimeout(this.#timer);
+    let state = this.#state;
+    while (state.phase.kind !== "over") {
+      const by = actors(state)[0]!;
+      const action = chooseAction(state, by, this.#level);
+      state = applyAction(state, by, action);
+      this.#moves.push({ by, action });
+    }
+    this.#state = state;
+    this.#publish();
+  }
+
+  /** Every person has escaped or died, and the game still goes on. */
+  get canFinish() {
+    const people = Object.values(this.#state.players).filter((player) => !player.bot);
+    return this.#state.phase.kind !== "over" && people.length > 0 && !people.some(isActive);
   }
 
   close() {

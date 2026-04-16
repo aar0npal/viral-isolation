@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Seat } from "../engine";
+import { actors, applyAction, chooseAction, createGame, isActive } from "../engine";
+import type { Move } from "./local";
 import { LocalSession } from "./local";
 import { savedSchema } from "./save";
 
@@ -38,5 +40,37 @@ describe("continuing a game", () => {
   test("moves that break the rules are refused", () => {
     const moves = [{ by: "z", action: { type: "discard" as const, item: "cure" as const } }];
     expect(() => new LocalSession({ seats, seed: 1, moves })).toThrow();
+  });
+});
+
+describe("skipping to the end", () => {
+  const withPerson: Seat[] = [{ id: "a", name: "A", role: "survivor", look: 1, bot: false }, ...seats.slice(1)];
+
+  test("waits until nobody has a turn left to take", () => {
+    const session = new LocalSession({ seats: withPerson, seed: 11, pace: 0 });
+    session.finish();
+    expect(session.getSnapshot().view!.phase.kind).not.toBe("over");
+  });
+
+  test("plays the bots out once the person is gone", () => {
+    for (let seed = 1; seed < 60; seed++) {
+      // Bots play a whole game first, to find one where the person leaves before the end.
+      const moves: Move[] = [];
+      let state = createGame(withPerson, seed);
+      while (state.phase.kind !== "over" && isActive(state.players.a!)) {
+        const by = actors(state)[0]!;
+        const action = chooseAction(state, by);
+        moves.push({ by, action });
+        state = applyAction(state, by, action);
+      }
+      if (state.phase.kind === "over") continue;
+      const session = new LocalSession({ seats: withPerson, seed, moves, pace: 0 });
+      expect(session.canFinish).toBe(true);
+      session.finish();
+      expect(session.getSnapshot().view!.phase.kind).toBe("over");
+      expect(session.canFinish).toBe(false);
+      return;
+    }
+    throw new Error("No game ended early for the person.");
   });
 });

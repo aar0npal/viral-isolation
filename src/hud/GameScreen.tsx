@@ -259,7 +259,15 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
                   />
                 )
               ) : (
-                <Prompt title={waitingText(view)} />
+                <>
+                  <Prompt title={waitingText(view)} />
+                  {session.canFinish && (
+                    <Button onClick={() => session.finish?.()}>
+                      <Icon name="next" />
+                      Skip to the end
+                    </Button>
+                  )}
+                </>
               ))}
           </div>
         </footer>

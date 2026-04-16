@@ -22,6 +22,9 @@ export interface Session {
   /** Starts timers or the connection. Safe to call again after `close`. */
   open(): void;
   close(): void;
+  /** Skips to the result, for people whose own game is over. */
+  finish?(): void;
+  readonly canFinish?: boolean;
 }
 
 /** Tiny observable used by both session types. */
