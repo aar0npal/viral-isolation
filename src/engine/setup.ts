@@ -9,6 +9,7 @@ export interface Seat {
   name: string;
   role: "survivor" | "viral";
   look: number;
+  hat?: string | undefined;
   bot: boolean;
 }
 
@@ -53,11 +54,12 @@ export function createGame(seats: readonly Seat[], seed: number): GameState {
   const spawns = shuffle(rng, SURVIVOR_SPAWNS);
   const players: Record<PlayerId, Player> = {};
 
-  survivors.forEach(({ id, name, look, bot }, i) => {
+  survivors.forEach(({ id, name, look, hat, bot }, i) => {
     players[id] = {
       id,
       name,
       look,
+      ...(hat && { hat }),
       bot,
       role: "survivor",
       pos: spawns[i]!,
@@ -82,6 +84,7 @@ export function createGame(seats: readonly Seat[], seed: number): GameState {
     id: viral.id,
     name: viral.name,
     look: viral.look,
+    ...(viral.hat && { hat: viral.hat }),
     bot: viral.bot,
     role: "viral",
     pos: VIRAL_SPAWN,

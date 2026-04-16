@@ -5,6 +5,7 @@ import type { Group } from "three";
 import type { Player } from "../engine";
 import type { Body } from "./people";
 import { bodyFor, JOINTS } from "./people";
+import { hatGeometry } from "./hats";
 import { Inked } from "./toon";
 
 const PARTS = Object.keys(JOINTS) as (keyof Body)[];
@@ -13,14 +14,16 @@ interface FigureProps {
   role: Player["role"];
   look: number;
   infected?: boolean;
+  hat?: string | undefined;
   /** Swing of the legs, from -1 to 1. Leave it out for someone standing still. */
   stride?: RefObject<number>;
 }
 
 /** One character who breathes, looks around and swings their limbs. */
-export function Figure({ role, look, infected = false, stride }: FigureProps) {
+export function Figure({ role, look, infected = false, hat, stride }: FigureProps) {
   const limbs = useRef<Partial<Record<keyof Body, Group | null>>>({});
   const body = bodyFor(role, look, infected);
+  const headwear = hatGeometry(hat);
   const undead = role === "viral" || infected;
 
   useFrame(({ clock }) => {
@@ -47,6 +50,7 @@ export function Figure({ role, look, infected = false, stride }: FigureProps) {
           }}
         >
           <Inked geometry={body[part]} fine />
+          {part === "head" && headwear && <Inked geometry={headwear} fine />}
         </group>
       ))}
     </group>

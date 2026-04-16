@@ -6,6 +6,7 @@ import { describeLook, SURVIVOR_LOOKS, VIRAL_LOOKS } from "../scene/people";
 import { loadCast, saveCast } from "../session/cast";
 import type { Setup } from "../session/save";
 import { Button } from "../ui/Button";
+import { HatRack } from "../ui/HatRack";
 import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
 import { Segmented } from "../ui/Segmented";
@@ -36,6 +37,7 @@ export default function NewGame() {
   const [last] = useState(loadCast);
   const [seats, setSeats] = useState(last?.seats ?? START);
   const [selectedId, setSelectedId] = useState(seats[0]!.id);
+  const [rack, setRack] = useState<"characters" | "hats">("characters");
   const [level, setLevel] = useState<BotLevel>(last?.level ?? "sharp");
 
   const seat = seats.find((other) => other.id === selectedId) ?? seats[0]!;
@@ -83,7 +85,7 @@ export default function NewGame() {
               <img src={portraitSrc(seat.role, seat.look)} alt="" className="mx-auto h-full max-h-60 object-contain" />
             }
           >
-            <CharacterStage role={seat.role} look={seat.look} />
+            <CharacterStage role={seat.role} look={seat.look} hat={seat.hat} />
           </Suspense>
         </div>
         <Link
@@ -163,21 +165,36 @@ export default function NewGame() {
           />
         </div>
 
-        <ul className="grid grid-cols-8 gap-1 lg:grid-cols-4 lg:gap-2" aria-label="Characters">
-          {(seat.role === "viral" ? VIRAL_LOOKS : SURVIVOR_LOOKS).map((option, i) => (
-            <li key={option.title}>
-              <button
-                type="button"
-                aria-label={option.title}
-                aria-pressed={seat.look === i + 1}
-                onClick={() => wear(i + 1)}
-                className={`grid aspect-square w-full place-items-center rounded-md border-2 transition-colors ${seat.look === i + 1 ? "border-gate bg-slate" : "hover:bg-slate border-transparent"}`}
-              >
-                <img src={portraitSrc(seat.role, i + 1)} alt="" className="w-full max-w-20" />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="grid min-h-33 content-start gap-2 lg:min-h-0">
+          <Segmented
+            label="Wardrobe"
+            value={rack}
+            options={[
+              { value: "characters", label: "Character" },
+              { value: "hats", label: "Hat" },
+            ]}
+            onChange={setRack}
+          />
+          {rack === "characters" ? (
+            <ul className="grid grid-cols-8 gap-1 lg:grid-cols-4 lg:gap-2" aria-label="Characters">
+              {(seat.role === "viral" ? VIRAL_LOOKS : SURVIVOR_LOOKS).map((option, i) => (
+                <li key={option.title}>
+                  <button
+                    type="button"
+                    aria-label={option.title}
+                    aria-pressed={seat.look === i + 1}
+                    onClick={() => wear(i + 1)}
+                    className={`grid aspect-square w-full place-items-center rounded-md border-2 transition-colors ${seat.look === i + 1 ? "border-gate bg-slate" : "hover:bg-slate border-transparent"}`}
+                  >
+                    <img src={portraitSrc(seat.role, i + 1)} alt="" className="w-full max-w-20" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <HatRack chosen={seat.hat} onChoose={(hat) => update({ hat })} />
+          )}
+        </div>
 
         {people < seats.length && (
           <Segmented

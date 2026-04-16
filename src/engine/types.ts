@@ -10,6 +10,8 @@ interface PlayerBase {
   name: string;
   /** Which character model to show. */
   look: number;
+  /** For show only. The rules never read it. */
+  hat?: string | undefined;
   /** Played by the computer. */
   bot: boolean;
   pos: NodeId;

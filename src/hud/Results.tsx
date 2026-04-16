@@ -44,7 +44,7 @@ export function Results({ view, replay, onAgain, onLeave }: ResultsProps) {
         className={`relative h-[38dvh] lg:h-auto short:sticky short:top-0 short:h-dvh ${viralWon ? "bg-[#1d2a1b]" : "bg-[#1c2230]"}`}
       >
         <Suspense fallback={null}>
-          <CharacterStage role={star.role} look={star.look} />
+          <CharacterStage role={star.role} look={star.look} hat={star.hat} />
         </Suspense>
         <h1
           className={`animate-stamp font-title pointer-events-none absolute inset-x-0 bottom-2 text-center text-5xl drop-shadow-[0_4px_0_#000] sm:text-7xl lg:bottom-10 short:text-4xl ${viralWon ? "text-virus" : "text-gate"}`}

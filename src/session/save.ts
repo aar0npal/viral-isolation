@@ -16,6 +16,7 @@ export const setupSchema = z.object({
       name: z.string(),
       role: z.enum(["survivor", "viral"]),
       look: z.number(),
+      hat: z.string().optional(),
       bot: z.boolean(),
     }),
   ),

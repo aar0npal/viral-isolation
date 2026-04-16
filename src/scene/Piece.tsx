@@ -120,7 +120,7 @@ export function Piece({ player, slot, crowd, active, says }: PieceProps) {
       onUpdate={(group) => void (group.userData.placed ??= group.position.copy(start) && true)}
     >
       {says && <Speech key={says.id} text={says.text} />}
-      <Figure role={player.role} look={player.look} infected={infected} stride={stride} />
+      <Figure role={player.role} look={player.look} hat={player.hat} infected={infected} stride={stride} />
       {active && (
         <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
           <ringGeometry args={[0.6, 0.72, 6]} />
