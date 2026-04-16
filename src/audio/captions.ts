@@ -22,6 +22,7 @@ export const CAPTIONS: Partial<Record<SoundName, string>> = {
   kill: "A scream, cut short",
   skill: "Bones crack and grow",
   cure: "A pill bottle rattles",
+  thunder: "Thunder",
   round: "A bell tolls",
 };
 

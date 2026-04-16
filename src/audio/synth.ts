@@ -136,6 +136,11 @@ export const SYNTH = {
     tone(m, { freq: 330, length: 0.18, gain: 0.08, type: "triangle" });
     tone(m, { at: 0.1, freq: 440, length: 0.3, gain: 0.08, type: "triangle" });
   },
+  /** The crack comes a moment after the flash, then it rolls away. */
+  thunder: (m) => {
+    noise(m, { at: 0.35, length: 0.3, gain: 0.3, freq: 1800, to: 300, q: 0.5 });
+    noise(m, { at: 0.5, length: 2.6, gain: 0.5, freq: 160, to: 50, q: 0.6 });
+  },
   round: (m) => tone(m, { freq: 110, length: 1.6, gain: 0.22, type: "triangle" }),
   heartbeat: (m) => {
     tone(m, { freq: 62, to: 40, length: 0.16, gain: 0.55 });

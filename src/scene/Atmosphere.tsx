@@ -2,7 +2,9 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { BufferAttribute, DirectionalLight, HemisphereLight, LineSegments, Points } from "three";
 import { Color, MathUtils } from "three";
+import { sfx } from "../audio/audio";
 import { BOARD_SIZE } from "../board/board";
+import { useReducedMotion } from "../ui/useMedia";
 
 const HALF = BOARD_SIZE / 2;
 const DROPS = 900;
@@ -90,8 +92,11 @@ interface LightsProps {
 export function Lights({ rain, night }: LightsProps) {
   const sky = useRef<HemisphereLight>(null);
   const sun = useRef<DirectionalLight>(null);
+  const nextFlash = useRef(3);
+  const flash = useRef(0);
+  const calm = useReducedMotion();
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     if (!sky.current || !sun.current) return;
     const late = MathUtils.clamp(night, 0, 1);
     const ease = 1 - Math.exp(-delta * 1.5);
@@ -100,6 +105,16 @@ export function Lights({ rain, night }: LightsProps) {
     sun.current.color.lerp(rain ? STORM.sun : mix(DUSK.sun, MIDNIGHT.sun), ease);
     sky.current.intensity = MathUtils.damp(sky.current.intensity, rain ? 1.2 : 1.8 - late * 0.3, 1.5, delta);
     sun.current.intensity = MathUtils.damp(sun.current.intensity, rain ? 1.5 : 2.6 - late * 0.5, 1.5, delta);
+    if (!rain || calm) return;
+    if (clock.elapsedTime > nextFlash.current) {
+      nextFlash.current = clock.elapsedTime + 5 + Math.random() * 9;
+      flash.current = 1;
+      sfx.play("thunder");
+    }
+    // Lightning flickers twice, then the dark closes in again.
+    flash.current = Math.max(0, flash.current - delta * 1.8);
+    const t = flash.current;
+    if (t > 0.8 || (t > 0.45 && t < 0.62)) sky.current.intensity = 5;
   });
 
   return (
