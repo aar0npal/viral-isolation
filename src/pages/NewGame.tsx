@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import type { BotLevel, Seat } from "../engine";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
 import { describeLook, SURVIVOR_LOOKS, VIRAL_LOOKS } from "../scene/people";
+import { loadCast, saveCast } from "../session/cast";
 import type { Setup } from "../session/save";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -32,9 +33,10 @@ const START: Seat[] = [
 
 export default function NewGame() {
   const navigate = useNavigate();
-  const [seats, setSeats] = useState(START);
-  const [selectedId, setSelectedId] = useState(START[0]!.id);
-  const [level, setLevel] = useState<BotLevel>("sharp");
+  const [last] = useState(loadCast);
+  const [seats, setSeats] = useState(last?.seats ?? START);
+  const [selectedId, setSelectedId] = useState(seats[0]!.id);
+  const [level, setLevel] = useState<BotLevel>(last?.level ?? "sharp");
 
   const seat = seats.find((other) => other.id === selectedId) ?? seats[0]!;
   const { title, about } = describeLook(seat.role, seat.look);
@@ -64,6 +66,7 @@ export default function NewGame() {
 
   const start = () => {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    saveCast({ seats, level });
     void navigate("/play", { state: { seats, seed, level } satisfies Setup });
   };
 
