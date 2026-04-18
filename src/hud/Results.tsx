@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import type { GameView } from "../engine";
 import { survivors, viral } from "../engine";
+import { HATS } from "../scene/hats";
 import { MEDALS, medalsFor } from "../session/medals";
 import { loadRecord, outcome, streak } from "../session/record";
 import { Link } from "react-router";
@@ -28,6 +29,8 @@ export function Results({ view, replay, onAgain, onLeave }: ResultsProps) {
   const viralWon = view.phase.winner === "viral";
   const won = outcome(view);
   const medals = medalsFor(view);
+  const isFirst = (id: string) => medals.includes(id) && record.filter((game) => game.medals.includes(id)).length === 1;
+  const hats = HATS.filter((hat) => hat.medal && isFirst(hat.medal));
   const wins = record.filter((game) => game.won).length;
   const star = viralWon
     ? hunter
@@ -70,6 +73,14 @@ export function Results({ view, replay, onAgain, onLeave }: ResultsProps) {
               </li>
             ))}
           </ul>
+        )}
+        {hats.length > 0 && (
+          <p
+            className="animate-rise bg-event rounded-md border-2 border-black px-4 py-2 text-center text-xl font-semibold text-white"
+            style={{ animationDelay: `${500 + medals.length * 220}ms` }}
+          >
+            New in your wardrobe: {hats.map((hat) => hat.name.toLowerCase()).join(", ")}
+          </p>
         )}
         <ul className="grid gap-2">
           {survivors(view).map((s, i) => (
