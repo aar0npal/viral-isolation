@@ -3,7 +3,7 @@ import type { ThreeElements } from "@react-three/fiber";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import type { Group, Mesh } from "three";
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { BOARD_SIZE, NODES, toWorld } from "../board/board";
 import { Smoke } from "./Smoke";
 import { bands, Inked, toon } from "./toon";
@@ -32,9 +32,42 @@ function Ground() {
   );
 }
 
+/** Dark, worn boards for the table everything stands on. */
+function plankTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const pen = canvas.getContext("2d")!;
+  const boards = 4;
+  const width = canvas.width / boards;
+  for (let i = 0; i < boards; i++) {
+    pen.fillStyle = ["#33272b", "#2d2327", "#372a2d", "#302529"][i]!;
+    pen.fillRect(i * width, 0, width, canvas.height);
+    pen.strokeStyle = "rgb(0 0 0 / 0.28)";
+    pen.lineWidth = 2;
+    for (let grain = 0; grain < 7; grain++) {
+      const x = (i + (grain + 0.5) / 7) * width;
+      pen.beginPath();
+      pen.moveTo(x, 0);
+      // The grain leaves the picture where it enters, so the texture repeats without a seam.
+      pen.bezierCurveTo(x + 9 - (grain % 3) * 9, 170, x - 8 + (grain % 4) * 5, 340, x, canvas.height);
+      pen.stroke();
+    }
+    pen.fillStyle = "#0b0a0f";
+    pen.fillRect(i * width - 2, 0, 4, canvas.height);
+    pen.fillRect(i * width, ((i * 197) % 512) - 2, width, 4);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.repeat.set(9, 9);
+  texture.anisotropy = 8;
+  return texture;
+}
+
 /** A slab under the board, so it reads as a table-top diorama. */
 function Base() {
   const skirt = useMemo(() => buildSkirt(), []);
+  const planks = useMemo(plankTexture, []);
   return (
     <>
       <mesh geometry={skirt}>
@@ -44,9 +77,9 @@ function Base() {
         <boxGeometry args={[BOARD_SIZE + 1.2, 0.6, BOARD_SIZE + 1.2]} />
         <meshToonMaterial color="#5a4031" gradientMap={bands} />
       </mesh>
-      <mesh position={[0, FLOOR - 0.62, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, FLOOR - 0.62, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[90, 40]} />
-        <meshToonMaterial color="#2a2534" gradientMap={bands} />
+        <meshToonMaterial map={planks} gradientMap={bands} />
       </mesh>
     </>
   );
