@@ -3,7 +3,8 @@ import type { Ref } from "react";
 import { Suspense } from "react";
 import type { NodeId } from "../board/board";
 import type { GameView, Player, Routes } from "../engine";
-import { isActive, isSurvivor } from "../engine";
+import { isActive, isSurvivor, viral } from "../engine";
+import { actsFor } from "./acts";
 import { Lights, Motes, Rain } from "./Atmosphere";
 import { AutoQuality } from "./AutoQuality";
 import { Bursts } from "./Bursts";
@@ -62,6 +63,10 @@ export function GameScene({
   shutter,
 }: GameSceneProps) {
   const players = state.order.map((id) => state.players[id]!).filter(isActive);
+  const viralId = viral(state).id;
+  const acts = state.log
+    .slice(-6)
+    .flatMap((entry) => actsFor(entry, viralId).map(({ who, act }) => ({ id: entry.id, who, act })));
   const crowds = byNode(players);
   const viewed = state.players[activeId ?? ""];
   const searched = viewed && isSurvivor(viewed) ? viewed.visited : [];
@@ -86,6 +91,7 @@ export function GameScene({
             slot={crowd.indexOf(player)}
             crowd={crowd.length}
             active={player.id === activeId}
+            acts={acts.findLast((other) => other.who === player.id) ?? null}
             says={speech?.who === player.id ? speech : null}
           />
         );

@@ -5,6 +5,8 @@ import { MathUtils, Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { getNode, linksFrom, toWorld } from "../board/board";
 import type { Player } from "../engine";
+import type { Act } from "./acts";
+import { ACT_SECONDS, pose } from "./acts";
 import { Figure } from "./Figure";
 import { Speech } from "./Speech";
 
@@ -46,13 +48,17 @@ interface PieceProps {
   slot: number;
   crowd: number;
   active: boolean;
+  /** What just happened to them. The id restarts the act when it repeats. */
+  acts: { id: number; act: Act } | null;
   /** What they are saying. The id restarts the balloon when the words repeat. */
   says: { id: number; text: string } | null;
 }
 
-export function Piece({ player, slot, crowd, active, says }: PieceProps) {
+export function Piece({ player, slot, crowd, active, acts, says }: PieceProps) {
   const infected = player.role === "survivor" && player.infected;
   const root = useRef<Group>(null);
+  const body = useRef<Group>(null);
+  const acting = useRef({ id: acts?.id ?? 0, t: 1 });
   const stride = useRef(0);
   const ring = useRef<Mesh>(null);
   const queue = useRef<Hop[]>([]);
@@ -109,6 +115,14 @@ export function Piece({ player, slot, crowd, active, says }: PieceProps) {
     const turn = Math.atan2(Math.sin(state.facing - group.rotation.y), Math.cos(state.facing - group.rotation.y));
     group.rotation.y += turn * Math.min(1, delta * 12);
 
+    if (acts && acts.id !== acting.current.id && !hop) acting.current = { id: acts.id, t: 0 };
+    if (body.current && acts && acting.current.t < 1) {
+      acting.current.t = Math.min(1, acting.current.t + delta / ACT_SECONDS[acts.act]);
+      const { lean, hop: lift, spin, grow } = pose(acts.act, acting.current.t);
+      body.current.rotation.set(lean, spin, 0);
+      body.current.position.y = lift;
+      body.current.scale.setScalar(grow);
+    }
     if (ring.current) ring.current.rotation.z = clock.elapsedTime * 0.8;
   });
 
@@ -120,7 +134,9 @@ export function Piece({ player, slot, crowd, active, says }: PieceProps) {
       onUpdate={(group) => void (group.userData.placed ??= group.position.copy(start) && true)}
     >
       {says && <Speech key={says.id} text={says.text} />}
-      <Figure role={player.role} look={player.look} hat={player.hat} infected={infected} stride={stride} />
+      <group ref={body}>
+        <Figure role={player.role} look={player.look} hat={player.hat} infected={infected} stride={stride} />
+      </group>
       {active && (
         <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
           <ringGeometry args={[0.6, 0.72, 6]} />
