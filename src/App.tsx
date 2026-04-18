@@ -11,6 +11,7 @@ const Companion = lazy(() => import("./pages/Companion"));
 const Daily = lazy(() => import("./pages/Daily"));
 const Games = lazy(() => import("./pages/Games"));
 const Replay = lazy(() => import("./pages/Replay"));
+const Watch = lazy(() => import("./pages/Watch"));
 const Rules = lazy(() => import("./pages/Rules"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -24,6 +25,7 @@ export function App() {
           <Route path="play" element={<Play />} />
           <Route path="daily" element={<Daily />} />
           <Route path="games" element={<Games />} />
+          <Route path="watch" element={<Watch />} />
           <Route path="replay/:id" element={<Replay />} />
           <Route path="companion" element={<Companion />} />
           <Route path="rules" element={<Rules />} />

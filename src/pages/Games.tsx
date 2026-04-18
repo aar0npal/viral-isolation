@@ -10,6 +10,7 @@ import { Icon } from "../ui/Icon";
 import { Medal } from "../ui/Medal";
 import { PageHeader } from "../ui/PageHeader";
 import { portraitSrc } from "../ui/Portrait";
+import { ShareReplay } from "../ui/ShareReplay";
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -31,8 +32,13 @@ export default function Games() {
       ) : (
         <ul className="grid gap-3">
           {games.map((game, i) => (
-            <li key={game.at} className="animate-slide" style={{ animationDelay: `${i * 50}ms` }}>
+            <li
+              key={game.at}
+              className="animate-slide flex gap-2 max-sm:flex-col"
+              style={{ animationDelay: `${i * 50}ms` }}
+            >
               <GameRow game={game} />
+              <ShareReplay game={game} />
             </li>
           ))}
         </ul>
@@ -76,7 +82,7 @@ function GameRow({ game }: { game: ArchivedGame }) {
   return (
     <Link
       to={`/replay/${game.at}`}
-      className={`shadow-ink flex items-center gap-3 rounded-md border-2 border-black p-3 transition-transform active:translate-y-0.5 ${viralWon ? "bg-moss" : "bg-slate"}`}
+      className={`shadow-ink flex grow items-center gap-3 rounded-md border-2 border-black p-3 transition-transform active:translate-y-0.5 ${viralWon ? "bg-moss" : "bg-slate"}`}
     >
       <span className="grow">
         <span className={`block text-2xl leading-tight font-bold ${viralWon ? "text-virus" : "text-gate"}`}>

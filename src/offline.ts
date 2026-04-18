@@ -5,6 +5,7 @@ const PAGES = [
   () => import("./pages/Daily"),
   () => import("./pages/Games"),
   () => import("./pages/Replay"),
+  () => import("./pages/Watch"),
   () => import("./pages/Rules"),
   () => import("./pages/Companion"),
 ];
