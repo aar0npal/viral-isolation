@@ -8,6 +8,7 @@ import { Lights, Motes, Rain } from "./Atmosphere";
 import { AutoQuality } from "./AutoQuality";
 import { Bursts } from "./Bursts";
 import { Goals } from "./Goals";
+import { Birds } from "./Birds";
 import { CameraRig } from "./CameraRig";
 import { ObstaclePiece, Target } from "./Markers";
 import { Piece } from "./Piece";
@@ -102,6 +103,7 @@ export function GameScene({
       <Rolls state={state} />
       <Goals view={state} />
       <Motes />
+      <Birds />
       <Bursts state={state} />
       <AutoQuality best={1.75} />
       {state.rain !== null && <Rain />}
