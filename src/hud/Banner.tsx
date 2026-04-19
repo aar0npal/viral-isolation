@@ -24,7 +24,10 @@ export function Banner({ entry, view }: { entry: LogEntry; view: GameView }) {
           : null;
 
   return (
-    <div key={entry.id} className="animate-banner pointer-events-none absolute inset-x-4 top-[24%] flex justify-center">
+    <div
+      key={entry.id}
+      className="animate-banner pointer-events-none absolute inset-x-4 bottom-full mb-4 flex justify-center"
+    >
       <div
         className={`shadow-ink flex max-w-xl items-center gap-4 rounded-lg border-2 border-black px-5 py-3 ${bad ? "bg-[#4a0d10]" : "bg-night"}`}
       >

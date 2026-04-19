@@ -74,6 +74,10 @@ const isHeavy = (entry: LogEntry | undefined) =>
   entry?.type === "kill" ||
   (entry?.type === "event" && ["earthquake", "boulder", "tree"].includes(entry.event));
 
+/** Moments worth watching up close. */
+const isDrama = (entry: LogEntry): entry is Extract<LogEntry, { type: "infect" | "kill" | "block" | "blocked" }> =>
+  entry.type === "infect" || entry.type === "kill" || entry.type === "block" || entry.type === "blocked";
+
 export function GameScreen({ session, onReady, onAgain, onLeave, controls, replay }: GameScreenProps) {
   const { view, acting, notice, connected } = useSnapshot(session);
   const banner = useStory(session);
@@ -121,7 +125,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const viewer = view.viewer ? view.players[view.viewer]! : null;
   const threat = viewer && isSurvivor(viewer) && !viewer.infected ? viralStepsTo(view, viewer.pos) : null;
   // A new card always goes to the end of the hand.
-  const find =
+  const found =
     banner?.type === "house" && banner.found !== "nothing" && viewer?.id === banner.player && isSurvivor(viewer)
       ? banner.found === "keycard"
         ? "keycard"
@@ -134,7 +138,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
     return line ? [{ id: entry.id, who: line.who.id, text: line.text }] : [];
   });
   const speech = spoken.at(-1) ?? null;
-  const focus = looking ?? (view.phase.kind === "push" ? viral(view).pos : active.pos);
+  // The camera stays with the victim while the story is told, even if the next turn has begun.
+  const drama = banner && isDrama(banner) ? view.players[banner.player]!.pos : null;
+  const focus = looking ?? drama ?? (view.phase.kind === "push" ? viral(view).pos : active.pos);
 
   return (
     <main className="relative h-dvh overflow-hidden select-none">
@@ -214,12 +220,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           </aside>
         )}
 
-        {banner &&
-          (banner.type === "house" && find ? (
-            <FoundCard key={banner.id} find={banner} card={find} />
-          ) : (
-            <Banner key={banner.id} entry={banner} view={view} />
-          ))}
+        {found && banner?.type === "house" && <FoundCard key={banner.id} find={banner} card={found} />}
         {me &&
           !mustPass &&
           !banner &&
@@ -231,7 +232,8 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
 
         <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
           {captions && <Captions />}
-          {me && !mustPass && <Coach view={view} me={me} />}
+          {banner && !found && <Banner key={banner.id} entry={banner} view={view} />}
+          {me && !mustPass && !banner && <Coach view={view} me={me} />}
           {choice && (
             <BoardKeys
               from={view.phase.kind === "moving" ? active.pos : viral(view).pos}
