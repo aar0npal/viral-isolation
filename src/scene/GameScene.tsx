@@ -3,11 +3,12 @@ import type { Ref } from "react";
 import { Suspense } from "react";
 import type { NodeId } from "../board/board";
 import type { GameView, Player, Routes } from "../engine";
-import { isActive, isSurvivor, viral } from "../engine";
+import { isActive, isSurvivor, survivors, viral } from "../engine";
 import { actsFor } from "./acts";
 import { Lights, Motes, Rain } from "./Atmosphere";
 import { AutoQuality } from "./AutoQuality";
 import { Bursts } from "./Bursts";
+import { Grave } from "./Grave";
 import { Goals } from "./Goals";
 import { Birds } from "./Birds";
 import { CameraRig } from "./CameraRig";
@@ -96,6 +97,11 @@ export function GameScene({
           />
         );
       })}
+      {survivors(state)
+        .filter((survivor) => survivor.dead)
+        .map((survivor) => (
+          <Grave key={survivor.id} survivor={survivor} />
+        ))}
       {state.obstacles.map((obstacle) => (
         <ObstaclePiece key={`${obstacle.node}-${obstacle.kind}`} {...obstacle} />
       ))}
