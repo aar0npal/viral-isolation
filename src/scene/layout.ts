@@ -326,7 +326,15 @@ function spanLadder(kit: Kit, { from, to }: BoardEdge) {
 
 export const ROPE_HEIGHT = 1.35;
 
-/** Ladders, ropes and moored boats: the shortcuts printed on the board. */
+/** Where the two boats lie moored, and which way they point. */
+export const MOORINGS = [
+  { at: toWorld({ x: 118, y: 838, z: -0.12 }), turn: 0.7 },
+  { at: toWorld({ x: 62, y: 928, z: -0.12 }), turn: 0.45 },
+];
+
+export const buildBoat = () => model((kit) => kit.group({ size: 1.05 }, () => props.boat(kit)));
+
+/** Ladders and ropes: the shortcuts printed on the board. */
 export const buildShortcuts = () =>
   model((kit) => {
     for (const edge of SHORTCUTS) {
@@ -352,8 +360,6 @@ export const buildShortcuts = () =>
         }
       }
     }
-    put(kit, props.boat, toWorld({ x: 118, y: 838, z: -0.12 }), 0.7, 1.05);
-    put(kit, props.boat, toWorld({ x: 62, y: 928, z: -0.12 }), 0.45, 1.05);
     put(kit, props.gondola, toWorld({ x: 322, y: 292, z: 1.05 }), -0.85, 0.85);
   });
 

@@ -9,6 +9,7 @@ import { Smoke } from "./Smoke";
 import { bands, Inked, toon } from "./toon";
 import { buildSkirt, buildTerrain, FLOOR, WATER_LEVEL } from "./terrain";
 import {
+  buildBoat,
   buildDecks,
   buildDiscs,
   buildGate,
@@ -18,6 +19,7 @@ import {
   buildShutters,
   buildWalls,
   GATE_AT,
+  MOORINGS,
 } from "./layout";
 
 function Ground() {
@@ -119,6 +121,28 @@ function Ripples() {
   );
 }
 
+/** Moored boats that rock on the water. */
+function Boats() {
+  const geometry = useMemo(() => buildBoat(), []);
+  const group = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    group.current?.children.forEach((boat, i) => {
+      const t = clock.elapsedTime * 1.1 + i * 2;
+      boat.position.y = MOORINGS[i]!.at[1] + Math.sin(t) * 0.035;
+      boat.rotation.set(Math.sin(t * 0.8) * 0.06, MOORINGS[i]!.turn + Math.sin(t * 0.3) * 0.05, Math.sin(t) * 0.03);
+    });
+  });
+  return (
+    <group ref={group}>
+      {MOORINGS.map(({ at, turn }) => (
+        <group key={turn} position={at} rotation={[0, turn, 0]}>
+          <Inked geometry={geometry} fine />
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function numberTexture(value: number) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 96;
@@ -212,6 +236,7 @@ export function Village() {
       <Base />
       <Ripples />
       <Smoke />
+      <Boats />
       <mesh geometry={models.discs} material={toon} receiveShadow />
       <Beacon position={BEACON_AT} />
       <Inked geometry={models.houses} />
