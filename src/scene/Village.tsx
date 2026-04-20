@@ -15,6 +15,7 @@ import {
   buildHouses,
   buildScenery,
   buildShortcuts,
+  buildShutters,
   buildWalls,
   GATE_AT,
 } from "./layout";
@@ -153,6 +154,12 @@ export function HouseNumbers({ searched }: { searched: readonly number[] }) {
       <spriteMaterial map={map} opacity={searched.includes(house) ? 0.3 : 1} depthWrite={false} />
     </sprite>
   ));
+}
+
+/** Boards over the windows of a house you have already searched. */
+export function Shutters({ house }: { house: number }) {
+  const geometry = useMemo(() => buildShutters(`h${house}`), [house]);
+  return <Inked geometry={geometry} fine castShadow={false} />;
 }
 
 /** The exit gate slides up once somebody unlocks it. */

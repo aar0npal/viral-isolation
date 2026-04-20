@@ -20,7 +20,7 @@ import { RouteTargets } from "./Route";
 import type { Shutter } from "./Shutter";
 import { CameraShutter } from "./Shutter";
 import { Trail } from "./Trail";
-import { Gate, HouseNumbers, Village } from "./Village";
+import { Gate, HouseNumbers, Shutters, Village } from "./Village";
 
 export interface Choice {
   nodes: readonly NodeId[];
@@ -80,6 +80,9 @@ export function GameScene({
       <Suspense fallback={null}>
         <Village />
         <HouseNumbers searched={searched} />
+        {searched.map((house) => (
+          <Shutters key={house} house={house} />
+        ))}
         <Ready onReady={onReady} />
       </Suspense>
       <Gate open={state.gateOpen} />

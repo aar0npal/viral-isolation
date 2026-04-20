@@ -169,6 +169,19 @@ export const buildHouses = () =>
     }
   });
 
+/** Shutters over the windows of one house, added once nobody expects anything inside. */
+export const buildShutters = (id: string) =>
+  model((kit) => {
+    const turn = houseTurn(id);
+    kit.group({ at: toWorld(getNode(id)), turn: [0, turn === Math.PI ? 0 : turn, 0] }, () => {
+      for (const x of [-0.38, 0.38]) {
+        kit.box(0.2, 0.2, 0.02, "#14121a", { at: [x, 0.5, 0.56] });
+        kit.box(0.26, 0.045, 0.02, props.PALETTE.wood, { at: [x, 0.54, 0.575], turn: [0, 0, 0.35] });
+        kit.box(0.26, 0.045, 0.02, props.PALETTE.wood, { at: [x, 0.45, 0.575], turn: [0, 0, -0.2] });
+      }
+    });
+  });
+
 export const buildScenery = () =>
   model((kit) => {
     for (const [prop, x, y, turn, size] of [...SCENERY, ...HATCHES]) put(kit, prop, onGround(x, y), turn, size);
