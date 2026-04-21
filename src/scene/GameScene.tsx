@@ -8,6 +8,7 @@ import { actsFor } from "./acts";
 import { Lights, Motes, Rain } from "./Atmosphere";
 import { AutoQuality } from "./AutoQuality";
 import { Bursts } from "./Bursts";
+import { Fireworks } from "./Fireworks";
 import { Grave } from "./Grave";
 import { Goals } from "./Goals";
 import { Birds } from "./Birds";
@@ -105,6 +106,7 @@ export function GameScene({
         .map((survivor) => (
           <Grave key={survivor.id} survivor={survivor} />
         ))}
+      {state.log.slice(-6).map((entry) => entry.type === "escape" && <Fireworks key={entry.id} />)}
       {state.obstacles.map((obstacle) => (
         <ObstaclePiece key={`${obstacle.node}-${obstacle.kind}`} {...obstacle} />
       ))}

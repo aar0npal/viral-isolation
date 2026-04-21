@@ -75,8 +75,9 @@ const isHeavy = (entry: LogEntry | undefined) =>
   (entry?.type === "event" && ["earthquake", "boulder", "tree"].includes(entry.event));
 
 /** Moments worth watching up close. */
-const isDrama = (entry: LogEntry): entry is Extract<LogEntry, { type: "infect" | "kill" | "block" | "blocked" }> =>
-  entry.type === "infect" || entry.type === "kill" || entry.type === "block" || entry.type === "blocked";
+type Drama = "infect" | "kill" | "block" | "blocked" | "escape";
+const DRAMA: ReadonlySet<string> = new Set<Drama>(["infect", "kill", "block", "blocked", "escape"]);
+const isDrama = (entry: LogEntry): entry is Extract<LogEntry, { player: string }> => DRAMA.has(entry.type);
 
 export function GameScreen({ session, onReady, onAgain, onLeave, controls, replay }: GameScreenProps) {
   const { view, acting, notice, connected } = useSnapshot(session);
@@ -138,7 +139,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
     return line ? [{ id: entry.id, who: line.who.id, text: line.text }] : [];
   });
   const speech = spoken.at(-1) ?? null;
-  // The camera stays with the victim while the story is told, even if the next turn has begun.
+  // The camera stays with them while the story is told, even if the next turn has begun.
   const drama = banner && isDrama(banner) ? view.players[banner.player]!.pos : null;
   const focus = looking ?? drama ?? (view.phase.kind === "push" ? viral(view).pos : active.pos);
 
