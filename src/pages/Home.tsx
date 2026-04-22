@@ -23,6 +23,9 @@ const LINKS: MenuLink[] = [
 ];
 
 const row = "animate-slide min-h-14 w-full justify-start px-5 text-2xl short:min-h-12 short:text-xl";
+/** Two to a line, so the whole menu fits a phone without scrolling. */
+const tile =
+  "animate-slide min-h-13 w-full justify-start px-3 whitespace-nowrap max-sm:text-lg short:min-h-11 short:text-lg";
 
 export default function Home() {
   const [lit, setLit] = useState(false);
@@ -31,7 +34,6 @@ export default function Home() {
   const links: MenuLink[] = [
     ...(canContinue ? [{ to: "/play", icon: "play", label: "Continue" } as const] : []),
     { to: "/new", icon: canContinue ? "plus" : "play", label: canContinue ? "New game" : "Play" },
-    ...LINKS,
   ];
 
   return (
@@ -61,9 +63,9 @@ export default function Home() {
           </p>
         </div>
         <nav aria-label="Main menu" className="w-full max-w-sm short:flex-1">
-          <ul className="grid gap-2.5">
+          <ul className="grid grid-cols-2 gap-2.5">
             {links.map(({ to, icon, label }, i) => (
-              <li key={to}>
+              <li key={to} className="col-span-2">
                 <Link
                   to={to}
                   className={buttonClass(i === 0 ? "primary" : "ghost", row)}
@@ -74,12 +76,24 @@ export default function Home() {
                 </Link>
               </li>
             ))}
-            <li>
+            {LINKS.map(({ to, icon, label }, i) => (
+              <li key={to}>
+                <Link
+                  to={to}
+                  className={buttonClass("ghost", tile)}
+                  style={{ animationDelay: `${140 + (links.length + i) * 60}ms` }}
+                >
+                  <Icon name={icon} />
+                  {label}
+                </Link>
+              </li>
+            ))}
+            <li className="col-span-2">
               <button
                 type="button"
                 onClick={() => setSettings(true)}
-                className={buttonClass("ghost", row)}
-                style={{ animationDelay: `${140 + links.length * 60}ms` }}
+                className={buttonClass("ghost", tile)}
+                style={{ animationDelay: `${140 + (links.length + LINKS.length) * 60}ms` }}
               >
                 <Icon name="sound" />
                 Settings
