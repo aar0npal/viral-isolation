@@ -1,5 +1,6 @@
 import type { GameView, Player } from "../engine";
 import { actors, isActive, isSurvivor } from "../engine";
+import { Icon } from "../ui/Icon";
 import { Portrait } from "../ui/Portrait";
 
 function status(player: Player) {
@@ -36,8 +37,10 @@ export function TurnBar({ view, onFocus }: { view: GameView; onFocus: (player: P
                 <span className="flex items-center gap-1.5 text-base">
                   {note && <span className={note.tone}>{note.text}</span>}
                   {isSurvivor(player) && isActive(player) && (
-                    <span className="text-bone/70 tabular-nums">
-                      {view.handSizes[id]} {view.handSizes[id] === 1 ? "card" : "cards"}
+                    <span className="text-bone/70 flex items-center gap-1 tabular-nums">
+                      <Icon name="card" className="size-4" />
+                      {view.handSizes[id]}
+                      <span className="sr-only">cards</span>
                     </span>
                   )}
                   {isSurvivor(player) && player.keycards > 0 && <span className="text-gate font-bold">Key</span>}
