@@ -7,6 +7,7 @@ import type { CompanionAction, CompanionGame, CompanionSurvivor, EventTable } fr
 import { currentSurvivor, onBoard } from "./companion";
 import { DiceTray } from "./DiceTray";
 import { HoldButton } from "./HoldButton";
+import { TurnTimer } from "./TurnTimer";
 
 interface TrackerProps {
   game: CompanionGame;
@@ -28,6 +29,9 @@ export function Tracker({ game, act }: TrackerProps) {
       {current ? <SurvivorTurn game={game} me={current} act={act} /> : <ViralTurn game={game} act={act} />}
       <Panel title="Dice">
         <DiceTray usual={current?.status === "infected" ? 1 : 2} />
+      </Panel>
+      <Panel title="Sand timer">
+        <TurnTimer key={`${game.round}-${game.turn}`} />
       </Panel>
       <Panel title="Random events">
         <p className="mb-3 text-[#a9b5b0]">Draw one when a player skips, or ends a turn on a purple node.</p>
