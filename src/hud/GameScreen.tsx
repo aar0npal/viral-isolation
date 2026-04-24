@@ -18,6 +18,7 @@ import { GameScene } from "../scene/GameScene";
 import type { Shutter } from "../scene/Shutter";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
+import { Dice } from "../ui/Dice";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { Portrait } from "../ui/Portrait";
@@ -28,7 +29,6 @@ import { Banner } from "./Banner";
 import { BoardKeys } from "./BoardKeys";
 import { Captions } from "./Captions";
 import { Coach } from "./Coach";
-import { Dice } from "./Dice";
 import { FoundCard } from "./Find";
 import { lineFor } from "./lines";
 import { Log } from "./Log";
@@ -246,7 +246,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           )}
           {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            {lastRoll?.type === "roll" && <Dice roll={lastRoll} />}
+            {lastRoll?.type === "roll" && <Dice id={lastRoll.id} dice={lastRoll.dice} steps={lastRoll.steps} />}
             {controls ??
               (me ? (
                 mustPass ? (
