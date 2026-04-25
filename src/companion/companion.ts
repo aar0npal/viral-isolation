@@ -4,6 +4,7 @@ import {
   ANNOUNCE_ROUND,
   canLearn,
   drawEvent,
+  EVENT_INFO,
   MAX_SURVIVORS,
   MIN_SURVIVORS,
   NODE_EVENTS,
@@ -11,6 +12,7 @@ import {
   POINTS_PER_TURN,
   SKILL_COST,
   SKILL_IDS,
+  SKILLS,
   stockHouses,
   SURVIVOR_EVENTS,
   VIRAL_EVENTS,
@@ -62,6 +64,8 @@ export const companionSchema = z
     }),
     houses: z.array(count).length(17),
     result: resultSchema.nullable(),
+    /** What happened so far, oldest first. It leaves out every secret. */
+    diary: z.array(z.object({ round: z.number(), text: z.string() })).default([]),
     winner: z.enum(["survivors", "viral"]).nullable(),
   })
   .refine((game) => game.turn < game.order.length, "Turn is outside the turn order.")
@@ -117,6 +121,7 @@ export function startCompanion(guests: readonly Guest[], viralName: string, seed
     viral: { name: viralName, points: 0, skills: [], infections: 0, kills: 0 },
     houses,
     result: null,
+    diary: [],
     winner: null,
   };
 }
@@ -136,7 +141,29 @@ const updateSurvivor = (game: CompanionGame, id: string, patch: Partial<Companio
 export function companionReducer(game: CompanionGame, action: CompanionAction): CompanionGame {
   if (game.winner) return game;
   const next = apply({ ...game, result: null }, action);
-  return next ? settle(next) : game;
+  if (!next) return game;
+  const text = tell(game, action, next);
+  return settle(text ? { ...next, diary: [...next.diary, { round: game.round, text }] } : next);
+}
+
+/** One line for the diary. Null for things the table should keep to itself, or that nobody will look up. */
+function tell(game: CompanionGame, action: CompanionAction, next: CompanionGame): string | null {
+  const who = currentSurvivor(game)?.name ?? game.viral.name;
+  switch (action.type) {
+    case "end-turn":
+      return null;
+    case "search":
+      return `${who} searched house ${action.house}`;
+    case "learn":
+      return `${who} learned ${SKILLS[action.skill].name}`;
+    case "draw":
+      return next.result?.kind === "event" ? `${who} drew ${EVENT_INFO[next.result.event as EventId].name}` : null;
+    default: {
+      const target = game.survivors.find((s) => s.id === action.id)!.name;
+      if (action.type === "cure") return `${who} cured ${target}`;
+      return `${target} ${{ infect: "was infected", kill: "was killed", escape: "escaped" }[action.type]}`;
+    }
+  }
 }
 
 function apply(game: CompanionGame, action: CompanionAction): CompanionGame | null {

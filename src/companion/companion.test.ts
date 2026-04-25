@@ -29,6 +29,12 @@ describe("companion", () => {
     expect(game.houses.reduce((a, b) => a + b)).toBe(50);
   });
 
+  test("the diary tells what happened and keeps what was found a secret", () => {
+    const game = toViral(run(start(), { type: "search", house: 4 }));
+    const { diary } = run(game, { type: "infect", id: "survivor-2" });
+    expect(diary.map(({ text }) => text)).toEqual([expect.stringMatching(/^S\d searched house 4$/), "S2 was infected"]);
+  });
+
   test("never mutates the previous state", () => {
     const game = freeze(start());
     const actions: CompanionAction[] = [

@@ -44,7 +44,30 @@ export function Tracker({ game, act }: TrackerProps) {
           </DrawButton>
         </div>
       </Panel>
+      <Diary game={game} />
     </div>
+  );
+}
+
+/** Settles arguments about who did what. Newest first. */
+function Diary({ game }: { game: CompanionGame }) {
+  if (game.diary.length === 0) return null;
+  return (
+    <details className="rounded-md border-2 border-black bg-night p-4">
+      <summary className="cursor-pointer text-xl font-bold">What happened so far</summary>
+      <ol className="mt-2 grid max-h-72 gap-1 overflow-y-auto">
+        {game.diary
+          .map(({ round, text }, i) => (
+            // The diary only grows at its end, so a line keeps its place.
+            // oxlint-disable-next-line react/no-array-index-key
+            <li key={i} className="flex gap-3">
+              <span className="w-18 shrink-0 text-[#a9b5b0] tabular-nums">Round {round}</span>
+              {text}
+            </li>
+          ))
+          .toReversed()}
+      </ol>
+    </details>
   );
 }
 
@@ -273,6 +296,7 @@ export function Results({ game }: { game: CompanionGame }) {
           </tbody>
         </table>
       </div>
+      <Diary game={game} />
       <p>
         {game.viral.name}: {game.viral.infections} infections, {game.viral.kills} kills. Skills:{" "}
         {game.viral.skills.map((id) => SKILLS[id].name).join(", ") || "none"}.
