@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import type { ArchivedGame } from "../session/archive";
-import { loadArchive } from "../session/archive";
+import { loadArchive, toggleKept } from "../session/archive";
 import { MEDALS } from "../session/medals";
 import type { Tally } from "../session/record";
 import { loadRecord, tally } from "../session/record";
-import { buttonClass } from "../ui/Button";
+import { Button, buttonClass } from "../ui/Button";
 import { Form } from "../ui/Form";
 import { Icon } from "../ui/Icon";
 import { Medal } from "../ui/Medal";
@@ -19,7 +19,7 @@ const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle
 const SHOWN = 30;
 
 export default function Games() {
-  const [games] = useState(loadArchive);
+  const [games, setGames] = useState(loadArchive);
   const [record] = useState(loadRecord);
   const timesEarned = (id: string) => record.filter((game) => game.medals.includes(id)).length;
   return (
@@ -42,7 +42,17 @@ export default function Games() {
               style={{ animationDelay: `${i * 50}ms` }}
             >
               <GameRow game={game} />
-              <ShareReplay game={game} />
+              <div className="flex gap-2">
+                <Button
+                  aria-label="Keep this game"
+                  aria-pressed={game.kept}
+                  className={`px-3 ${game.kept ? "text-gate" : "text-bone/60"}`}
+                  onClick={() => setGames(toggleKept(game.at))}
+                >
+                  <Icon name="pin" className={`size-6 ${game.kept ? "fill-current" : ""}`} />
+                </Button>
+                <ShareReplay game={game} className="grow" />
+              </div>
             </li>
           ))}
         </ul>
