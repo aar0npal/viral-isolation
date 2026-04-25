@@ -6,6 +6,7 @@ import { MEDALS } from "../session/medals";
 import type { Tally } from "../session/record";
 import { loadRecord, tally } from "../session/record";
 import { buttonClass } from "../ui/Button";
+import { Form } from "../ui/Form";
 import { Icon } from "../ui/Icon";
 import { Medal } from "../ui/Medal";
 import { PageHeader } from "../ui/PageHeader";
@@ -13,6 +14,9 @@ import { portraitSrc } from "../ui/Portrait";
 import { ShareReplay } from "../ui/ShareReplay";
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+/** Bars that still have room to breathe on a phone. */
+const SHOWN = 30;
 
 export default function Games() {
   const [games] = useState(loadArchive);
@@ -49,6 +53,7 @@ export default function Games() {
           <Score title="As a survivor" score={tally(record, "survivor")} className="bg-slate" />
           <Score title="As the Viral" score={tally(record, "viral")} className="bg-moss" />
         </div>
+        {record.length > 1 && <Form games={record.slice(-SHOWN)} />}
       </section>
       <section className="grid gap-4">
         <h2 className="text-3xl font-bold">Medals</h2>

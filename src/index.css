@@ -98,6 +98,13 @@
   --animate-stamp: stamp 480ms var(--ease-out) backwards;
   --animate-slide: slide 380ms var(--ease-out) backwards;
 
+  --animate-grow: grow 420ms var(--ease-out) backwards;
+
+  @keyframes grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
   @keyframes fade {
     from {
       opacity: 0;
