@@ -167,10 +167,10 @@ export function canUse(state: GameState, item: ItemId): boolean {
   }
 }
 
+export const viralDice = (player: Viral) => 2 + (player.skills.includes("agility") ? 1 : 0);
+
 export function diceCount(state: GameState): number {
   const player = currentPlayer(state);
-  const base = isViral(player)
-    ? 2 + (player.skills.includes("agility") ? 1 : 0)
-    : (player.infected ? 1 : 2) - (player.cramped ? 1 : 0);
+  const base = isViral(player) ? viralDice(player) : (player.infected ? 1 : 2) - (player.cramped ? 1 : 0);
   return Math.max(1, base + state.flags.extraDice);
 }
