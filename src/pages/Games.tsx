@@ -5,6 +5,7 @@ import { loadArchive, toggleKept } from "../session/archive";
 import { MEDALS } from "../session/medals";
 import type { Tally } from "../session/record";
 import { loadRecord, tally } from "../session/record";
+import { Backup } from "../ui/Backup";
 import { Button, buttonClass } from "../ui/Button";
 import { Form } from "../ui/Form";
 import { Icon } from "../ui/Icon";
@@ -74,6 +75,10 @@ export default function Games() {
             </li>
           ))}
         </ul>
+      </section>
+      <section className="grid gap-3">
+        <h2 className="text-3xl font-bold">Backup</h2>
+        <Backup />
       </section>
     </main>
   );
