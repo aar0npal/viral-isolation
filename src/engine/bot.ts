@@ -18,8 +18,10 @@ import {
   stepsFrom,
   survivors,
   viral,
+  viralDice,
   weaponsOf,
 } from "./queries";
+import { chanceToRoll } from "./odds";
 import type { SkillId } from "./skills";
 import { canLearn } from "./skills";
 import { viralTravel } from "./threat";
@@ -30,9 +32,10 @@ const SURVIVOR_TRAVEL: Travel = { shortcuts: true, climbs: false, houses: true }
 const FAR = 99;
 const distance = (from: NodeId, goal: NodeId, travel: Travel) => distancesTo(goal, travel).get(from) ?? FAR;
 
-export type BotLevel = "relaxed" | "sharp";
+export const BOT_LEVELS = ["relaxed", "sharp", "ruthless"] as const;
+export type BotLevel = (typeof BOT_LEVELS)[number];
 
-/** Picks a move using only what this player could see at a real table. Relaxed bots wander off now and then. */
+/** Picks a move using only what this player could see at a real table. Relaxed bots wander off now and then. Ruthless ones weigh the odds. */
 export function chooseAction(state: GameState, id: PlayerId, level: BotLevel = "sharp"): Action {
   const me = getPlayer(state, id);
   const { phase } = state;
@@ -119,7 +122,7 @@ function survivorGoal(state: GameState, me: Survivor): NodeId {
 /** Scores standing on `node`. Higher is better. */
 type Judge = (node: NodeId, isFinal: boolean) => number;
 
-function judgeSurvivor(state: GameState, me: Survivor): Judge {
+function judgeSurvivor(state: GameState, me: Survivor, ruthless: boolean): Judge {
   const goal = survivorGoal(state, me);
   const hunter = viral(state);
   const travel = viralTravel(hunter);
@@ -131,19 +134,27 @@ function judgeSurvivor(state: GameState, me: Survivor): Judge {
     if (obstacleAt(state, node)?.kind === "vomit") score -= 400;
     if (!isFinal) return score;
     const threat = distance(hunter.pos, node, travel);
-    if (threat < 8 && !(getNode(node).kind === "house" && !travel.houses)) score -= (8 - threat) * 1.5;
+    const indoors = getNode(node).kind === "house" && !travel.houses;
+    if (ruthless && !indoors) score -= chanceToRoll(threat, viralDice(hunter)) * (weaponsOf(me).length > 0 ? 6 : 22);
+    else if (threat < 8 && !indoors) score -= (8 - threat) * 1.5;
     return score - distance(node, goal, SURVIVOR_TRAVEL) + (node === goal ? 5 : 0);
   };
 }
 
-function judgeViral(state: GameState, me: Viral): Judge {
+function judgeViral(state: GameState, me: Viral, ruthless: boolean): Judge {
   const travel = viralTravel(me);
   const prey = survivors(state).filter((s) => canBite(state, s));
   return (node, isFinal) => {
     let score = prey.filter((s) => s.pos === node).length * 200;
     if (obstacleAt(state, node) && obstacleAt(state, node)?.kind !== "vomit") score -= 20;
-    if (isFinal) score -= nearestPrey(state, node, travel);
-    return score;
+    if (!isFinal) return score;
+    if (!ruthless) return score - nearestPrey(state, node, travel);
+    // Hunts whoever is closest to getting out, not just whoever is closest.
+    const pull = prey.map((s) => {
+      const leaving = s.keycards > 0 || state.gateOpen ? 14 - Math.min(14, distance(s.pos, EXIT, SURVIVOR_TRAVEL)) : 0;
+      return distance(node, s.pos, travel) - leaving * 0.6;
+    });
+    return score - Math.min(FAR, ...pull);
   };
 }
 
@@ -172,7 +183,8 @@ function move(state: GameState, me: Player, level: BotLevel): Action {
     if (whim % 100 < 45) return { type: "step", to: options[whim % options.length]!.to };
   }
 
-  const judge = isSurvivor(me) ? judgeSurvivor(state, me) : judgeViral(state, me);
+  const ruthless = level === "ruthless";
+  const judge = isSurvivor(me) ? judgeSurvivor(state, me, ruthless) : judgeViral(state, me, ruthless);
   let budget = SEARCH_LIMIT;
   const best = (node: NodeId, steps: number, trail: NodeId[]): number => {
     budget--;

@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { BOT_LEVELS } from "../engine";
 import { readStored, writeStored } from "../ui/storage";
 import type { Move } from "./local";
 import { actionSchema } from "./protocol";
@@ -7,7 +8,7 @@ const KEY = "viral-isolation:game";
 
 export const setupSchema = z.object({
   seed: z.number(),
-  level: z.enum(["relaxed", "sharp"]),
+  level: z.enum(BOT_LEVELS),
   /** The day, if this is a daily game. */
   daily: z.string().optional(),
   seats: z.array(

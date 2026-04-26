@@ -201,8 +201,9 @@ export default function NewGame() {
             label="Bots play"
             value={level}
             options={[
-              { value: "relaxed", label: "Relaxed bots" },
-              { value: "sharp", label: "Sharp bots" },
+              { value: "relaxed", label: "Relaxed" },
+              { value: "sharp", label: "Sharp" },
+              { value: "ruthless", label: "Ruthless" },
             ]}
             onChange={setLevel}
           />

@@ -48,14 +48,16 @@ describe("bots play whole games by the rules", () => {
   }
 });
 
-test("a relaxed Viral catches fewer sharp survivors", () => {
-  const infections = (level: BotLevel) => {
+test("a better Viral lets fewer survivors out", () => {
+  const escapes = (level: BotLevel) => {
     let total = 0;
-    for (let seed = 1; seed <= 30; seed++) {
+    for (let seed = 1; seed <= 60; seed++) {
       const { players } = play(4, seed, (id) => (id === "z" ? level : "sharp"));
-      total += Object.values(players).filter((p) => isSurvivor(p) && (p.infected || p.dead)).length;
+      total += Object.values(players).filter((p) => isSurvivor(p) && p.escaped).length;
     }
     return total;
   };
-  expect(infections("relaxed")).toBeLessThan(infections("sharp"));
+  const [relaxed, sharp, ruthless] = [escapes("relaxed"), escapes("sharp"), escapes("ruthless")];
+  expect(relaxed).toBeGreaterThan(sharp);
+  expect(sharp).toBeGreaterThan(ruthless);
 }, 30_000);
