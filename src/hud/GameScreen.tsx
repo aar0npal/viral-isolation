@@ -32,6 +32,7 @@ import { BoardKeys } from "./BoardKeys";
 import { Captions } from "./Captions";
 import { Coach } from "./Coach";
 import { FoundCard } from "./Find";
+import { Legend } from "./Legend";
 import { lineFor } from "./lines";
 import { Log } from "./Log";
 import { Menu } from "./Menu";
@@ -237,6 +238,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <Notice notice={notice} connected={connected} />
 
         <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
+          {overview && !banner && <Legend />}
           {captions && <Captions />}
           {banner && !found && <Banner key={banner.id} entry={banner} view={view} />}
           {me && !mustPass && !banner && <Coach view={view} me={me} />}

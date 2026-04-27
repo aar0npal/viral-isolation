@@ -15,6 +15,8 @@ import {
   SURVIVOR_EVENTS,
   VIRAL_EVENTS,
 } from "../engine";
+import type { DiscKind } from "../ui/NodeDisc";
+import { NodeDisc } from "../ui/NodeDisc";
 import { PageHeader } from "../ui/PageHeader";
 
 const SECTIONS = [
@@ -27,14 +29,14 @@ const SECTIONS = [
   { id: "events", title: "Random events" },
 ] as const;
 
-const NODES = [
-  { color: "bg-bone", name: "Regular", text: "Nothing happens." },
-  { color: "bg-event", name: "Event", text: "End your turn here, alone, and a random event strikes." },
-  { color: "bg-spawn", name: "Survivor start", text: "Works like a regular node." },
-  { color: "bg-virus", name: "Viral start", text: "Works like a regular node." },
-  { color: "bg-gate", name: "Exit", text: "Needs a keycard. Once open, it stays open for every healthy survivor." },
+const NODES: { kind: DiscKind; name: string; text: string }[] = [
+  { kind: "regular", name: "Regular", text: "Nothing happens." },
+  { kind: "event", name: "Event", text: "End your turn here, alone, and a random event strikes." },
+  { kind: "survivor-spawn", name: "Survivor start", text: "Works like a regular node." },
+  { kind: "viral-spawn", name: "Viral start", text: "Works like a regular node." },
+  { kind: "exit", name: "Exit", text: "Needs a keycard. Once open, it stays open for every healthy survivor." },
   {
-    color: "bg-blood",
+    kind: "house",
     name: "House",
     text: "Uses up your steps. Search each house once. Safe until the Viral learns Apex.",
   },
@@ -109,9 +111,9 @@ export default function Rules() {
 
         <Section index={2}>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {NODES.map(({ color, name, text }) => (
+            {NODES.map(({ kind, name, text }) => (
               <li key={name} className="flex items-start gap-3">
-                <span aria-hidden className={`mt-0.5 size-6 shrink-0 rounded-full border-3 border-black ${color}`} />
+                <NodeDisc kind={kind} className="size-7" />
                 <span>
                   <strong>{name}.</strong> {text}
                 </span>
