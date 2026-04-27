@@ -2,8 +2,11 @@ import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { BotLevel, Seat } from "../engine";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
+import { randomInt, shuffle } from "../engine/rng";
+import { sfx } from "../audio/audio";
 import { describeLook, SURVIVOR_LOOKS, VIRAL_LOOKS } from "../scene/people";
 import { loadCast, saveCast } from "../session/cast";
+import { ownedHats } from "../session/wardrobe";
 import type { Setup } from "../session/save";
 import { Button } from "../ui/Button";
 import { HatRack } from "../ui/HatRack";
@@ -64,6 +67,27 @@ export default function NewGame() {
     const joined = { ...survivorSeat(index, true), look: free };
     setSeats((all) => [...all.slice(0, -1), joined, all.at(-1)!]);
     setSelectedId(joined.id);
+  };
+
+  /** New faces and hats for everybody. Names and seats stay. */
+  const mixUp = () => {
+    const rng = { rng: crypto.getRandomValues(new Int32Array(1))[0]! };
+    const faces = shuffle(
+      rng,
+      SURVIVOR_LOOKS.map((_, i) => i + 1),
+    );
+    const hats = [undefined, ...ownedHats().map((hat) => hat.id)];
+    sfx.play("dice");
+    setSeats((all) =>
+      all.map(({ id, name, role, bot }, i) => ({
+        id,
+        name,
+        role,
+        bot,
+        look: role === "viral" ? randomInt(rng, 1, VIRAL_LOOKS.length) : faces[i]!,
+        hat: hats[randomInt(rng, 0, hats.length - 1)],
+      })),
+    );
   };
 
   const start = () => {
@@ -209,10 +233,15 @@ export default function NewGame() {
           />
         )}
 
-        <Button variant="primary" className="min-h-14 text-2xl" disabled={blank} onClick={start}>
-          <Icon name="play" />
-          {people === 0 ? "Watch the bots" : "Start game"}
-        </Button>
+        <div className="flex gap-2">
+          <Button className="min-h-14 px-4" aria-label="New faces for everybody" onClick={mixUp}>
+            <Icon name="shuffle" />
+          </Button>
+          <Button variant="primary" className="min-h-14 grow text-2xl" disabled={blank} onClick={start}>
+            <Icon name="play" />
+            {people === 0 ? "Watch the bots" : "Start game"}
+          </Button>
+        </div>
         {blank && (
           <p role="alert" className="text-[#ff8a86]">
             Every player needs a name.
