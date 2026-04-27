@@ -3,11 +3,13 @@ import type { GameView } from "../engine";
 import { survivors, viral } from "../engine";
 import { HATS } from "../scene/hats";
 import { MEDALS, medalsFor } from "../session/medals";
+import type { Setup } from "../session/save";
 import { loadRecord, outcome, streak } from "../session/record";
 import { Link } from "react-router";
 import { Button, buttonClass } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Medal } from "../ui/Medal";
+import { ShareChallenge } from "../ui/ShareChallenge";
 import { Portrait } from "../ui/Portrait";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
@@ -18,16 +20,19 @@ const row = "animate-slide flex items-center gap-3 rounded-md border-2 border-bl
 interface ResultsProps {
   view: GameView;
   replay?: string;
+  /** How the game was set up, so a friend can try the same one. */
+  setup?: Setup;
   onAgain: (() => void) | null;
   onLeave: () => void;
 }
 
-export function Results({ view, replay, onAgain, onLeave }: ResultsProps) {
+export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps) {
   const [record] = useState(loadRecord);
   if (view.phase.kind !== "over") return null;
   const hunter = viral(view);
   const viralWon = view.phase.winner === "viral";
   const won = outcome(view);
+  const me = view.viewer === null ? null : view.players[view.viewer];
   const medals = medalsFor(view);
   const isFirst = (id: string) => medals.includes(id) && record.filter((game) => game.medals.includes(id)).length === 1;
   const hats = HATS.filter((hat) => hat.medal && isFirst(hat.medal));
@@ -113,6 +118,9 @@ export function Results({ view, replay, onAgain, onLeave }: ResultsProps) {
             <Icon name="film" />
             Watch the replay
           </Link>
+        )}
+        {setup && me && won !== null && (
+          <ShareChallenge challenge={{ ...setup, from: me.name, won, rounds: view.round }} />
         )}
         <div className="flex gap-3 pb-[env(safe-area-inset-bottom)]">
           {onAgain && (

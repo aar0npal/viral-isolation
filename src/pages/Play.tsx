@@ -56,7 +56,14 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
     void navigate("/play", { replace: true, state: next });
   };
   return (
-    <GameScreen session={session} onReady={start} onAgain={again} replay={replay} onLeave={() => void navigate("/")} />
+    <GameScreen
+      session={session}
+      setup={setup}
+      onReady={start}
+      onAgain={again}
+      replay={replay}
+      onLeave={() => void navigate("/")}
+    />
   );
 }
 

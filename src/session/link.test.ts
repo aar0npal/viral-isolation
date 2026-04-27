@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Seat } from "../engine";
 import { actors, applyAction, chooseAction, createGame } from "../engine";
-import { packGame, unpackGame } from "./link";
+import { packChallenge, packGame, unpackChallenge, unpackGame } from "./link";
 import type { Move } from "./local";
 import type { SavedGame } from "./save";
 
@@ -30,6 +30,15 @@ describe("a game in a link", () => {
     expect(packed.length).toBeLessThan(3000);
     expect(packed).toMatch(/^[\w-]+$/);
     expect(await unpackGame(packed)).toEqual(game);
+  });
+
+  test("a challenge carries the village and a result to beat", async () => {
+    const challenge = { seats, seed: 4, level: "sharp", from: "Zoë", won: true, rounds: 7 } as const;
+    const packed = await packChallenge(challenge);
+    expect(packed.length).toBeLessThan(400);
+    expect(await unpackChallenge(packed)).toEqual(challenge);
+    expect(await unpackChallenge(await packGame(played()))).toBeNull();
+    expect(await unpackChallenge(await packChallenge({ ...challenge, seats: seats.slice(1) }))).toBeNull();
   });
 
   test("damaged links are refused", async () => {

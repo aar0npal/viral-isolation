@@ -17,6 +17,7 @@ import {
 import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
 import type { Shutter } from "../scene/Shutter";
+import type { Setup } from "../session/save";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
 import { Dice } from "../ui/Dice";
@@ -53,6 +54,7 @@ interface GameScreenProps {
   controls?: ReactNode;
   /** Where to watch this game again, once it is over. */
   replay?: string;
+  setup?: Setup;
 }
 
 /** What the acting player may click on the board. */
@@ -80,7 +82,7 @@ type Drama = "infect" | "kill" | "block" | "blocked" | "escape";
 const DRAMA: ReadonlySet<string> = new Set<Drama>(["infect", "kill", "block", "blocked", "escape"]);
 const isDrama = (entry: LogEntry): entry is Extract<LogEntry, { player: string }> => DRAMA.has(entry.type);
 
-export function GameScreen({ session, onReady, onAgain, onLeave, controls, replay }: GameScreenProps) {
+export function GameScreen({ session, onReady, onAgain, onLeave, controls, replay, setup }: GameScreenProps) {
   const { view, acting, notice, connected } = useSnapshot(session);
   const banner = useStory(session);
   const { walking, walk } = useWalk(session);
@@ -280,7 +282,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
       </div>
 
       {view.phase.kind === "over" && !banner && !controls && (
-        <Results view={view} replay={replay} onAgain={onAgain} onLeave={onLeave} />
+        <Results view={view} replay={replay} setup={setup} onAgain={onAgain} onLeave={onLeave} />
       )}
     </main>
   );

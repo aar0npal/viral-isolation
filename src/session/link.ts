@@ -1,19 +1,41 @@
+import * as z from "zod";
+import { isFullCast } from "./cast";
 import type { SavedGame } from "./save";
-import { savedSchema } from "./save";
+import { savedSchema, setupSchema } from "./save";
 
 /** Far more than any real game needs, so a hostile link cannot unpack into something huge. */
 const MOST_CHARACTERS = 400_000;
 
 /** A whole game as text short enough for a link: the setup and every move, squeezed. */
-export async function packGame({ seats, seed, level, moves }: SavedGame): Promise<string> {
-  const text = JSON.stringify({ seats, seed, level, moves });
-  const squeezed = new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+export const packGame = ({ seats, seed, level, moves }: SavedGame) => pack({ seats, seed, level, moves });
+
+/** Null when the link is damaged, or was never a game. */
+export const unpackGame = (packed: string) => unpack(packed, savedSchema);
+
+const challengeSchema = setupSchema
+  .omit({ daily: true })
+  .extend({
+    /** The sender's name and how it went for them. */
+    from: z.string().max(40),
+    won: z.boolean(),
+    rounds: z.number().int().positive(),
+  })
+  .refine(isFullCast);
+export type Challenge = z.infer<typeof challengeSchema>;
+
+/** The same village, cast and dice for a friend, with a result to beat. */
+export const packChallenge = ({ seats, seed, level, from, won, rounds }: Challenge) =>
+  pack({ seats, seed, level, from, won, rounds });
+
+export const unpackChallenge = (packed: string) => unpack(packed, challengeSchema);
+
+async function pack(value: unknown): Promise<string> {
+  const squeezed = new Blob([JSON.stringify(value)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
   const bytes = new Uint8Array(await new Response(squeezed).arrayBuffer());
   return bytes.toBase64({ alphabet: "base64url", omitPadding: true });
 }
 
-/** Null when the link is damaged, or was never a game. */
-export async function unpackGame(packed: string): Promise<SavedGame | null> {
+async function unpack<T>(packed: string, schema: z.ZodType<T>): Promise<T | null> {
   try {
     const bytes = Uint8Array.fromBase64(packed, { alphabet: "base64url" });
     const stream = new Blob([bytes])
@@ -25,7 +47,7 @@ export async function unpackGame(packed: string): Promise<SavedGame | null> {
       text += part;
       if (text.length > MOST_CHARACTERS) return null;
     }
-    return savedSchema.parse(JSON.parse(text));
+    return schema.parse(JSON.parse(text));
   } catch {
     return null;
   }
