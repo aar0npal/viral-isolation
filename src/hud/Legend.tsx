@@ -8,8 +8,8 @@ const NODES: { kind: DiscKind; text: string }[] = [
 ];
 
 const ARROWS = [
-  { color: "#3b82d6", text: "Jump down only" },
-  { color: "#c4161c", text: "Ladder, both ways" },
+  { color: "#3b82d6", text: "Shortcut for 1 step" },
+  { color: "#c4161c", text: "Shortcut for all your steps" },
 ];
 
 /** What the marks on the board mean. Shown with the whole board. */
