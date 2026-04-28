@@ -3,7 +3,9 @@ import { Link } from "react-router";
 import { Button, buttonClass } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
+import { useShortcut } from "../ui/useShortcut";
 import { SettingsForm } from "./SettingsForm";
+import { Shortcuts } from "./Shortcuts";
 
 interface MenuProps {
   code?: string | undefined;
@@ -14,8 +16,9 @@ interface MenuProps {
 const row = "min-h-13 justify-start px-4";
 
 export function Menu({ code, onPhoto, onLeave }: MenuProps) {
-  const [open, setOpen] = useState<"menu" | "settings" | null>(null);
+  const [open, setOpen] = useState<"menu" | "settings" | "keys" | null>(null);
   const close = () => setOpen(null);
+  useShortcut("?", () => setOpen("keys"));
   return (
     <>
       <Button className="min-w-11 px-2.5 sm:px-4" aria-label="Menu" onClick={() => setOpen("menu")}>
@@ -42,6 +45,10 @@ export function Menu({ code, onPhoto, onLeave }: MenuProps) {
               <Icon name="camera" />
               Photo mode
             </Button>
+            <Button className={`${row} pointer-coarse:hidden`} onClick={() => setOpen("keys")}>
+              <Icon name="keyboard" />
+              Keys
+            </Button>
             <Link to="/rules" target="_blank" className={buttonClass("ghost", row)}>
               <Icon name="book" />
               Read the rules
@@ -53,6 +60,7 @@ export function Menu({ code, onPhoto, onLeave }: MenuProps) {
           </div>
         </Dialog>
       )}
+      {open === "keys" && <Shortcuts onClose={close} />}
       {open === "settings" && (
         <Dialog title="Settings" onClose={() => setOpen("menu")}>
           <SettingsForm />
