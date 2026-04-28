@@ -241,7 +241,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           {overview && !banner && <Legend />}
           {captions && <Captions />}
           {banner && !found && <Banner key={banner.id} entry={banner} view={view} />}
-          {me && !mustPass && !banner && <Coach view={view} me={me} />}
+          {me && !mustPass && !banner && !overview && <Coach view={view} me={me} />}
           {choice && (
             <BoardKeys
               from={view.phase.kind === "moving" ? active.pos : viral(view).pos}
