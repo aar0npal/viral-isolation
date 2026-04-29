@@ -10,10 +10,19 @@ const settingsSchema = z.object({
   captions: z.boolean().default(false),
   textSize: z.enum(["normal", "large", "largest"]).default("normal"),
   seenHints: z.array(z.string()).default([]),
+  /** Whether the village cat knows this player. She gives her friends a hat. */
+  petted: z.boolean().default(false),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
-const DEFAULTS: Settings = { speed: "normal", vibrate: true, captions: false, textSize: "normal", seenHints: [] };
+const DEFAULTS: Settings = {
+  speed: "normal",
+  vibrate: true,
+  captions: false,
+  textSize: "normal",
+  seenHints: [],
+  petted: false,
+};
 
 /** Multiplies every pause a bot takes. */
 export const PACE: Record<Settings["speed"], number> = { calm: 1.7, normal: 1, fast: 0.4 };
@@ -38,6 +47,8 @@ export function changeSettings(patch: Partial<Settings>) {
 export function applyTextSize() {
   document.documentElement.style.fontSize = TEXT_SIZES[settings.textSize];
 }
+
+export const getSettings = () => settings;
 
 export const useSettings = () => useSyncExternalStore(subscribe, () => settings);
 

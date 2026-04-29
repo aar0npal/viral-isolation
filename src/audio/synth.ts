@@ -104,6 +104,10 @@ export const SYNTH = {
       noise(m, { at: i * 0.07, length: 0.14, gain: 0.3, freq: vary(700, 0.4), to: 180, q: 5 });
     }
   },
+  meow: (m) => {
+    tone(m, { freq: 520, to: 860, length: 0.16, gain: 0.07, type: "sawtooth" });
+    tone(m, { at: 0.14, freq: 860, to: 480, length: 0.34, gain: 0.07, type: "sawtooth" });
+  },
   door: (m) => {
     for (let i = 0; i < 7; i++) {
       tone(m, { at: i * 0.06, freq: vary(210 + i * 18, 0.05), length: 0.07, gain: 0.05, type: "sawtooth" });

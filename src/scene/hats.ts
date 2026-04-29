@@ -7,6 +7,8 @@ export interface Hat {
   name: string;
   /** The medal that unlocks it. Hats without one are free. */
   medal?: string;
+  /** A hint for a hat that no medal opens. */
+  secret?: string;
   build: (kit: Kit) => void;
 }
 
@@ -28,6 +30,18 @@ export const HATS: readonly Hat[] = [
       kit.ball(0.32, "#3b6ea5", { at: [0, 0.45, -0.03], size: [1, 0.85, 1] });
       kit.tube(0.325, 0.33, 0.12, "#e8e0d0", { at: [0, 0.4, -0.03] }, 12);
       kit.ball(0.09, "#e8e0d0", { at: [0, 0.75, -0.03], rough: 0.03 });
+    },
+  },
+  {
+    id: "ears",
+    name: "Cat ears",
+    secret: "Somebody in the village has four legs and likes company.",
+    build: (kit) => {
+      kit.ring(0.29, 0.03, "#d9822b", { at: [0, 0.42, -0.02], turn: [0, 0, 0] }, 16);
+      for (const side of [-1, 1]) {
+        kit.cone(0.13, 0.26, "#d9822b", { at: [side * 0.18, 0.72, -0.02], turn: [0, Math.PI / 4, side * -0.2] }, 4);
+        kit.cone(0.07, 0.16, "#e58a9a", { at: [side * 0.18, 0.7, 0.05], turn: [0, Math.PI / 4, side * -0.2] }, 4);
+      }
     },
   },
   {

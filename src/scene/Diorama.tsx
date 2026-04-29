@@ -5,6 +5,7 @@ import { useReducedMotion } from "../ui/useMedia";
 import { AutoQuality } from "./AutoQuality";
 import { Lights, Motes } from "./Atmosphere";
 import { Birds } from "./Birds";
+import { Cat } from "./Cat";
 import { Figure } from "./Figure";
 import { Ready } from "./Ready";
 import { Gate, Village } from "./Village";
@@ -52,6 +53,7 @@ export default function Diorama({ onReady }: { onReady: () => void }) {
       })}
       <Motes />
       <Birds />
+      <Cat />
       <AutoQuality best={1.5} />
       <DriftingCamera still={still} />
     </Canvas>

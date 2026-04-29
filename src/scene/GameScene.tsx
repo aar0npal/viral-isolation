@@ -12,6 +12,7 @@ import { Fireworks } from "./Fireworks";
 import { Grave } from "./Grave";
 import { Goals } from "./Goals";
 import { Birds } from "./Birds";
+import { Cat } from "./Cat";
 import { CameraRig } from "./CameraRig";
 import { ObstaclePiece, Target } from "./Markers";
 import { Piece } from "./Piece";
@@ -121,6 +122,7 @@ export function GameScene({
       <Goals view={state} />
       <Motes />
       <Birds />
+      <Cat />
       <Bursts state={state} />
       <AutoQuality best={1.75} />
       {state.rain !== null && <Rain />}
