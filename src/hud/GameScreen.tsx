@@ -38,6 +38,7 @@ import { Log } from "./Log";
 import { Menu } from "./Menu";
 import { MoveList } from "./MoveList";
 import { PhotoMode } from "./PhotoMode";
+import { PlayerCard } from "./PlayerCard";
 import { Results } from "./Results";
 import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
@@ -89,6 +90,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const { walking, walk } = useWalk(session);
   const [spitting, setSpitting] = useState(false);
   const [looking, setLooking] = useState<NodeId | null>(null);
+  const [inspected, setInspected] = useState<string | null>(null);
   const [aimed, setAimed] = useState<NodeId | null>(null);
   const [recenter, setRecenter] = useState(0);
   const [overview, setOverview] = useState(false);
@@ -117,6 +119,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const choice = me && !mustPass && !walking && !photo ? choiceFor(view, spitting) : null;
   const send = (action: Action) => {
     setSpitting(false);
+    setInspected(null);
     setLooking(null);
     session.send(action);
   };
@@ -183,6 +186,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
             <TurnBar
               view={view}
               onFocus={(player) => {
+                setInspected(inspected === player.id ? null : player.id);
                 setLooking(player.pos);
                 setRecenter((n) => n + 1);
               }}
@@ -198,6 +202,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
               {view.rain && <span className="text-[#9fd0e0]">Rain: steps halved</span>}
               {view.gateOpen && <span className="text-gate">Gate open</span>}
             </p>
+            {inspected && (
+              <PlayerCard player={view.players[inspected]!} view={view} onClose={() => setInspected(null)} />
+            )}
           </div>
           <div className="pointer-events-auto flex gap-2 max-sm:flex-col-reverse">
             <Button
