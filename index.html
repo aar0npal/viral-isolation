@@ -11,10 +11,55 @@
       name="description"
       content="An asymmetric 3D board game. Up to four survivors look for a keycard and the way out while one Viral hunts them."
     />
+    <link rel="preload" href="/fonts/HouseOfTerror.otf" as="font" type="font/otf" crossorigin />
     <title>Viral Isolation</title>
+    <!-- Shown until the game itself has loaded, so slow phones never stare at a black page. -->
+    <style>
+      @font-face {
+        font-family: "House of Terror";
+        src: url("/fonts/HouseOfTerror.otf") format("opentype");
+      }
+      html {
+        background: #0b0a0f;
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1.5rem;
+        color: #fff;
+        font:
+          3rem "House of Terror",
+          sans-serif;
+      }
+      #splash img {
+        width: 7rem;
+        animation: splash-beat 1.2s ease-out infinite;
+      }
+      @keyframes splash-beat {
+        15% {
+          transform: scale(1.12);
+        }
+        35% {
+          transform: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash img {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="splash">
+        <img src="/viral-isolation.svg" alt="" />
+        Viral Isolation
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
