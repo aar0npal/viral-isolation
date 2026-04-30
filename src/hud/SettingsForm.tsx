@@ -1,6 +1,7 @@
 import { useVolume } from "../audio/audio";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { useInstall } from "../ui/install";
 import { Segmented } from "../ui/Segmented";
 import { buzz, changeSettings, useSettings } from "../ui/settings";
 
@@ -12,6 +13,7 @@ const toggleFullscreen = () =>
 export function SettingsForm() {
   const [volume, setVolume] = useVolume();
   const { speed, vibrate, captions, textSize, seenHints } = useSettings();
+  const install = useInstall();
   return (
     <div className="grid gap-3">
       {(["music", "effects"] as const).map((channel) => (
@@ -81,6 +83,12 @@ export function SettingsForm() {
         onChange={(value) => changeSettings({ textSize: value })}
       />
       {seenHints.length > 0 && <Button onClick={() => changeSettings({ seenHints: [] })}>Show the hints again</Button>}
+      {install && (
+        <Button onClick={() => void install()}>
+          <Icon name="download" />
+          Install the game
+        </Button>
+      )}
       {document.fullscreenEnabled && (
         <Button onClick={() => void toggleFullscreen()}>
           <Icon name="expand" />

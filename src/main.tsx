@@ -6,11 +6,13 @@ import { clickSounds } from "./audio/clicks";
 import "./index.css";
 import { workOffline } from "./offline";
 import { listenToGamepads } from "./ui/gamepad";
+import { catchInstallOffer } from "./ui/install";
 import { applyTextSize } from "./ui/settings";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html is missing #root");
 
+catchInstallOffer();
 clickSounds();
 listenToGamepads();
 applyTextSize();
