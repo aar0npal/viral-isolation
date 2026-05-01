@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { announce, sfx } from "../audio/audio";
 import type { CompanionAction, CompanionGame } from "../companion/companion";
 import { startCompanion } from "../companion/companion";
@@ -8,7 +9,8 @@ import { Results, Tracker } from "../companion/Tracker";
 import type { EventId } from "../engine";
 import { EVENT_INFO } from "../engine";
 import { isSoundName } from "../audio/sfx";
-import { Button } from "../ui/Button";
+import { Button, buttonClass } from "../ui/Button";
+import { Icon } from "../ui/Icon";
 import { PageHeader } from "../ui/PageHeader";
 
 const ACTION_SOUND = {
@@ -60,6 +62,10 @@ export default function Companion() {
       </PageHeader>
       {!game && (
         <>
+          <Link to="/print" className={buttonClass("ghost", "justify-self-start")}>
+            <Icon name="print" />
+            Print lost cards and pieces
+          </Link>
           <p className="max-w-prose">
             Playing with the real board? This keeps the secrets: turn order, keycards, house stock, skill points and
             random events. Hold a button to confirm it.

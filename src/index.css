@@ -69,6 +69,22 @@
   }
 }
 
+@page {
+  margin: 10mm;
+}
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+  }
+  body {
+    background: #fff;
+    /* Without this, browsers leave out the dark art to save ink. */
+    print-color-adjust: exact;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

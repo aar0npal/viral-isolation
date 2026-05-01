@@ -13,6 +13,7 @@ const Games = lazy(() => import("./pages/Games"));
 const Replay = lazy(() => import("./pages/Replay"));
 const Watch = lazy(() => import("./pages/Watch"));
 const Challenge = lazy(() => import("./pages/Challenge"));
+const Print = lazy(() => import("./pages/Print"));
 const Rules = lazy(() => import("./pages/Rules"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -30,6 +31,7 @@ export function App() {
           <Route path="challenge" element={<Challenge />} />
           <Route path="replay/:id" element={<Replay />} />
           <Route path="companion" element={<Companion />} />
+          <Route path="print" element={<Print />} />
           <Route path="rules" element={<Rules />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
