@@ -114,8 +114,24 @@
   --animate-stamp: stamp 480ms var(--ease-out) backwards;
   --animate-slide: slide 380ms var(--ease-out) backwards;
 
+  --animate-note: note 9s var(--ease-out) both;
   --animate-grow: grow 420ms var(--ease-out) backwards;
 
+  @keyframes note {
+    0% {
+      transform: translateX(-16px);
+      opacity: 0;
+    }
+    4%,
+    94% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
   @keyframes grow {
     from {
       transform: scaleY(0);

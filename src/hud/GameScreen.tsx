@@ -39,6 +39,7 @@ import { Menu } from "./Menu";
 import { MoveList } from "./MoveList";
 import { PhotoMode } from "./PhotoMode";
 import { PlayerCard } from "./PlayerCard";
+import { Recap } from "./Recap";
 import { Results } from "./Results";
 import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
@@ -202,6 +203,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
               {view.rain && <span className="text-[#9fd0e0]">Rain: steps halved</span>}
               {view.gateOpen && <span className="text-gate">Gate open</span>}
             </p>
+            {me && !mustPass && !inspected && loading === "no" && me.id === active.id && lastTurn && (
+              <Recap key={lastTurn.id} view={view} me={me.id} />
+            )}
             {inspected && (
               <PlayerCard player={view.players[inspected]!} view={view} onClose={() => setInspected(null)} />
             )}
