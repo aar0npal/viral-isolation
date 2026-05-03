@@ -8,7 +8,9 @@ import type { Player } from "../engine";
 import type { Act } from "./acts";
 import { ACT_SECONDS, pose } from "./acts";
 import { Figure } from "./Figure";
+import { NameTag } from "./NameTag";
 import { Speech } from "./Speech";
+import { useSettings } from "../ui/settings";
 
 interface Hop {
   to: Vector3;
@@ -55,6 +57,7 @@ interface PieceProps {
 }
 
 export function Piece({ player, slot, crowd, active, acts, says }: PieceProps) {
+  const { nameTags } = useSettings();
   const infected = player.role === "survivor" && player.infected;
   const root = useRef<Group>(null);
   const body = useRef<Group>(null);
@@ -134,6 +137,7 @@ export function Piece({ player, slot, crowd, active, acts, says }: PieceProps) {
       onUpdate={(group) => void (group.userData.placed ??= group.position.copy(start) && true)}
     >
       {says && <Speech key={says.id} text={says.text} />}
+      {nameTags && !says && <NameTag name={player.name} role={player.role} />}
       <group ref={body}>
         <Figure role={player.role} look={player.look} hat={player.hat} infected={infected} stride={stride} />
       </group>

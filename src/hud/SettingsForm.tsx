@@ -10,7 +10,7 @@ const toggleFullscreen = () =>
 
 export function SettingsForm() {
   const [volume, setVolume] = useVolume();
-  const { speed, vibrate, captions, autoRoll, textSize, seenHints } = useSettings();
+  const { speed, vibrate, captions, autoRoll, nameTags, textSize, seenHints } = useSettings();
   const install = useInstall();
   return (
     <div className="grid gap-3">
@@ -35,6 +35,7 @@ export function SettingsForm() {
         value={autoRoll}
         onChange={(on) => changeSettings({ autoRoll: on })}
       />
+      <Check label="Show names on the board" value={nameTags} onChange={(on) => changeSettings({ nameTags: on })} />
       {"vibrate" in navigator && (
         <Check
           label="Vibrate on my turn and when I am bitten"

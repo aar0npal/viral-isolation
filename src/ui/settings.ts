@@ -9,6 +9,7 @@ const settingsSchema = z.object({
   vibrate: z.boolean(),
   captions: z.boolean().default(false),
   autoRoll: z.boolean().default(false),
+  nameTags: z.boolean().default(false),
   textSize: z.enum(["normal", "large", "largest"]).default("normal"),
   seenHints: z.array(z.string()).default([]),
   /** Whether the village cat knows this player. She gives her friends a hat. */
@@ -21,6 +22,7 @@ const DEFAULTS: Settings = {
   vibrate: true,
   captions: false,
   autoRoll: false,
+  nameTags: false,
   textSize: "normal",
   seenHints: [],
   petted: false,
