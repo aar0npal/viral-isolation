@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import type { Action, GameView, ItemId, Player, PlayerId, Survivor, Viral } from "../engine";
 import {
   biteable,
@@ -21,9 +21,13 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Key } from "../ui/Key";
 import { Portrait } from "../ui/Portrait";
+import { useSettings } from "../ui/settings";
 import { useShortcut } from "../ui/useShortcut";
 import { Hand } from "./Hand";
 import { SkillTree } from "./SkillTree";
+
+/** Long enough to stop it with "Stay put". */
+const AUTO_ROLL_MS = 1600;
 
 interface PanelProps {
   view: GameView;
@@ -137,6 +141,16 @@ function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
     const title = item === "swapper" ? "Swap places with whom?" : "Summon whom?";
     return () => setAim({ title, players: targets, pick: (target) => send({ type: "use", item, target }) });
   };
+
+  const { autoRoll } = useSettings();
+  // Somebody without cards, friends or patients here has nothing to decide before the dice.
+  const rollNow = autoRoll && ready && me.items.length === 0 && friends.length === 0;
+  const roll = useEffectEvent(() => send({ type: "roll" }));
+  useEffect(() => {
+    if (!rollNow) return;
+    const timer = setTimeout(() => roll(), AUTO_ROLL_MS);
+    return () => clearTimeout(timer);
+  }, [rollNow]);
 
   const canTrade = friends.length > 0 && me.items.length + me.keycards > 0;
   const mustEnd = view.phase.kind === "moving" && legalSteps(view).length === 0;

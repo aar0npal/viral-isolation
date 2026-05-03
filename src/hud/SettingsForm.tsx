@@ -5,14 +5,12 @@ import { useInstall } from "../ui/install";
 import { Segmented } from "../ui/Segmented";
 import { buzz, changeSettings, useSettings } from "../ui/settings";
 
-const checkbox = "flex min-h-11 items-center gap-3";
-
 const toggleFullscreen = () =>
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 
 export function SettingsForm() {
   const [volume, setVolume] = useVolume();
-  const { speed, vibrate, captions, textSize, seenHints } = useSettings();
+  const { speed, vibrate, captions, autoRoll, textSize, seenHints } = useSettings();
   const install = useInstall();
   return (
     <div className="grid gap-3">
@@ -30,37 +28,22 @@ export function SettingsForm() {
           />
         </label>
       ))}
-      <label className={checkbox}>
-        <input
-          type="checkbox"
-          checked={volume.muted}
-          onChange={(event) => setVolume({ muted: event.target.checked })}
-          className="accent-blood size-5"
-        />
-        Mute everything
-      </label>
-      <label className={checkbox}>
-        <input
-          type="checkbox"
-          checked={captions}
-          onChange={(event) => changeSettings({ captions: event.target.checked })}
-          className="accent-blood size-5"
-        />
-        Write sounds as captions
-      </label>
+      <Check label="Mute everything" value={volume.muted} onChange={(on) => setVolume({ muted: on })} />
+      <Check label="Write sounds as captions" value={captions} onChange={(on) => changeSettings({ captions: on })} />
+      <Check
+        label="Roll for me when I have nothing to play"
+        value={autoRoll}
+        onChange={(on) => changeSettings({ autoRoll: on })}
+      />
       {"vibrate" in navigator && (
-        <label className={checkbox}>
-          <input
-            type="checkbox"
-            checked={vibrate}
-            onChange={(event) => {
-              changeSettings({ vibrate: event.target.checked });
-              buzz(40);
-            }}
-            className="accent-blood size-5"
-          />
-          Vibrate on my turn and when I am bitten
-        </label>
+        <Check
+          label="Vibrate on my turn and when I am bitten"
+          value={vibrate}
+          onChange={(on) => {
+            changeSettings({ vibrate: on });
+            buzz(40);
+          }}
+        />
       )}
       <Segmented
         label="Bot speed"
@@ -98,3 +81,21 @@ export function SettingsForm() {
     </div>
   );
 }
+
+interface CheckProps {
+  label: string;
+  value: boolean;
+  onChange: (on: boolean) => void;
+}
+
+const Check = ({ label, value, onChange }: CheckProps) => (
+  <label className="flex min-h-11 items-center gap-3 leading-tight">
+    <input
+      type="checkbox"
+      checked={value}
+      onChange={(event) => onChange(event.target.checked)}
+      className="accent-blood size-5 shrink-0"
+    />
+    {label}
+  </label>
+);
