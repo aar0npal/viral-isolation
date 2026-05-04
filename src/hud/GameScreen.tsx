@@ -164,6 +164,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           focus={focus}
           recenter={recenter}
           overview={overview}
+          begun={loading !== "yes"}
           jolt={banner && isHeavy(banner) ? banner.id : 0}
           activeId={active.id}
           speech={speech}

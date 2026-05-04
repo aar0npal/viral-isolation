@@ -1,13 +1,14 @@
 import { MapControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { ComponentRef } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { Fog, MathUtils, Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { BOARD_SIZE, getNode, toWorld } from "../board/board";
 import { useReducedMotion } from "../ui/useMedia";
 
 const MIN_DISTANCE = 7;
+const PORTRAIT_ROOM = 1.45;
 /** Extra room to the south, because the action bar covers the bottom of the screen. */
 const FOOTER_ROOM = 3.5;
 
@@ -21,11 +22,13 @@ interface CameraRigProps {
   recenter: number;
   /** Pulls back to show the whole board. */
   overview: boolean;
+  /** The curtain is up, so the camera may fly in. */
+  begun: boolean;
   /** Shakes the camera whenever it changes to a new number. */
   jolt: number;
 }
 
-export function CameraRig({ focus, recenter, overview, jolt }: CameraRigProps) {
+export function CameraRig({ focus, recenter, overview, begun, jolt }: CameraRigProps) {
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
   const goal = useRef<Vector3 | null>(null);
   const portrait = useThree((state) => state.size.width < state.size.height);
@@ -33,12 +36,28 @@ export function CameraRig({ focus, recenter, overview, jolt }: CameraRigProps) {
   const wantedDistance = useRef<number | null>(null);
   const beforeOverview = useRef<number | null>(null);
   const shake = useRef(0);
+  /** Narrow screens start further back, so a phone shows more than two nodes. */
+  const pulledBack = useRef(false);
   const calm = useReducedMotion();
   const farthest = portrait ? 82 : 38;
 
   useEffect(() => {
     if (jolt > 0 && !calm) shake.current = 1;
   }, [jolt, calm]);
+
+  // Every game opens with a flight down to the first player.
+  const flyIn = useEffectEvent(() => {
+    const rig = controls.current;
+    if (!rig || calm) return;
+    const arm = rig.object.position.clone().sub(rig.target);
+    const landing = portrait && !pulledBack.current ? arm.length() * PORTRAIT_ROOM : arm.length();
+    pulledBack.current = true;
+    wantedDistance.current = landing;
+    rig.object.position.copy(rig.target).add(arm.setLength(landing * 2.1));
+  });
+  useEffect(() => {
+    if (begun) flyIn();
+  }, [begun]);
 
   useEffect(() => {
     const rig = controls.current;
@@ -59,12 +78,10 @@ export function CameraRig({ focus, recenter, overview, jolt }: CameraRigProps) {
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [focus, recenter, overview]);
 
-  // Narrow screens start further back, so a phone shows more than two nodes.
-  const pulledBack = useRef(false);
   useFrame(({ camera, clock, scene, size }, delta) => {
     const rig = controls.current;
     if (!rig) return;
-    if (portrait && !pulledBack.current) camera.position.multiplyScalar(1.45);
+    if (portrait && !pulledBack.current) camera.position.multiplyScalar(PORTRAIT_ROOM);
     pulledBack.current = true;
     if (wantedDistance.current) {
       const arm = camera.position.clone().sub(rig.target);

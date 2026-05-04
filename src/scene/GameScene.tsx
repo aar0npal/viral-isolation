@@ -41,6 +41,8 @@ interface GameSceneProps {
   focus: NodeId | null;
   recenter: number;
   overview: boolean;
+  /** The village is on screen, so the camera may fly in. */
+  begun: boolean;
   jolt: number;
   activeId: string | null;
   /** The latest spoken line. */
@@ -59,6 +61,7 @@ export function GameScene({
   focus,
   recenter,
   overview,
+  begun,
   jolt,
   activeId,
   speech,
@@ -127,7 +130,7 @@ export function GameScene({
       <AutoQuality best={1.75} />
       {state.rain !== null && <Rain />}
       <CameraShutter ref={shutter} />
-      <CameraRig focus={focus} recenter={recenter} overview={overview} jolt={jolt} />
+      <CameraRig focus={focus} recenter={recenter} overview={overview} begun={begun} jolt={jolt} />
     </Canvas>
   );
 }
