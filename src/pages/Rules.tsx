@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useState } from "react";
 import type { EventId } from "../engine";
 import {
   ANNOUNCE_ROUND,
@@ -15,9 +16,11 @@ import {
   SURVIVOR_EVENTS,
   VIRAL_EVENTS,
 } from "../engine";
+import { Icon } from "../ui/Icon";
 import type { DiscKind } from "../ui/NodeDisc";
 import { NodeDisc } from "../ui/NodeDisc";
 import { PageHeader } from "../ui/PageHeader";
+import { findTerms } from "./rulesIndex";
 
 const SECTIONS = [
   { id: "goal", title: "Goal" },
@@ -61,6 +64,7 @@ export default function Rules() {
   return (
     <main className="animate-page mx-auto max-w-5xl px-4 py-6">
       <PageHeader title="How to play" />
+      <Lookup />
       <nav aria-label="Rules" className="sticky top-0 z-10 -mx-4 my-4 scrollbar-none overflow-x-auto bg-ink px-4 py-2">
         <ul className="flex gap-2">
           {SECTIONS.map(({ id, title }) => (
@@ -210,6 +214,46 @@ export default function Rules() {
         </Section>
       </div>
     </main>
+  );
+}
+
+/** Answers "what does this card do again?" without scrolling. */
+function Lookup() {
+  const [question, setQuestion] = useState("");
+  const found = findTerms(question);
+  return (
+    <search className="mt-4 block">
+      <label className="flex max-w-md items-center gap-2 rounded-md border-2 border-black bg-night px-3 focus-within:outline-3 focus-within:outline-gate">
+        <Icon name="search" className="size-5 text-[#a9b5b0]" />
+        <span className="sr-only">Look up a card, skill or event</span>
+        <input
+          type="search"
+          value={question}
+          placeholder="Look up a card, skill or event"
+          onChange={(event) => setQuestion(event.target.value)}
+          className="min-h-12 w-full min-w-0 bg-transparent text-xl outline-none"
+        />
+      </label>
+      {question.trim() !== "" && (
+        <ul aria-live="polite" className="mt-3 grid gap-2 sm:grid-cols-2">
+          {found.map(({ name, text, section, picture }) => (
+            <li key={`${section}-${name}`}>
+              <a
+                href={`#${section}`}
+                className="flex h-full gap-3 rounded-md border-2 border-black bg-night p-3 hover:bg-slate"
+              >
+                {picture && <img src={picture} alt="" className="w-11 self-start rounded-sm" />}
+                <span>
+                  <strong className="block text-xl leading-tight">{name}</strong>
+                  {text}
+                </span>
+              </a>
+            </li>
+          ))}
+          {found.length === 0 && <li className="text-xl">Nothing in the rules about that.</li>}
+        </ul>
+      )}
+    </search>
   );
 }
 
