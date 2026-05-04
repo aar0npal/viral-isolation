@@ -4,7 +4,7 @@ import { useImperativeHandle } from "react";
 
 export interface Shutter {
   /** A PNG of what the camera sees right now. */
-  shoot: () => Promise<Blob | null>;
+  shoot: (filter: string) => Promise<Blob | null>;
 }
 
 const MARGIN = 28;
@@ -13,7 +13,7 @@ const MARGIN = 28;
 export function CameraShutter({ ref }: { ref: Ref<Shutter> }) {
   const get = useThree((state) => state.get);
   useImperativeHandle(ref, () => ({
-    async shoot() {
+    async shoot(filter) {
       const { gl, scene, camera } = get();
       // The browser clears the drawing after each frame, so draw it again and copy it at once.
       gl.render(scene, camera);
@@ -22,7 +22,9 @@ export function CameraShutter({ ref }: { ref: Ref<Shutter> }) {
       [photo.width, photo.height] = [width, height];
       const pen = photo.getContext("2d");
       if (!pen) return null;
+      pen.filter = filter;
       pen.drawImage(gl.domElement, 0, 0);
+      pen.filter = "none";
       const size = Math.round(Math.min(width, height) * 0.055);
       pen.font = `${size}px "House of Terror", sans-serif`;
       pen.lineWidth = size / 5;

@@ -96,6 +96,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const [recenter, setRecenter] = useState(0);
   const [overview, setOverview] = useState(false);
   const [photo, setPhoto] = useState(false);
+  const [film, setFilm] = useState("none");
   const camera = useRef<Shutter>(null);
   const [showLog, setShowLog] = useState(false);
   /** The person last known to hold the device, when several share it. */
@@ -154,7 +155,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
 
   return (
     <main className="relative h-dvh overflow-hidden select-none">
-      <div className="absolute inset-0 isolate">
+      <div className="absolute inset-0 isolate" style={{ filter: photo ? film : undefined }}>
         <GameScene
           state={view}
           choice={choice}
@@ -180,7 +181,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <Loading label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")} />
       )}
 
-      {photo && <PhotoMode camera={camera} onClose={() => setPhoto(false)} />}
+      {photo && <PhotoMode camera={camera} film={film} onFilm={setFilm} onClose={() => setPhoto(false)} />}
       <div className={photo ? "hidden" : "contents"}>
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
           <div className="pointer-events-auto grid gap-2">
