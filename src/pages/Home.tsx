@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
 import { SettingsForm } from "../hud/SettingsForm";
+import { dailyResult, dayOf } from "../session/daily";
+import { loadRecord } from "../session/record";
 import { loadGame } from "../session/save";
 import { buttonClass } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
@@ -30,6 +32,7 @@ const tile =
 export default function Home() {
   const [lit, setLit] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [dailyWaits] = useState(() => !dailyResult(loadRecord(), dayOf(new Date())));
   const [canContinue] = useState(() => loadGame() !== null);
   const links: MenuLink[] = [
     ...(canContinue ? [{ to: "/play", icon: "play", label: "Continue" } as const] : []),
@@ -85,6 +88,11 @@ export default function Home() {
                 >
                   <Icon name={icon} />
                   {label}
+                  {to === "/daily" && dailyWaits && (
+                    <span className="bg-gate ml-auto size-3 rounded-full border-2 border-black">
+                      <span className="sr-only">, not played today</span>
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
