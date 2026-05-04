@@ -11,6 +11,8 @@ const MIN_DISTANCE = 7;
 const PORTRAIT_ROOM = 1.45;
 /** Extra room to the south, because the action bar covers the bottom of the screen. */
 const FOOTER_ROOM = 3.5;
+/** The southern houses sit close to the edge, so the camera may look past it. */
+const SOUTH_ROOM = 6.5;
 
 /** How far from the centre the camera may look. The more of the board it already sees, the closer it stays. */
 const reach = (visible: number) => Math.max(2, BOARD_SIZE / 2 - 1 - visible);
@@ -99,7 +101,7 @@ export function CameraRig({ focus, recenter, overview, begun, jolt }: CameraRigP
     const limitX = reach((tall * size.width) / size.height / 1.4);
     const limitZ = reach(tall);
     const clampX = (value: number) => Math.min(limitX, Math.max(-limitX, value));
-    const clampZ = (value: number) => Math.min(limitZ + FOOTER_ROOM, Math.max(-limitZ, value));
+    const clampZ = (value: number) => Math.min(limitZ + SOUTH_ROOM, Math.max(-limitZ, value));
     if (goal.current) {
       goal.current.set(clampX(goal.current.x), goal.current.y, clampZ(goal.current.z));
       const step = goal.current
