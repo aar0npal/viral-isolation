@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getNode, toWorld } from "../board/board";
 import { useReducedMotion } from "../ui/useMedia";
 import { AutoQuality } from "./AutoQuality";
+import { Lanterns } from "./Lanterns";
 import { Lights, Motes } from "./Atmosphere";
 import { Birds } from "./Birds";
 import { Cat } from "./Cat";
@@ -52,6 +53,7 @@ export default function Diorama({ onReady }: { onReady: () => void }) {
         );
       })}
       <Motes />
+      <Lanterns night={0.7} />
       <Birds />
       <Cat />
       <AutoQuality best={1.5} />

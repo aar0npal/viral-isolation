@@ -8,6 +8,7 @@ import { actsFor } from "./acts";
 import { Lights, Motes, Rain } from "./Atmosphere";
 import { AutoQuality } from "./AutoQuality";
 import { Bursts } from "./Bursts";
+import { Lanterns } from "./Lanterns";
 import { Fireworks } from "./Fireworks";
 import { Grave } from "./Grave";
 import { Goals } from "./Goals";
@@ -124,6 +125,7 @@ export function GameScene({
       <Rolls state={state} />
       <Goals view={state} />
       <Motes />
+      <Lanterns night={(state.round - 1) / 11} />
       <Birds />
       <Cat />
       <Bursts state={state} />
