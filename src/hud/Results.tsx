@@ -11,6 +11,7 @@ import { Icon } from "../ui/Icon";
 import { Medal } from "../ui/Medal";
 import { ShareChallenge } from "../ui/ShareChallenge";
 import { Portrait } from "../ui/Portrait";
+import { Timeline } from "./Timeline";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
 
@@ -113,6 +114,7 @@ export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps)
             </div>
           </li>
         </ul>
+        <Timeline view={view} />
         {replay && (
           <Link to={replay} className={buttonClass()}>
             <Icon name="film" />
