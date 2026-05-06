@@ -3,14 +3,15 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { useInstall } from "../ui/install";
 import { Segmented } from "../ui/Segmented";
-import { buzz, changeSettings, useSettings } from "../ui/settings";
+import { Dice } from "../ui/Dice";
+import { buzz, changeSettings, DICE, useSettings } from "../ui/settings";
 
 const toggleFullscreen = () =>
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 
 export function SettingsForm() {
   const [volume, setVolume] = useVolume();
-  const { speed, vibrate, captions, autoRoll, nameTags, textSize, seenHints } = useSettings();
+  const { speed, vibrate, captions, autoRoll, nameTags, textSize, dice, seenHints } = useSettings();
   const install = useInstall();
   return (
     <div className="grid gap-3">
@@ -66,6 +67,15 @@ export function SettingsForm() {
         ]}
         onChange={(value) => changeSettings({ textSize: value })}
       />
+      <Segmented
+        label="Dice"
+        value={dice}
+        options={Object.entries(DICE).map(([value, { name }]) => ({ value: value as keyof typeof DICE, label: name }))}
+        onChange={(value) => changeSettings({ dice: value })}
+      />
+      <div className="flex justify-center">
+        <Dice id={Object.keys(DICE).indexOf(dice)} dice={[6, 5, 3]} />
+      </div>
       {seenHints.length > 0 && <Button onClick={() => changeSettings({ seenHints: [] })}>Show the hints again</Button>}
       {install && (
         <Button onClick={() => void install()}>

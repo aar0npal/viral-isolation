@@ -4,6 +4,7 @@ import type { Group } from "three";
 import { Quaternion, Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { getNode, toWorld } from "../board/board";
+import { DICE, useSettings } from "../ui/settings";
 import type { Triple } from "./kit";
 import { model } from "./kit";
 import { Inked } from "./toon";
@@ -42,16 +43,16 @@ function pips(value: number): [number, number][] {
   ];
 }
 
-const buildDie = () =>
+const buildDie = ({ body, pip }: (typeof DICE)[keyof typeof DICE]) =>
   model((kit) => {
-    kit.box(SIZE, SIZE, SIZE, "#f0e8d8");
+    kit.box(SIZE, SIZE, SIZE, body);
     for (const [value, [x, y, z]] of Object.entries(FACES)) {
       for (const [a, b] of pips(Number(value))) {
         const [u, v] = [a * SIZE * 0.26, b * SIZE * 0.26];
         const out = SIZE / 2;
         const at: Triple = x ? [x * out, u, v] : y ? [u, y * out, v] : [u, v, z * out];
         const turn: Triple = x ? [0, 0, Math.PI / 2] : z ? [Math.PI / 2, 0, 0] : [0, 0, 0];
-        kit.tube(0.05, 0.05, 0.02, "#c4161c", { at, turn }, 8);
+        kit.tube(0.05, 0.05, 0.02, pip, { at, turn }, 8);
       }
     }
   });
@@ -63,7 +64,8 @@ interface DiceRollProps {
 
 /** Throws real dice next to the piece that rolled them. They land on the numbers the rules already chose. */
 export function DiceRoll({ dice, node }: DiceRollProps) {
-  const geometry = useMemo(buildDie, []);
+  const { dice: set } = useSettings();
+  const geometry = useMemo(() => buildDie(DICE[set]), [set]);
   const group = useRef<Group>(null);
   const age = useRef(0);
   const throws = useMemo(

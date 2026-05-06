@@ -11,6 +11,7 @@ const settingsSchema = z.object({
   autoRoll: z.boolean().default(false),
   nameTags: z.boolean().default(false),
   textSize: z.enum(["normal", "large", "largest"]).default("normal"),
+  dice: z.enum(["bone", "blood", "slime", "ink"]).default("bone"),
   seenHints: z.array(z.string()).default([]),
   /** Whether the village cat knows this player. She gives her friends a hat. */
   petted: z.boolean().default(false),
@@ -24,12 +25,21 @@ const DEFAULTS: Settings = {
   autoRoll: false,
   nameTags: false,
   textSize: "normal",
+  dice: "bone",
   seenHints: [],
   petted: false,
 };
 
 /** Multiplies every pause a bot takes. */
 export const PACE: Record<Settings["speed"], number> = { calm: 1.7, normal: 1, fast: 0.4 };
+
+/** The body and the pips of each set of dice. */
+export const DICE: Record<Settings["dice"], { name: string; body: string; pip: string }> = {
+  bone: { name: "Bone", body: "#f0e8d8", pip: "#c4161c" },
+  blood: { name: "Blood", body: "#a81319", pip: "#f4efe6" },
+  slime: { name: "Slime", body: "#4fae3a", pip: "#0d1a0a" },
+  ink: { name: "Ink", body: "#25212e", pip: "#d8cf3a" },
+};
 
 const TEXT_SIZES: Record<Settings["textSize"], string> = { normal: "", large: "112.5%", largest: "125%" };
 
