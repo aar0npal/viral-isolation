@@ -5,6 +5,7 @@ import { useMemo, useRef } from "react";
 import type { Group, Mesh } from "three";
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { BOARD_SIZE, NODES, toWorld } from "../board/board";
+import { Fish } from "./Fish";
 import { Smoke } from "./Smoke";
 import { bands, Inked, toon } from "./toon";
 import { buildSkirt, buildTerrain, FLOOR, WATER_LEVEL } from "./terrain";
@@ -237,6 +238,7 @@ export function Village() {
       <Ripples />
       <Smoke />
       <Boats />
+      <Fish />
       <mesh geometry={models.discs} material={toon} receiveShadow />
       <Beacon position={BEACON_AT} />
       <Inked geometry={models.houses} />
