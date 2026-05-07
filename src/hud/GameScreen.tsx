@@ -173,6 +173,12 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         />
       </div>
 
+      {viewer?.role === "viral" && view.phase.kind !== "over" && (
+        <div
+          aria-hidden
+          className="animate-fade pointer-events-none absolute inset-0 bg-radial from-transparent from-45% to-[#2f7a1f]/45"
+        />
+      )}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-radial from-transparent from-50% to-[#c4161c] transition-opacity duration-700"

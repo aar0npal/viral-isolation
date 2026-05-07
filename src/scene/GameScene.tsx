@@ -20,6 +20,7 @@ import { Piece } from "./Piece";
 import { Ready } from "./Ready";
 import { Rolls } from "./Rolls";
 import { RouteTargets } from "./Route";
+import { Scent } from "./Scent";
 import type { Shutter } from "./Shutter";
 import { CameraShutter } from "./Shutter";
 import { Trail } from "./Trail";
@@ -124,6 +125,7 @@ export function GameScene({
       )}
       <Rolls state={state} />
       <Goals view={state} />
+      {state.viewer === viralId && <Scent view={state} />}
       <Motes />
       <Lanterns night={(state.round - 1) / 11} />
       <Birds />
