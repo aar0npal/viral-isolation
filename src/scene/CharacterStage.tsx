@@ -1,9 +1,12 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { PointerEvent, RefObject } from "react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { Group } from "three";
 import type { Player } from "../engine";
 import { MathUtils } from "three";
+import { sfx } from "../audio/audio";
+import type { Act } from "./acts";
+import { ACT_SECONDS, pose } from "./acts";
 import { Figure } from "./Figure";
 import { bands } from "./toon";
 
@@ -13,10 +16,25 @@ interface Performer {
   hat?: string | undefined;
 }
 
+/** What a character does when you tap them, in turns. */
+const ACTS: Record<Player["role"], { cheer: Act; trick: Act }> = {
+  survivor: { cheer: "cheer", trick: "swing" },
+  viral: { cheer: "mutate", trick: "lunge" },
+};
+
 /** Spins into place whenever the character changes, then sways. */
 function Turntable({ role, look, hat, drag }: Performer & { drag: RefObject<number> }) {
   const group = useRef<Group>(null);
   const entrance = useRef(0);
+  const hop = useRef(1);
+  const [act, setAct] = useState<Act>("cheer");
+  const { cheer, trick } = ACTS[role];
+  const poke = () => {
+    if (hop.current < 1) return;
+    setAct(act === cheer ? trick : cheer);
+    hop.current = 0;
+    sfx.play(role === "viral" ? "bite" : "step");
+  };
 
   useFrame(({ camera, clock }, delta) => {
     if (!group.current) return;
@@ -26,11 +44,16 @@ function Turntable({ role, look, hat, drag }: Performer & { drag: RefObject<numb
     camera.lookAt(0, 0.66 + (camera.position.z - 5.3) * 0.14, 0);
     const left = (1 - entrance.current) ** 3;
     group.current.rotation.y = drag.current + Math.sin(clock.elapsedTime * 0.6) * 0.25 - left * 5;
-    group.current.scale.setScalar(1 - left * 0.4);
+    hop.current = Math.min(1, hop.current + delta / ACT_SECONDS[act]);
+    const { lean, hop: lift, spin, grow } = pose(act, hop.current);
+    group.current.position.y = lift;
+    group.current.rotation.x = lean;
+    group.current.rotation.y += spin;
+    group.current.scale.setScalar((1 - left * 0.4) * grow);
   });
 
   return (
-    <group ref={group}>
+    <group ref={group} onClick={poke}>
       <Figure role={role} look={look} hat={hat} />
     </group>
   );
