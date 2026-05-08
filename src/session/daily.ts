@@ -23,6 +23,13 @@ export function daysBefore(day: string, count: number): string {
   return dayOf(date);
 }
 
+/** Every day of the month that `day` is in. */
+export function monthOf(day: string): string[] {
+  const [year, month] = [Number(day.slice(0, 4)), Number(day.slice(5, 7))];
+  const last = new Date(year, month, 0).getDate();
+  return Array.from({ length: last }, (_, i) => `${day.slice(0, 8)}${pad(i + 1)}`);
+}
+
 /** The same game for everyone on the same day. On Sundays you are the Viral. */
 export function dailySetup(day: string): Setup {
   const rng = { rng: Number(day.replaceAll("-", "")) };

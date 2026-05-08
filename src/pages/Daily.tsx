@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { describeLook } from "../scene/people";
-import { dailyResult, dailySetup, dailyStreak, dateOf, dayOf, daysBefore } from "../session/daily";
+import { dailyResult, dailySetup, dailyStreak, dateOf, dayOf, monthOf } from "../session/daily";
 import type { GameRecord } from "../session/record";
 import { loadRecord } from "../session/record";
 import { Button } from "../ui/Button";
@@ -12,7 +13,7 @@ import { share } from "../ui/share";
 
 const longDay = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: "short" });
-const WEEK = [6, 5, 4, 3, 2, 1, 0];
+const monthName = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 
 type Result = GameRecord[number];
 
@@ -95,31 +96,61 @@ export default function Daily() {
         </div>
       </section>
 
-      <section aria-label="This week">
-        <ol className="grid grid-cols-7 gap-1.5 sm:gap-3">
-          {WEEK.map((back) => {
-            const day = daysBefore(today, back);
-            const game = dailyResult(record, day);
-            return (
-              <li
-                key={day}
-                className={`grid justify-items-center gap-1 rounded-md border-2 py-2 ${back === 0 ? "border-gate" : "border-black"} ${game ? (game.won ? "bg-gate text-black" : "bg-blood text-white") : "bg-night"}`}
-              >
-                <span className="text-lg leading-none font-semibold">{shortDay.format(dateOf(day))}</span>
-                {game ? (
-                  <Icon name={game.won ? "check" : "close"} />
-                ) : (
-                  <span aria-hidden className="text-fog size-6 text-center leading-6">
-                    –
-                  </span>
-                )}
-                <span className="sr-only">{game ? (game.won ? "won" : "lost") : "not played"}</span>
-              </li>
-            );
-          })}
-        </ol>
+      <Month today={today} record={record}>
         {days > 1 && <p className="mt-3 text-center text-xl font-semibold">{days} days in a row</p>}
-      </section>
+      </Month>
     </main>
+  );
+}
+
+interface MonthProps {
+  today: string;
+  record: GameRecord;
+  children: ReactNode;
+}
+
+/** A calendar page with a stamp on every day you played. */
+function Month({ today, record, children }: MonthProps) {
+  const days = monthOf(today);
+  const first = dateOf(days[0]!).getDay();
+  return (
+    <section
+      aria-labelledby="month"
+      className="bg-bone text-ink shadow-ink rounded-lg border-2 border-black p-4 sm:p-6"
+    >
+      <h2 id="month" className="font-title mb-3 text-3xl leading-none">
+        {monthName.format(dateOf(today))}
+      </h2>
+      <div aria-hidden className="grid grid-cols-7 text-center font-semibold opacity-70">
+        {[0, 1, 2, 3, 4, 5, 6].map((day) => (
+          // 1 February 2026 was a Sunday.
+          <span key={day}>{shortDay.format(new Date(2026, 1, 1 + day))}</span>
+        ))}
+      </div>
+      <ol className="mt-1 grid grid-cols-7 gap-1">
+        {days.map((day, i) => {
+          const game = dailyResult(record, day);
+          return (
+            <li
+              key={day}
+              style={i === 0 ? { gridColumnStart: first + 1 } : undefined}
+              aria-current={day === today ? "date" : undefined}
+              className={`relative grid h-11 place-items-center rounded-md text-xl font-semibold tabular-nums sm:h-13 ${day === today ? "outline-3 -outline-offset-3 outline-black" : "bg-black/5"} ${day > today ? "opacity-40" : ""}`}
+            >
+              {i + 1}
+              {game && (
+                <span
+                  className={`animate-stamp absolute inset-0 m-auto grid size-10 -rotate-12 place-items-center rounded-full border-3 ${game.won ? "border-[#2f7a1f] text-[#2f7a1f]" : "border-blood text-blood"} bg-bone/85`}
+                >
+                  <Icon name={game.won ? "check" : "close"} />
+                  <span className="sr-only">{game.won ? "won" : "lost"}</span>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {children}
+    </section>
   );
 }
