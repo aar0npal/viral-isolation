@@ -30,7 +30,8 @@ import type { GameState, LogEntry, ObstacleKind, Player, Survivor } from "./type
 
 type NewLogEntry = LogEntry extends infer E ? (E extends LogEntry ? Omit<E, "id" | "round"> : never) : never;
 
-const LOG_LIMIT = 200;
+/** Longer than any normal game, because medals and results look back to the first round. */
+const LOG_LIMIT = 2000;
 
 export function log(draft: GameState, entry: NewLogEntry) {
   draft.log.push({ ...entry, id: draft.nextLogId++, round: draft.round } as LogEntry);
