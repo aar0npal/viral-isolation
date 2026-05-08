@@ -75,10 +75,10 @@ export class LocalSession implements Session {
     this.#publish();
   }
 
-  /** Every person has escaped or died, and the game still goes on. */
+  /** No person is left on the board, or none ever played, and the game still goes on. */
   get canFinish() {
-    const people = Object.values(this.#state.players).filter((player) => !player.bot);
-    return this.#state.phase.kind !== "over" && people.length > 0 && !people.some(isActive);
+    const waiting = Object.values(this.#state.players).some((player) => !player.bot && isActive(player));
+    return this.#state.phase.kind !== "over" && !waiting;
   }
 
   close() {
