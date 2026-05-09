@@ -29,9 +29,12 @@ export type Setup = z.infer<typeof setupSchema>;
 export const savedSchema = setupSchema.extend({ moves: z.array(z.object({ by: z.string(), action: actionSchema })) });
 export type SavedGame = z.infer<typeof savedSchema>;
 
-export const loadGame = (): SavedGame | null => readStored(KEY, savedSchema);
+const currentSchema = savedSchema.extend({ round: z.number().default(1) });
+
+export const loadGame = () => readStored(KEY, currentSchema);
 
 /** Keeps one game. It stores the moves, not the board, so a save can never hold an impossible position. */
-export const saveGame = (setup: Setup, moves: readonly Move[]) => writeStored(KEY, { ...setup, moves });
+export const saveGame = (setup: Setup, moves: readonly Move[], round: number) =>
+  writeStored(KEY, { ...setup, moves, round });
 
 export const forgetGame = () => writeStored(KEY, null);

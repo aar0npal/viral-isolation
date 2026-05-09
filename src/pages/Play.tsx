@@ -30,7 +30,7 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
     () =>
       session.subscribe(() => {
         const { view } = session.getSnapshot();
-        if (view?.phase.kind !== "over") return saveGame(setup, session.moves);
+        if (view?.phase.kind !== "over") return saveGame(setup, session.moves, view?.round ?? 1);
         remember(view, setup.daily);
         const { winner } = view.phase;
         const { at } = archive(setup, session.moves, { winner, rounds: view.round });

@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import type { Seat } from "../engine";
 import { SettingsForm } from "../hud/SettingsForm";
+import { loadCast, newGame } from "../session/cast";
 import { dailyResult, dayOf } from "../session/daily";
 import { loadRecord } from "../session/record";
 import { loadGame } from "../session/save";
@@ -8,6 +10,7 @@ import { buttonClass } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import type { IconName } from "../ui/Icon";
 import { Icon } from "../ui/Icon";
+import { portraitSrc } from "../ui/Portrait";
 
 const Diorama = lazy(() => import("../scene/Diorama"));
 
@@ -33,11 +36,11 @@ export default function Home() {
   const [lit, setLit] = useState(false);
   const [settings, setSettings] = useState(false);
   const [dailyWaits] = useState(() => !dailyResult(loadRecord(), dayOf(new Date())));
-  const [canContinue] = useState(() => loadGame() !== null);
-  const links: MenuLink[] = [
-    ...(canContinue ? [{ to: "/play", icon: "play", label: "Continue" } as const] : []),
-    { to: "/new", icon: canContinue ? "plus" : "play", label: canContinue ? "New game" : "Play" },
-  ];
+  const [saved] = useState(loadGame);
+  const [cast] = useState(loadCast);
+  const navigate = useNavigate();
+  const known = saved ?? cast;
+  const rows = known ? 2 : 1;
 
   return (
     <main className="relative isolate flex min-h-dvh overflow-hidden">
@@ -67,24 +70,37 @@ export default function Home() {
         </div>
         <nav aria-label="Main menu" className="w-full max-w-sm short:flex-1">
           <ul className="grid grid-cols-2 gap-2.5">
-            {links.map(({ to, icon, label }, i) => (
-              <li key={to} className="col-span-2">
-                <Link
-                  to={to}
-                  className={buttonClass(i === 0 ? "primary" : "ghost", row)}
-                  style={{ animationDelay: `${140 + i * 60}ms` }}
+            {known && (
+              <li className="col-span-2">
+                <button
+                  type="button"
+                  className={buttonClass("primary", row)}
+                  style={{ animationDelay: "140ms" }}
+                  onClick={() => void navigate("/play", { state: saved ? null : newGame(known) })}
                 >
-                  <Icon name={icon} />
-                  {label}
-                </Link>
+                  <Icon name="play" />
+                  {saved ? "Continue" : "Quick game"}
+                  {saved && <span className="text-lg font-medium">Round {saved.round}</span>}
+                  <Faces seats={known.seats} />
+                </button>
               </li>
-            ))}
+            )}
+            <li className="col-span-2">
+              <Link
+                to="/new"
+                className={buttonClass(known ? "ghost" : "primary", row)}
+                style={{ animationDelay: `${140 + rows * 60 - 60}ms` }}
+              >
+                <Icon name={known ? "plus" : "play"} />
+                {known ? "New game" : "Play"}
+              </Link>
+            </li>
             {LINKS.map(({ to, icon, label }, i) => (
               <li key={to}>
                 <Link
                   to={to}
                   className={buttonClass("ghost", tile)}
-                  style={{ animationDelay: `${140 + (links.length + i) * 60}ms` }}
+                  style={{ animationDelay: `${140 + (rows + i) * 60}ms` }}
                 >
                   <Icon name={icon} />
                   {label}
@@ -101,7 +117,7 @@ export default function Home() {
                 type="button"
                 onClick={() => setSettings(true)}
                 className={buttonClass("ghost", tile)}
-                style={{ animationDelay: `${140 + (links.length + LINKS.length) * 60}ms` }}
+                style={{ animationDelay: `${140 + (rows + LINKS.length) * 60}ms` }}
               >
                 <Icon name="sound" />
                 Settings
@@ -117,5 +133,18 @@ export default function Home() {
         </Dialog>
       )}
     </main>
+  );
+}
+
+/** Who sits at the table, people first. */
+function Faces({ seats }: { seats: readonly Seat[] }) {
+  return (
+    <span className="ml-auto flex -space-x-3">
+      {seats
+        .toSorted((a, b) => Number(a.bot) - Number(b.bot))
+        .map((seat) => (
+          <img key={seat.id} src={portraitSrc(seat.role, seat.look)} alt="" className="size-10 max-sm:size-8" />
+        ))}
+    </span>
   );
 }

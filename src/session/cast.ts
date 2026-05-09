@@ -17,4 +17,7 @@ export function isFullCast({ seats }: Pick<Setup, "seats">): boolean {
 }
 
 export const loadCast = () => readStored(KEY, castSchema);
+/** A new village for the same people. */
+export const newGame = (cast: Cast): Setup => ({ ...cast, seed: crypto.getRandomValues(new Uint32Array(1))[0]! });
+
 export const saveCast = (cast: Cast) => writeStored(KEY, cast);

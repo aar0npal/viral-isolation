@@ -5,9 +5,8 @@ import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
 import { randomInt, shuffle } from "../engine/rng";
 import { sfx } from "../audio/audio";
 import { describeLook, SURVIVOR_LOOKS, VIRAL_LOOKS } from "../scene/people";
-import { loadCast, saveCast } from "../session/cast";
+import { loadCast, newGame, saveCast } from "../session/cast";
 import { ownedHats } from "../session/wardrobe";
-import type { Setup } from "../session/save";
 import { Button } from "../ui/Button";
 import { Check } from "../ui/Check";
 import { HatRack } from "../ui/HatRack";
@@ -93,9 +92,9 @@ export default function NewGame() {
   };
 
   const start = () => {
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-    saveCast({ seats, level, rules });
-    void navigate("/play", { state: { seats, seed, level, rules } satisfies Setup });
+    const cast = { seats, level, rules };
+    saveCast(cast);
+    void navigate("/play", { state: newGame(cast) });
   };
 
   return (
