@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import type { BotLevel, Seat } from "../engine";
+import type { BotLevel, HouseRules, Seat } from "../engine";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
 import { randomInt, shuffle } from "../engine/rng";
 import { sfx } from "../audio/audio";
@@ -9,6 +9,7 @@ import { loadCast, saveCast } from "../session/cast";
 import { ownedHats } from "../session/wardrobe";
 import type { Setup } from "../session/save";
 import { Button } from "../ui/Button";
+import { Check } from "../ui/Check";
 import { HatRack } from "../ui/HatRack";
 import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
@@ -42,6 +43,7 @@ export default function NewGame() {
   const [selectedId, setSelectedId] = useState(seats[0]!.id);
   const [rack, setRack] = useState<"characters" | "hats">("characters");
   const [level, setLevel] = useState<BotLevel>(last?.level ?? "sharp");
+  const [rules, setRules] = useState<HouseRules>(last?.rules ?? {});
 
   const seat = seats.find((other) => other.id === selectedId) ?? seats[0]!;
   const { title, about } = describeLook(seat.role, seat.look);
@@ -92,8 +94,8 @@ export default function NewGame() {
 
   const start = () => {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-    saveCast({ seats, level });
-    void navigate("/play", { state: { seats, seed, level } satisfies Setup });
+    saveCast({ seats, level, rules });
+    void navigate("/play", { state: { seats, seed, level, rules } satisfies Setup });
   };
 
   return (
@@ -232,6 +234,23 @@ export default function NewGame() {
             onChange={setLevel}
           />
         )}
+
+        <details className="group" open={Boolean(rules.known || rules.calm)}>
+          <summary className="text-bone/75 hover:text-bone flex min-h-11 cursor-pointer list-none items-center gap-2 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+            <Icon name="next" className="size-4 transition-transform group-open:rotate-90" />
+            House rules
+          </summary>
+          <Check
+            label="Everybody knows where the keycards are"
+            value={rules.known ?? false}
+            onChange={(known) => setRules({ ...rules, known })}
+          />
+          <Check
+            label="Nothing happens on purple nodes"
+            value={rules.calm ?? false}
+            onChange={(calm) => setRules({ ...rules, calm })}
+          />
+        </details>
 
         <div className="flex gap-2">
           <Button className="min-h-14 px-4" aria-label="New faces for everybody" onClick={mixUp}>

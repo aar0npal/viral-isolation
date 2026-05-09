@@ -2,7 +2,7 @@ import { HOUSE_COUNT, SURVIVOR_SPAWNS, VIRAL_SPAWN } from "../board/board";
 import { buildDeck } from "./items";
 import type { RngHolder } from "./rng";
 import { randomInt, shuffle } from "./rng";
-import type { GameState, Player, PlayerId, TurnFlags } from "./types";
+import type { GameState, HouseRules, LogEntry, Player, PlayerId, TurnFlags } from "./types";
 
 export interface Seat {
   id: PlayerId;
@@ -41,7 +41,7 @@ export function stockHouses(rng: RngHolder): number[] {
   return houses;
 }
 
-export function createGame(seats: readonly Seat[], seed: number): GameState {
+export function createGame(seats: readonly Seat[], seed: number, rules: HouseRules = {}): GameState {
   const survivors = seats.filter((seat) => seat.role === "survivor");
   const virals = seats.filter((seat) => seat.role === "viral");
   if (virals.length !== 1) throw new Error("A game needs exactly one Viral.");
@@ -107,7 +107,12 @@ export function createGame(seats: readonly Seat[], seed: number): GameState {
   const houses = stockHouses(rng);
   const deck = shuffle(rng, buildDeck());
 
+  const log: LogEntry[] = [{ id: 1, round: 1, type: "round" }];
+  if (rules.known) log.push({ id: 2, round: 1, type: "announce", houses: keycardHouses(players) });
+  log.push({ id: log.length + 1, round: 1, type: "turn", player: order[0]! });
+
   return {
+    rules,
     rng: rng.rng,
     round: 1,
     turn: 0,
@@ -122,11 +127,14 @@ export function createGame(seats: readonly Seat[], seed: number): GameState {
     phase: { kind: "ready" },
     flags: freshFlags(),
     onslaughtRound: 0,
-    announced: false,
-    log: [
-      { id: 1, round: 1, type: "round" },
-      { id: 2, round: 1, type: "turn", player: order[0]! },
-    ],
-    nextLogId: 3,
+    announced: Boolean(rules.known),
+    log,
+    nextLogId: log.length + 1,
   };
 }
+
+/** Where each survivor's keycard is, ready to be read out. */
+export const keycardHouses = (players: GameState["players"]) =>
+  Object.values(players)
+    .filter((player) => player.role === "survivor")
+    .map(({ id, keycardHouse }) => ({ player: id, house: keycardHouse }));

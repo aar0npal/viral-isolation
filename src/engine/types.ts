@@ -94,7 +94,16 @@ export type LogEntry = { id: number; round: number } & (
   | { type: "over"; winner: "survivors" | "viral" }
 );
 
+/** Changes to the printed rules that a table agrees on before the game. */
+export interface HouseRules {
+  /** Every keycard house is known from the first round. */
+  known?: boolean | undefined;
+  /** Purple nodes stay quiet. */
+  calm?: boolean | undefined;
+}
+
 export interface GameState {
+  rules: HouseRules;
   rng: number;
   round: number;
   /** Index into `order`. */

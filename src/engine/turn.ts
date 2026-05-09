@@ -19,7 +19,7 @@ import {
   weaponsOf,
 } from "./queries";
 import { randomInt } from "./rng";
-import { ANNOUNCE_ROUND, freshFlags } from "./setup";
+import { ANNOUNCE_ROUND, freshFlags, keycardHouses } from "./setup";
 import { POINTS_PER_INFECTION, POINTS_PER_TURN } from "./skills";
 import type { GameState, LogEntry, ObstacleKind, Player, Survivor } from "./types";
 
@@ -174,14 +174,14 @@ function startRound(draft: GameState) {
   draft.round++;
   log(draft, { type: "round" });
 
-  const all = survivors(draft);
-  if (draft.round === ANNOUNCE_ROUND[all.length]) {
+  if (!draft.announced && draft.round === ANNOUNCE_ROUND[survivors(draft).length]) {
     draft.announced = true;
-    log(draft, { type: "announce", houses: all.map((s) => ({ player: s.id, house: s.keycardHouse })) });
+    log(draft, { type: "announce", houses: keycardHouses(draft.players) });
   }
 }
 
 function nodeEvent(draft: GameState, player: Player, cameFrom: NodeId) {
+  if (draft.rules.calm) return;
   const event = drawEvent(draft, NODE_EVENTS);
   log(draft, { type: "event", player: player.id, event });
   switch (event) {

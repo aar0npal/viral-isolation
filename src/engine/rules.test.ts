@@ -492,6 +492,24 @@ describe("rounds and endings", () => {
     expect(announced.log.some((entry) => entry.type === "announce")).toBe(true);
   });
 
+  test("house rules can read the keycards out at the start, and only then", () => {
+    const seats: Seat[] = ["a", "b"].map((id) => ({ id, name: id, role: "survivor", look: 1, bot: false }));
+    const state = createGame([...seats, { id: "z", name: "z", role: "viral", look: 1, bot: false }], 1, {
+      known: true,
+    });
+    expect(survivor(viewFor(state, "b"), "a").keycardHouse).toBeGreaterThan(0);
+    expect(state.log.map((entry) => entry.id)).toEqual([1, 2, 3]);
+    const later = { ...setup({ survivors: 2, turn: "z", state: { ...moving("v", 1), round: 3 } }), announced: true };
+    expect(act(later, "z", { type: "step", to: "n1" }).log.some((entry) => entry.type === "announce")).toBe(false);
+  });
+
+  test("house rules can keep purple nodes quiet", () => {
+    const state = setup({ turn: "z", state: { ...moving("v", 1), rules: { calm: true } } });
+    expect(eventIn(state)).toBeUndefined();
+    expect(eventIn(act(state, "z", { type: "step", to: "n4" }))).toBeUndefined();
+    expect(eventIn(act({ ...state, rules: {} }, "z", { type: "step", to: "n4" }))).toBeDefined();
+  });
+
   const finish = (survivors: number, others: Pick<Setup, "b" | "c" | "d">) =>
     act(setup({ survivors, a: { pos: "w9", keycards: 1 }, ...others, state: moving("w9", 1) }), "a", {
       type: "step",

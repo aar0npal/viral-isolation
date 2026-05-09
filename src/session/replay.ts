@@ -19,9 +19,9 @@ export class ReplaySession implements Session {
   #speed = 1;
 
   /** Throws `RuleError` when the game was played under older rules. */
-  constructor({ seats, seed, moves }: SavedGame) {
+  constructor({ seats, seed, rules, moves }: SavedGame) {
     this.#moves = moves;
-    let state = createGame(seats, seed);
+    let state = createGame(seats, seed, rules);
     this.#states = [state, ...moves.map(({ by, action }) => (state = applyAction(state, by, action)))];
     this.#publish();
   }

@@ -1,4 +1,4 @@
-import type { Action, BotLevel, GameState, PlayerId, Seat } from "../engine";
+import type { Action, BotLevel, GameState, HouseRules, PlayerId, Seat } from "../engine";
 import { actors, applyAction, chooseAction, createGame, getPlayer, isActive, RuleError, viewFor } from "../engine";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
@@ -16,6 +16,7 @@ export interface LocalOptions {
   seats: Seat[];
   seed: number;
   level?: BotLevel;
+  rules?: HouseRules | undefined;
   /** Moves already made, to continue an earlier game. Throws `RuleError` if they do not fit the rules. */
   moves?: readonly Move[];
   /** Multiplies every pause a bot takes. Tests use 0. */
@@ -34,11 +35,14 @@ export class LocalSession implements Session {
   /** The game before each step that may still be taken back. */
   #undo: GameState[] = [];
 
-  constructor({ seats, seed, level = "sharp", moves = [], pace = 1 }: LocalOptions) {
+  constructor({ seats, seed, level = "sharp", rules, moves = [], pace = 1 }: LocalOptions) {
     this.#pace = pace;
     this.#level = level;
     this.#moves = [...moves];
-    this.#state = moves.reduce((state, { by, action }) => applyAction(state, by, action), createGame(seats, seed));
+    this.#state = moves.reduce(
+      (state, { by, action }) => applyAction(state, by, action),
+      createGame(seats, seed, rules),
+    );
     this.#publish();
   }
 

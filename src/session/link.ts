@@ -7,7 +7,7 @@ import { savedSchema, setupSchema } from "./save";
 const MOST_CHARACTERS = 400_000;
 
 /** A whole game as text short enough for a link: the setup and every move, squeezed. */
-export const packGame = ({ seats, seed, level, moves }: SavedGame) => pack({ seats, seed, level, moves });
+export const packGame = ({ seats, seed, level, rules, moves }: SavedGame) => pack({ seats, seed, level, rules, moves });
 
 /** Null when the link is damaged, or was never a game. */
 export const unpackGame = (packed: string) => unpack(packed, savedSchema);
@@ -24,8 +24,8 @@ const challengeSchema = setupSchema
 export type Challenge = z.infer<typeof challengeSchema>;
 
 /** The same village, cast and dice for a friend, with a result to beat. */
-export const packChallenge = ({ seats, seed, level, from, won, rounds }: Challenge) =>
-  pack({ seats, seed, level, from, won, rounds });
+export const packChallenge = ({ seats, seed, level, rules, from, won, rounds }: Challenge) =>
+  pack({ seats, seed, level, rules, from, won, rounds });
 
 export const unpackChallenge = (packed: string) => unpack(packed, challengeSchema);
 

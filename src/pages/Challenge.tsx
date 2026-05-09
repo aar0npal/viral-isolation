@@ -20,7 +20,7 @@ export default function Challenge() {
 
 function Invitation({ challenge }: { challenge: ChallengeInfo }) {
   const navigate = useNavigate();
-  const { from, won, rounds, seats, seed, level } = challenge;
+  const { from, won, rounds, seats, seed, level, rules } = challenge;
   const me = seats.find((seat) => !seat.bot);
   const hunting = me?.role === "viral";
   const result = hunting ? (won ? "overran the village" : "let them get away") : won ? "escaped" : "never got out";
@@ -44,11 +44,13 @@ function Invitation({ challenge }: { challenge: ChallengeInfo }) {
         </h2>
         <p className="max-w-prose text-xl">
           You get the same village, cards and dice{me && `, and play ${hunting ? "the Viral" : me.name}`}.
+          {rules?.known && " Everybody knows where the keycards are."}
+          {rules?.calm && " Nothing happens on purple nodes."}
         </p>
         <Button
           variant="primary"
           className="min-h-14 px-8 text-2xl"
-          onClick={() => void navigate("/play", { state: { seats, seed, level } satisfies Setup })}
+          onClick={() => void navigate("/play", { state: { seats, seed, level, rules } satisfies Setup })}
         >
           <Icon name="play" />
           Play

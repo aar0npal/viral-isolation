@@ -1,5 +1,6 @@
 import { useVolume } from "../audio/audio";
 import { Button } from "../ui/Button";
+import { Check } from "../ui/Check";
 import { Icon } from "../ui/Icon";
 import { useInstall } from "../ui/install";
 import { Segmented } from "../ui/Segmented";
@@ -92,21 +93,3 @@ export function SettingsForm() {
     </div>
   );
 }
-
-interface CheckProps {
-  label: string;
-  value: boolean;
-  onChange: (on: boolean) => void;
-}
-
-const Check = ({ label, value, onChange }: CheckProps) => (
-  <label className="flex min-h-11 items-center gap-3 leading-tight">
-    <input
-      type="checkbox"
-      checked={value}
-      onChange={(event) => onChange(event.target.checked)}
-      className="accent-blood size-5 shrink-0"
-    />
-    {label}
-  </label>
-);

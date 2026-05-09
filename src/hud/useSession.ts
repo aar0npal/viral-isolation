@@ -20,8 +20,8 @@ const isBig = (entry: LogEntry, view: GameView) =>
   entry.type === "skill" ||
   (entry.type === "house" && (entry.player === view.viewer || entry.found === "keycard"));
 
-/** Entries a new game starts with. */
-const OPENING = 2;
+/** The most entries a new game starts with. */
+const OPENING = 3;
 /** More new entries than one move can cause. */
 const LEAP = 12;
 const BANNER_MS = 2300;
