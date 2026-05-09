@@ -285,6 +285,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
                     send={send}
                     spitting={spitting}
                     setSpitting={setSpitting}
+                    undo={session.canUndo && !walking ? () => session.undo?.() : null}
                   />
                 )
               ) : (

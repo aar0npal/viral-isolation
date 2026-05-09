@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { getNode } from "../board/board";
 import type { Seat } from "../engine";
-import { actors, applyAction, chooseAction, createGame, isActive } from "../engine";
+import { actors, applyAction, chooseAction, createGame, isActive, legalSteps } from "../engine";
 import type { Move } from "./local";
 import { LocalSession } from "./local";
 import { savedSchema } from "./save";
@@ -40,6 +41,34 @@ describe("continuing a game", () => {
   test("moves that break the rules are refused", () => {
     const moves = [{ by: "z", action: { type: "discard" as const, item: "cure" as const } }];
     expect(() => new LocalSession({ seats, seed: 1, moves })).toThrow();
+  });
+});
+
+describe("taking back a step", () => {
+  const person: Seat[] = seats.map((seat) => ({ ...seat, bot: false }));
+  const step = (session: LocalSession) => {
+    const to = legalSteps(session.getSnapshot().view!).find((link) => getNode(link.to).kind === "regular")!.to;
+    session.send({ type: "step", to });
+  };
+
+  test("returns to where the walk came from", () => {
+    const session = new LocalSession({ seats: person, seed: 3 });
+    session.send({ type: "roll" });
+    expect(session.canUndo).toBe(false);
+    const { view } = session.getSnapshot();
+    step(session);
+    expect(session.canUndo).toBe(true);
+    session.undo();
+    expect(session.getSnapshot().view).toEqual(view);
+    expect(session.moves).toHaveLength(1);
+    expect(session.canUndo).toBe(false);
+  });
+
+  test("the dice cannot be rolled again", () => {
+    const session = new LocalSession({ seats: person, seed: 3 });
+    session.send({ type: "roll" });
+    session.undo();
+    expect(session.moves).toHaveLength(1);
   });
 });
 

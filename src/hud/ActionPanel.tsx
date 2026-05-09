@@ -19,6 +19,7 @@ import {
 } from "../engine";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { Icon } from "../ui/Icon";
 import { Key } from "../ui/Key";
 import { Portrait } from "../ui/Portrait";
 import { useSettings } from "../ui/settings";
@@ -35,6 +36,8 @@ interface PanelProps {
   send: (action: Action) => void;
   spitting: boolean;
   setSpitting: (on: boolean) => void;
+  /** Takes back the last step. Null when there is none to take back. */
+  undo: (() => void) | null;
 }
 
 interface Aim {
@@ -48,7 +51,23 @@ export function ActionPanel(props: PanelProps) {
   if (view.phase.kind === "defend" && isSurvivor(me)) return <DefendPanel {...props} me={me} />;
   if (view.phase.kind === "push") return <Prompt title="Where does the Viral land?" text="Pick a marked node." />;
   if (view.phase.kind === "discard" && isSurvivor(me)) return <DiscardPanel {...props} me={me} />;
-  return isSurvivor(me) ? <SurvivorPanel {...props} me={me} /> : <ViralPanel {...props} me={me} />;
+  return (
+    <>
+      {isSurvivor(me) ? <SurvivorPanel {...props} me={me} /> : <ViralPanel {...props} me={me} />}
+      {props.undo && <UndoButton undo={props.undo} />}
+    </>
+  );
+}
+
+function UndoButton({ undo }: { undo: () => void }) {
+  useShortcut("z", undo);
+  return (
+    <Button onClick={undo}>
+      <Icon name="undo" />
+      Step back
+      <Key>Z</Key>
+    </Button>
+  );
 }
 
 export function Prompt({ title, text }: { title: string; text?: string }) {

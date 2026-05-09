@@ -25,6 +25,9 @@ export interface Session {
   /** Skips to the result, for people whose own game is over. */
   finish?(): void;
   readonly canFinish?: boolean;
+  /** Takes back the last step, while nothing has come of it. */
+  undo?(): void;
+  readonly canUndo?: boolean;
 }
 
 /** Tiny observable used by both session types. */

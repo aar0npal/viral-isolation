@@ -31,6 +31,8 @@ export class LocalSession implements Session {
   #pace: number;
   #level: BotLevel;
   #moves: Move[];
+  /** The game before each step that may still be taken back. */
+  #undo: GameState[] = [];
 
   constructor({ seats, seed, level = "sharp", moves = [], pace = 1 }: LocalOptions) {
     this.#pace = pace;
@@ -81,14 +83,29 @@ export class LocalSession implements Session {
     return this.#state.phase.kind !== "over" && !waiting;
   }
 
+  get canUndo() {
+    return this.#undo.length > 0;
+  }
+
+  undo() {
+    const before = this.#undo.pop();
+    if (!before) return;
+    this.#state = before;
+    this.#moves.pop();
+    this.#publish();
+  }
+
   close() {
     clearTimeout(this.#timer);
   }
 
   #apply(by: PlayerId, action: Action) {
     try {
-      this.#state = applyAction(this.#state, by, action);
+      const before = this.#state;
+      this.#state = applyAction(before, by, action);
       this.#moves.push({ by, action });
+      if (isPlainStep(action, before, this.#state)) this.#undo.push(before);
+      else this.#undo = [];
       this.#publish();
       this.#wakeBot();
     } catch (error) {
@@ -116,3 +133,10 @@ export class LocalSession implements Session {
     this.#timer = setTimeout(() => this.#apply(bot, action), delay * this.#pace);
   }
 }
+
+/** A step that told nobody anything new: no card, no dice, no event, and the walk goes on. */
+const isPlainStep = (action: Action, before: GameState, after: GameState) =>
+  action.type === "step" &&
+  after.phase.kind === "moving" &&
+  after.rng === before.rng &&
+  after.nextLogId === before.nextLogId;
