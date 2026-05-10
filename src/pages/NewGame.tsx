@@ -14,6 +14,7 @@ import { HatRack } from "../ui/HatRack";
 import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
 import { Segmented } from "../ui/Segmented";
+import { useShortcut } from "../ui/useShortcut";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
 
@@ -73,6 +74,14 @@ export default function NewGame() {
     setSelectedId(joined.id);
   };
 
+  const looks = seat.role === "viral" ? VIRAL_LOOKS : SURVIVOR_LOOKS;
+  const turn = (by: 1 | -1) => {
+    wear(((seat.look - 1 + by + looks.length) % looks.length) + 1);
+    sfx.play("card");
+  };
+  useShortcut("arrowleft", () => turn(-1));
+  useShortcut("arrowright", () => turn(1));
+
   /** New faces and hats for everybody. Names and seats stay. */
   const mixUp = () => {
     const rng = { rng: crypto.getRandomValues(new Int32Array(1))[0]! };
@@ -116,6 +125,17 @@ export default function NewGame() {
             <CharacterStage role={seat.role} look={seat.look} hat={seat.hat} />
           </Suspense>
         </div>
+        {([-1, 1] as const).map((by) => (
+          <button
+            key={by}
+            type="button"
+            aria-label={by === 1 ? "Next character" : "Previous character"}
+            onClick={() => turn(by)}
+            className={`text-bone/75 hover:text-bone absolute top-1/2 grid h-24 w-14 -translate-y-1/2 place-items-center transition-transform active:scale-90 ${by === 1 ? "right-0" : "left-0"}`}
+          >
+            <Icon name="back" className={`size-10 drop-shadow-[0_3px_0_#000] ${by === 1 ? "rotate-180" : ""}`} />
+          </button>
+        ))}
         <Link
           to="/"
           aria-label="Main menu"
@@ -210,7 +230,7 @@ export default function NewGame() {
           />
           {rack === "characters" ? (
             <ul className="grid grid-cols-8 gap-1 lg:grid-cols-4 lg:gap-2" aria-label="Characters">
-              {(seat.role === "viral" ? VIRAL_LOOKS : SURVIVOR_LOOKS).map((option, i) => (
+              {looks.map((option, i) => (
                 <li key={option.title}>
                   <button
                     type="button"
