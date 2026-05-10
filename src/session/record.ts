@@ -11,6 +11,8 @@ const recordSchema = z.array(
     role: z.enum(["survivor", "viral"]),
     won: z.boolean(),
     rounds: z.number(),
+    /** The character they played. Older records do not say. */
+    look: z.number().optional(),
     medals: z.array(z.string()).default([]),
     /** The day, if this was a daily game. */
     daily: z.string().optional(),
@@ -30,8 +32,8 @@ export function outcome(view: GameView): boolean | null {
 export function remember(view: GameView, daily?: string) {
   const won = outcome(view);
   if (won === null) return;
-  const { role } = view.players[view.viewer!]!;
-  const game = { role, won, rounds: view.round, medals: medalsFor(view), daily };
+  const { role, look } = view.players[view.viewer!]!;
+  const game = { role, look, won, rounds: view.round, medals: medalsFor(view), daily };
   writeStored(KEY, [...loadRecord(), game].slice(-LIMIT));
 }
 
@@ -45,8 +47,9 @@ export interface Tally {
   fastest: number | null;
 }
 
-export function tally(record: GameRecord, role: GameRecord[number]["role"]): Tally {
-  const games = record.filter((game) => game.role === role);
+/** Sums up one side, or one character on that side. */
+export function tally(record: GameRecord, role: GameRecord[number]["role"], look?: number): Tally {
+  const games = record.filter((game) => game.role === role && (look === undefined || game.look === look));
   const wins = games.filter((game) => game.won);
   return {
     played: games.length,

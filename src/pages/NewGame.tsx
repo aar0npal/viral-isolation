@@ -6,6 +6,7 @@ import { randomInt, shuffle } from "../engine/rng";
 import { sfx } from "../audio/audio";
 import { describeLook, SURVIVOR_LOOKS, VIRAL_LOOKS } from "../scene/people";
 import { loadCast, newGame, saveCast } from "../session/cast";
+import { loadRecord, tally } from "../session/record";
 import { ownedHats } from "../session/wardrobe";
 import { Button } from "../ui/Button";
 import { Check } from "../ui/Check";
@@ -40,12 +41,14 @@ export default function NewGame() {
   const [last] = useState(loadCast);
   const [seats, setSeats] = useState(last?.seats ?? START);
   const [selectedId, setSelectedId] = useState(seats[0]!.id);
+  const [record] = useState(loadRecord);
   const [rack, setRack] = useState<"characters" | "hats">("characters");
   const [level, setLevel] = useState<BotLevel>(last?.level ?? "sharp");
   const [rules, setRules] = useState<HouseRules>(last?.rules ?? {});
 
   const seat = seats.find((other) => other.id === selectedId) ?? seats[0]!;
   const { title, about } = describeLook(seat.role, seat.look);
+  const { played, won } = tally(record, seat.role, seat.look);
   const survivorCount = seats.filter((other) => other.role === "survivor").length;
   const people = seats.filter((other) => !other.bot).length;
   const blank = seats.some((other) => other.name.trim() === "");
@@ -134,6 +137,11 @@ export default function NewGame() {
             {title}
           </h1>
           <p className="text-bone/85 mx-auto mt-1 max-w-md text-lg leading-tight lg:text-xl">{about}</p>
+          {played > 0 && (
+            <p className="text-gate mt-1 text-lg leading-tight font-semibold">
+              {won} of {played} {played === 1 ? "game" : "games"} won
+            </p>
+          )}
         </div>
       </section>
 
