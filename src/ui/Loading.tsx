@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { TIPS } from "./tips";
 
 interface LoadingProps {
+  /** Shown under the progress bar, like who is about to play. */
+  children?: ReactNode;
   label?: string;
   /** Fades the screen out. `onGone` follows when it can be removed. */
   done?: boolean;
@@ -9,7 +12,7 @@ interface LoadingProps {
 }
 
 /** Covers the screen while a page or the village loads, and teaches one thing meanwhile. */
-export function Loading({ label = "Loading", done = false, onGone }: LoadingProps) {
+export function Loading({ label = "Loading", done = false, onGone, children }: LoadingProps) {
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]!);
   return (
     <div
@@ -29,6 +32,7 @@ export function Loading({ label = "Loading", done = false, onGone }: LoadingProp
             <div className="animate-crawl bg-blood h-full w-2/5 rounded-full" />
           </div>
           <output className="text-bone/75">{label}…</output>
+          {children}
         </div>
       </div>
     </div>

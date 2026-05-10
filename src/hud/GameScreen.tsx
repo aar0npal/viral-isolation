@@ -185,7 +185,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         style={{ opacity: dangerLevel(view) * 0.45 }}
       />
       {loading !== "no" && (
-        <Loading label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")} />
+        <Loading label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")}>
+          <LineUp view={view} />
+        </Loading>
       )}
 
       {photo && <PhotoMode camera={camera} film={film} onFilm={setFilm} onClose={() => setPhoto(false)} />}
@@ -307,6 +309,20 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <Results view={view} replay={replay} setup={setup} onAgain={onAgain} onLeave={onLeave} />
       )}
     </main>
+  );
+}
+
+/** Introduces everybody in turn order while the village loads. */
+function LineUp({ view }: { view: GameView }) {
+  return (
+    <ol className="flex justify-center gap-3 landscape:justify-start" aria-label="Players in turn order">
+      {view.order.map((id, i) => (
+        <li key={id} className="animate-deal w-14" style={{ animationDelay: `${300 + i * 130}ms` }}>
+          <Portrait player={view.players[id]!} className="size-14" />
+          <p className="truncate text-center text-base">{view.players[id]!.name}</p>
+        </li>
+      ))}
+    </ol>
   );
 }
 
