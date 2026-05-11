@@ -4,20 +4,8 @@ import { sfx } from "../audio/audio";
 import type { Shutter } from "../scene/Shutter";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { savePicture } from "../ui/savePicture";
 import { useShortcut } from "../ui/useShortcut";
-
-async function save(photo: Blob) {
-  const file = new File([photo], "viral-isolation.png", { type: photo.type });
-  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-    // Closing the share sheet rejects. That is a choice, not an error.
-    await navigator.share({ files: [file] }).catch(() => {});
-    return;
-  }
-  const url = URL.createObjectURL(photo);
-  const link = Object.assign(document.createElement("a"), { href: url, download: file.name });
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 /** The same filter works on the page and on the saved picture. */
 const FILMS = [
@@ -44,7 +32,7 @@ export function PhotoMode({ camera, film, onFilm, onClose }: PhotoModeProps) {
     sfx.play("card");
     setFlash((n) => n + 1);
     const photo = await camera.current?.shoot(film);
-    if (photo) await save(photo);
+    if (photo) await savePicture(photo);
   };
   useShortcut("escape", onClose);
   return (

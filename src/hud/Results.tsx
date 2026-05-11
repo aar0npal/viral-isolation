@@ -11,6 +11,8 @@ import { Icon } from "../ui/Icon";
 import { Medal } from "../ui/Medal";
 import { ShareChallenge } from "../ui/ShareChallenge";
 import { Portrait } from "../ui/Portrait";
+import { savePicture } from "../ui/savePicture";
+import { drawPoster } from "./poster";
 import { Timeline } from "./Timeline";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
@@ -115,6 +117,15 @@ export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps)
           </li>
         </ul>
         <Timeline view={view} />
+        <Button
+          onClick={async () => {
+            const poster = await drawPoster(view);
+            if (poster) await savePicture(poster, "viral-isolation-result.png");
+          }}
+        >
+          <Icon name="camera" />
+          Save the poster
+        </Button>
         {replay && (
           <Link to={replay} className={buttonClass()}>
             <Icon name="film" />
