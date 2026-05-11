@@ -110,13 +110,13 @@ export default function NewGame() {
   };
 
   return (
-    <main className="animate-page short:grid-cols-2 grid min-h-dvh grid-rows-[minmax(13rem,1fr)_auto] lg:grid-cols-[1fr_28rem] lg:grid-rows-1 short:grid-rows-1">
+    <main className="animate-page short:grid-cols-2 grid min-h-dvh grid-rows-[minmax(16rem,1fr)_auto] lg:grid-cols-[1fr_28rem] lg:grid-rows-1 short:grid-rows-1">
       <section
         aria-label="Character"
         className={`relative isolate overflow-hidden transition-colors duration-500 ${seat.role === "viral" ? "bg-[#1d2a1b]" : "bg-[#1c2230]"}`}
       >
         <div className="to-ink absolute inset-0 -z-10 bg-radial from-transparent to-85%" />
-        <div className="absolute inset-0 bottom-16 lg:bottom-28">
+        <div className="absolute inset-0 bottom-24 lg:bottom-28 short:bottom-20">
           <Suspense
             fallback={
               <img src={portraitSrc(seat.role, seat.look)} alt="" className="mx-auto h-full max-h-60 object-contain" />
@@ -264,7 +264,7 @@ export default function NewGame() {
 
         <details className="group" open={Boolean(rules.known || rules.calm)}>
           <summary className="text-bone/75 hover:text-bone flex min-h-11 cursor-pointer list-none items-center gap-2 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-            <Icon name="next" className="size-4 transition-transform group-open:rotate-90" />
+            <Icon name="back" className="size-5 rotate-180 transition-transform group-open:-rotate-90" />
             House rules
           </summary>
           <Check
