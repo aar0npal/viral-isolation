@@ -2,6 +2,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Suspense } from "react";
 import { getNode, toWorld } from "../board/board";
 import { useReducedMotion } from "../ui/useMedia";
+import { useSettings } from "../ui/settings";
 import { AutoQuality } from "./AutoQuality";
 import { Lanterns } from "./Lanterns";
 import { Lights, Motes } from "./Atmosphere";
@@ -34,8 +35,14 @@ function DriftingCamera({ still }: { still: boolean }) {
 /** The village behind the title screen. */
 export default function Diorama({ onReady }: { onReady: () => void }) {
   const still = useReducedMotion();
+  const simple = useSettings().graphics === "simple";
   return (
-    <Canvas shadows="percentage" dpr={[1, 1.5]} camera={{ position: [0, 9, 15], fov: 40, near: 0.5, far: 120 }}>
+    <Canvas
+      key={String(simple)}
+      shadows={simple ? false : "percentage"}
+      dpr={simple ? 1 : [1, 1.5]}
+      camera={{ position: [0, 9, 15], fov: 40, near: 0.5, far: 120 }}
+    >
       <color attach="background" args={["#0b0a0f"]} />
       <fog attach="fog" args={["#0b0a0f", 18, 46]} />
       <Lights rain={false} night={0.35} />
@@ -56,7 +63,7 @@ export default function Diorama({ onReady }: { onReady: () => void }) {
       <Lanterns night={0.7} />
       <Birds />
       <Cat />
-      <AutoQuality best={1.5} />
+      <AutoQuality best={simple ? 1 : 1.5} />
       <DriftingCamera still={still} />
     </Canvas>
   );

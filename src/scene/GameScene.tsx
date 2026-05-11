@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import type { NodeId } from "../board/board";
 import type { GameView, Player, Routes } from "../engine";
 import { isActive, isSurvivor, survivors, viral } from "../engine";
+import { useSettings } from "../ui/settings";
 import { actsFor } from "./acts";
 import { Lights, Motes, Rain } from "./Atmosphere";
 import { AutoQuality } from "./AutoQuality";
@@ -75,12 +76,19 @@ export function GameScene({
   const acts = state.log
     .slice(-6)
     .flatMap((entry) => actsFor(entry, viralId).map(({ who, act }) => ({ id: entry.id, who, act })));
+  const simple = useSettings().graphics === "simple";
   const crowds = byNode(players);
   const viewed = state.players[activeId ?? ""];
   const searched = viewed && isSurvivor(viewed) ? viewed.visited : [];
 
   return (
-    <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 17, 15], fov: 38, near: 0.5, far: 200 }}>
+    <Canvas
+      // Shadows are baked into the materials, so a change needs a new canvas.
+      key={String(simple)}
+      shadows={simple ? false : "percentage"}
+      dpr={simple ? 1 : [1, 1.75]}
+      camera={{ position: [0, 17, 15], fov: 38, near: 0.5, far: 200 }}
+    >
       <color attach="background" args={["#0b0a0f"]} />
       <fog attach="fog" args={["#0b0a0f", 34, 80]} />
       <Lights rain={state.rain !== null} night={(state.round - 1) / 11} />
@@ -126,12 +134,12 @@ export function GameScene({
       <Rolls state={state} />
       <Goals view={state} />
       {state.viewer === viralId && <Scent view={state} />}
-      <Motes />
+      {!simple && <Motes />}
       <Lanterns night={(state.round - 1) / 11} />
       <Birds />
       <Cat />
       <Bursts state={state} />
-      <AutoQuality best={1.75} />
+      <AutoQuality best={simple ? 1 : 1.75} />
       {state.rain !== null && <Rain />}
       <CameraShutter ref={shutter} />
       <CameraRig focus={focus} recenter={recenter} overview={overview} begun={begun} jolt={jolt} />

@@ -12,7 +12,7 @@ const toggleFullscreen = () =>
 
 export function SettingsForm() {
   const [volume, setVolume] = useVolume();
-  const { speed, vibrate, captions, autoRoll, nameTags, textSize, dice, seenHints } = useSettings();
+  const { speed, vibrate, captions, autoRoll, nameTags, textSize, dice, graphics, seenHints } = useSettings();
   const install = useInstall();
   return (
     <div className="grid gap-3">
@@ -57,6 +57,15 @@ export function SettingsForm() {
           { value: "fast", label: "Fast" },
         ]}
         onChange={(value) => changeSettings({ speed: value })}
+      />
+      <Segmented
+        label="Graphics"
+        value={graphics}
+        options={[
+          { value: "full", label: "Full graphics" },
+          { value: "simple", label: "Save battery" },
+        ]}
+        onChange={(value) => changeSettings({ graphics: value })}
       />
       <Segmented
         label="Text size"

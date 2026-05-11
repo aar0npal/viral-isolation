@@ -12,6 +12,8 @@ const settingsSchema = z.object({
   nameTags: z.boolean().default(false),
   textSize: z.enum(["normal", "large", "largest"]).default("normal"),
   dice: z.enum(["bone", "blood", "slime", "ink"]).default("bone"),
+  /** Simple graphics save the battery. */
+  graphics: z.enum(["full", "simple"]).default("full"),
   seenHints: z.array(z.string()).default([]),
   /** Whether the village cat knows this player. She gives her friends a hat. */
   petted: z.boolean().default(false),
@@ -26,6 +28,7 @@ const DEFAULTS: Settings = {
   nameTags: false,
   textSize: "normal",
   dice: "bone",
+  graphics: "full",
   seenHints: [],
   petted: false,
 };
