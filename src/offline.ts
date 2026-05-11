@@ -6,6 +6,8 @@ const PAGES = [
   () => import("./pages/Games"),
   () => import("./pages/Replay"),
   () => import("./pages/Watch"),
+  () => import("./pages/Challenge"),
+  () => import("./pages/Print"),
   () => import("./pages/Rules"),
   () => import("./pages/Companion"),
 ];
