@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { setTheme } from "../audio/theme";
 import type { Seat } from "../engine";
 import { SettingsForm } from "../hud/SettingsForm";
 import { loadCast, newGame } from "../session/cast";
@@ -40,6 +41,10 @@ export default function Home() {
   const [cast] = useState(loadCast);
   const navigate = useNavigate();
   const known = saved ?? cast;
+  useEffect(() => {
+    setTheme(true);
+    return () => setTheme(false);
+  }, []);
   const rows = known ? 2 : 1;
 
   return (
