@@ -14,6 +14,7 @@ export const CAPTIONS: Partial<Record<SoundName, string>> = {
   "rat-snack": "A rat squeaks",
   door: "A door creaks",
   meow: "Meow",
+  caw: "Crows call",
   gate: "Metal scrapes open",
   trap: "A trap snaps shut",
   hit: "A heavy thud",

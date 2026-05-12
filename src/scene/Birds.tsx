@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
 import { DoubleSide } from "three";
+import { sfx } from "../audio/audio";
 import { BOARD_SIZE } from "../board/board";
 import { useReducedMotion } from "../ui/useMedia";
 
@@ -23,14 +24,20 @@ const WING = new Float32Array([0.14, 0, 0, -0.14, 0, 0, -0.08, 0, 0.62]);
 export function Birds() {
   const flock = useRef<Group>(null);
   const calm = useReducedMotion();
+  const lastFlight = useRef(-1);
   useFrame(({ clock }) => {
     if (!flock.current) return;
     const now = clock.elapsedTime + 20;
     const t = (now % EVERY) / FLIGHT;
     flock.current.visible = t < 1 && !calm;
     if (!flock.current.visible) return;
+    const flight = Math.floor(now / EVERY);
+    if (flight !== lastFlight.current && t > 0.3) {
+      lastFlight.current = flight;
+      sfx.play("caw");
+    }
     // Every flight takes another line over the board.
-    const heading = Math.floor(now / EVERY) * 2.4;
+    const heading = flight * 2.4;
     const along = (t - 0.5) * BOARD_SIZE * 2.2;
     flock.current.position.set(Math.cos(heading) * along, 7 + Math.sin(t * 9) * 0.3, -Math.sin(heading) * along);
     flock.current.rotation.y = heading;

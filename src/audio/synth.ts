@@ -108,6 +108,14 @@ export const SYNTH = {
     tone(m, { freq: 520, to: 860, length: 0.16, gain: 0.07, type: "sawtooth" });
     tone(m, { at: 0.14, freq: 860, to: 480, length: 0.34, gain: 0.07, type: "sawtooth" });
   },
+  /** Three hoarse calls, each a little lower than the last. */
+  caw: (m) => {
+    for (const [i, freq] of [620, 590, 540].entries()) {
+      const at = i * 0.42;
+      tone(m, { at, freq, to: freq * 0.72, length: 0.24, gain: 0.025, type: "sawtooth" });
+      noise(m, { at, length: 0.22, gain: 0.05, freq: 1500, to: 1050, q: 5 });
+    }
+  },
   door: (m) => {
     for (let i = 0; i < 7; i++) {
       tone(m, { at: i * 0.06, freq: vary(210 + i * 18, 0.05), length: 0.07, gain: 0.05, type: "sawtooth" });
