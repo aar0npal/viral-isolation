@@ -3,14 +3,14 @@
  * Files with a hash in their name never change, so the first copy is good for ever.
  * Pages and pictures come from the network when there is one, and from the last copy when there is not.
  */
-const CACHE = "viral-isolation-1";
+const CACHE = "viral-isolation-2";
 const FOR_EVER = /^\/assets\//;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(["/", "/board.webp", "/fonts/HouseOfTerror.otf"]))
+      .then((cache) => cache.addAll(["/", "/board.webp", "/fonts/HouseOfTerror.woff2"]))
       .then(() => self.skipWaiting()),
   );
 });

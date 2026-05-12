@@ -5,7 +5,7 @@
 
 @font-face {
   font-family: "House of Terror";
-  src: url("/fonts/HouseOfTerror.otf") format("opentype");
+  src: url("/fonts/HouseOfTerror.woff2") format("woff2");
   font-display: swap;
 }
 
