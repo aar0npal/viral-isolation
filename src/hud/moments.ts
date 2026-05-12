@@ -42,3 +42,16 @@ export function timeline(view: Pick<GameView, "log" | "order">): { id: PlayerId;
     moments: marks.filter(({ who }) => who === id).map(({ who: _, ...moment }) => moment),
   }));
 }
+
+/** Fewer dice than this say nothing about luck. */
+const ENOUGH_DICE = 6;
+
+/** Who rolled best, and what a die was worth to them on average. 3.5 is fair. */
+export function luckiest(view: Pick<GameView, "log">): { id: PlayerId; average: number } | null {
+  const rolls = view.log.filter((entry) => entry.type === "roll");
+  const players = [...Map.groupBy(rolls, (entry) => entry.player)].flatMap(([id, mine]) => {
+    const dice = mine.flatMap((entry) => entry.dice);
+    return dice.length < ENOUGH_DICE ? [] : [{ id, average: dice.reduce((sum, die) => sum + die, 0) / dice.length }];
+  });
+  return players.toSorted((a, b) => b.average - a.average)[0] ?? null;
+}

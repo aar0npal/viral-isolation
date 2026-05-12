@@ -3,7 +3,7 @@ import { describe } from "../ui/describe";
 import { Icon } from "../ui/Icon";
 import { Portrait } from "../ui/Portrait";
 import type { Moment } from "./moments";
-import { timeline } from "./moments";
+import { luckiest, timeline } from "./moments";
 
 const TONES: Record<Moment["tone"], string> = {
   good: "bg-gate text-black",
@@ -16,6 +16,7 @@ const nudge = (moments: Moment[], i: number) => moments.slice(0, i).filter((m) =
 
 /** The whole game at a glance: a row for each player, from the first round to the last. */
 export function Timeline({ view }: { view: GameView }) {
+  const lucky = luckiest(view);
   const place = (round: number) => `${((round - 0.5) / view.round) * 100}%`;
   return (
     <section aria-label="The story" className="bg-ink rounded-md border-2 border-black p-3">
@@ -51,6 +52,11 @@ export function Timeline({ view }: { view: GameView }) {
         <span>Round 1</span>
         {view.round > 1 && <span>Round {view.round}</span>}
       </p>
+      {lucky && (
+        <p className="mt-3 text-center">
+          <strong>{view.players[lucky.id]!.name}</strong> had the best dice: {lucky.average.toFixed(1)} on average.
+        </p>
+      )}
     </section>
   );
 }
