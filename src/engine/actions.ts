@@ -53,7 +53,8 @@ function rule(condition: unknown, message: string): asserts condition {
 export function applyAction(state: GameState, by: PlayerId, action: Action): GameState {
   rule(state.phase.kind !== "over", "The game is over.");
   rule(actors(state).includes(by), "It is not your turn.");
-  const draft = structuredClone(state);
+  // Log entries never change, so the copy can share them. Copying them all made long games slow.
+  const draft: GameState = { ...structuredClone({ ...state, log: [] }), log: [...state.log] };
   perform(draft, by, action);
   return draft;
 }
