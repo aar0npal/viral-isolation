@@ -38,6 +38,8 @@ bun run check   # types, lint, formatting and tests
 People and bots share the same engine, so nobody can make an illegal move. Each player only sees what they are allowed to
 see.
 
+[`docs/architecture.md`](docs/architecture.md) explains how these fit together, and where to add things.
+
 `bun scripts/assets.ts` rebuilds the web images from the original art, which is kept outside the repository.
 
 ## The 2023 version
