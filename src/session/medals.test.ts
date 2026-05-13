@@ -42,6 +42,18 @@ describe("medals", () => {
     expect(finished("viral", () => {}, "z")).toEqual(["outbreak", "swift"]);
   });
 
+  test("the dark has a medal for each side", () => {
+    const dark = (state: GameState) => {
+      state.rules = { dark: true };
+    };
+    const out = finished("survivors", (state, me) => {
+      dark(state);
+      me.escaped = true;
+    });
+    expect(out).toContain("owl");
+    expect(finished("viral", dark, "z")).toContain("ghost");
+  });
+
   test("losing quietly earns nothing", () => {
     expect(finished("viral", () => {})).toEqual([]);
   });

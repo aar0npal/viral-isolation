@@ -82,6 +82,13 @@ const SURVIVOR_MEDALS: Medal<Survivor>[] = [
     icon: "people",
     earned: (_, view) => survivors(view).every((other) => other.escaped),
   },
+  {
+    id: "owl",
+    name: "Night owl",
+    about: "Escape from a village in darkness.",
+    icon: "moon",
+    earned: (me, view) => me.escaped && Boolean(view.rules.dark),
+  },
 ];
 
 const VIRAL_MEDALS: Medal<Viral>[] = [
@@ -105,6 +112,13 @@ const VIRAL_MEDALS: Medal<Viral>[] = [
     about: "Learn every mutation in one game.",
     icon: "dna",
     earned: (me) => me.skills.length === SKILL_IDS.length,
+  },
+  {
+    id: "ghost",
+    name: "Bump in the night",
+    about: "Win as the Viral in darkness.",
+    icon: "moon",
+    earned: (_, view) => won(view) && Boolean(view.rules.dark),
   },
 ];
 

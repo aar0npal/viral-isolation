@@ -182,6 +182,33 @@ export const HATS: readonly Hat[] = [
       }
     },
   },
+  {
+    id: "candle",
+    name: "Candle",
+    medal: "owl",
+    build: (kit) => {
+      kit.tube(0.26, 0.2, 0.05, "#9a7b3c", { at: [0, 0.6, 0] }, 14);
+      kit.ring(0.08, 0.02, "#9a7b3c", { at: [0.31, 0.62, 0] }, 10);
+      kit.tube(0.1, 0.11, 0.34, "#f1e6cc", { at: [0, 0.79, 0], rough: 0.01 }, 10);
+      kit.ball(0.035, "#f1e6cc", { at: [0.1, 0.82, 0.03], size: [0.8, 1.8, 0.8] }, 0);
+      kit.ball(0.06, "#ff9a2e", { at: [0, 1.04, 0], size: [0.8, 1.7, 0.8] }, 1);
+      kit.ball(0.03, "#fff3b0", { at: [0, 1.02, 0.04], size: [0.8, 1.6, 0.8] }, 0);
+    },
+  },
+  {
+    id: "pumpkin",
+    name: "Pumpkin lid",
+    medal: "ghost",
+    build: (kit) => {
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        const at = [Math.cos(angle) * 0.17, 0.55, Math.sin(angle) * 0.17] as const;
+        kit.ball(0.2, i % 2 ? "#d96a1c" : "#e8792a", { at, size: [1, 0.85, 1] }, 1);
+      }
+      kit.beam([0, 0.68, 0], [0.06, 0.88, 0.04], 0.05, "#4c6b2f", 6, 0.7);
+      kit.box(0.2, 0.02, 0.12, "#5f8238", { at: [-0.14, 0.75, 0.04], turn: [0.2, 0.5, 0.25] });
+    },
+  },
 ];
 
 const built = new Map<string, BufferGeometry>();
