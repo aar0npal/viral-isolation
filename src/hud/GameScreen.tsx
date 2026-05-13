@@ -134,7 +134,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   };
   const viewer = view.viewer ? view.players[view.viewer]! : null;
   const threat = viewer && isSurvivor(viewer) && !viewer.infected ? viralStepsTo(view, viewer.pos) : null;
-  const risk = threat !== null && viewer ? chanceOfVisit(view, viewer.pos) : 0;
+  const risk = threat !== null && viewer && !view.viralHidden ? chanceOfVisit(view, viewer.pos) : 0;
   // A new card always goes to the end of the hand.
   const found =
     banner?.type === "house" && banner.found !== "nothing" && viewer?.id === banner.player && isSurvivor(viewer)
@@ -206,7 +206,8 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
               Round {view.round}
               {threat !== null && !mustPass && view.phase.kind !== "over" && (
                 <span className={threat <= 7 ? "text-[#ff8a86]" : "text-bone/75"}>
-                  Viral {threat} {threat === 1 ? "step" : "steps"} away
+                  Viral {view.viralHidden && "last seen "}
+                  {threat} {threat === 1 ? "step" : "steps"} away
                   {risk > 0 && `, ${Math.max(1, Math.round(risk * 100))}% risk`}
                 </span>
               )}

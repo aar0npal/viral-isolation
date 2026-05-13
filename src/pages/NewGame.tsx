@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { BotLevel, HouseRules, Seat } from "../engine";
-import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
+import { MAX_SURVIVORS, MIN_SURVIVORS, SIGHT } from "../engine";
 import { randomInt, shuffle } from "../engine/rng";
 import { sfx } from "../audio/audio";
 import { describeLook, SURVIVOR_LOOKS, VIRAL_LOOKS } from "../scene/people";
@@ -262,11 +262,16 @@ export default function NewGame() {
           />
         )}
 
-        <details className="group" open={Boolean(rules.known || rules.calm)}>
+        <details className="group" open={Boolean(rules.dark || rules.known || rules.calm)}>
           <summary className="text-bone/75 hover:text-bone flex min-h-11 cursor-pointer list-none items-center gap-2 text-lg font-semibold [&::-webkit-details-marker]:hidden">
             <Icon name="back" className="size-5 rotate-180 transition-transform group-open:-rotate-90" />
             House rules
           </summary>
+          <Check
+            label={`Darkness: you see the Viral only within ${SIGHT} steps`}
+            value={rules.dark ?? false}
+            onChange={(dark) => setRules({ ...rules, dark })}
+          />
           <Check
             label="Everybody knows where the keycards are"
             value={rules.known ?? false}

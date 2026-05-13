@@ -91,6 +91,8 @@ export class ReplaySession implements Session {
   #publish() {
     const state = this.#states[this.#at]!;
     // The game is over, so there is nothing left to hide.
-    this.#store.update({ view: { ...viewFor(state, null), players: state.players } });
+    this.#store.update({
+      view: { ...viewFor(state, null), players: state.players, phase: state.phase, viralHidden: false },
+    });
   }
 }

@@ -100,6 +100,8 @@ export interface HouseRules {
   known?: boolean | undefined;
   /** Purple nodes stay quiet. */
   calm?: boolean | undefined;
+  /** Healthy survivors only see the Viral when it is close. */
+  dark?: boolean | undefined;
 }
 
 export interface GameState {
@@ -122,6 +124,8 @@ export interface GameState {
   flags: TurnFlags;
   onslaughtRound: number;
   announced: boolean;
+  /** Where survivors last saw the Viral, and whether they still do. Only the dark makes it matter. */
+  sighting: { at: NodeId; now: boolean };
   log: LogEntry[];
   nextLogId: number;
 }

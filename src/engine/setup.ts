@@ -128,6 +128,7 @@ export function createGame(seats: readonly Seat[], seed: number, rules: HouseRul
     flags: freshFlags(),
     onslaughtRound: 0,
     announced: Boolean(rules.known),
+    sighting: { at: VIRAL_SPAWN, now: false },
     log,
     nextLogId: log.length + 1,
   };

@@ -77,7 +77,7 @@ export function useStory(session: Session) {
 
 /** 0 when the Viral is far from every healthy survivor this screen cares about, 1 when it is on top of them. */
 export function dangerLevel(view: GameView) {
-  if (view.phase.kind === "over") return 0;
+  if (view.phase.kind === "over" || view.viralHidden) return 0;
   const hunter = getNode(viral(view).pos);
   const mine = survivors(view).filter(
     (s) => !s.infected && !s.escaped && !s.dead && (!view.viewer || s.id === view.viewer),

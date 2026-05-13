@@ -44,6 +44,7 @@ function Invitation({ challenge }: { challenge: ChallengeInfo }) {
         </h2>
         <p className="max-w-prose text-xl">
           You get the same village, cards and dice{me && `, and play ${hunting ? "the Viral" : me.name}`}.
+          {rules?.dark && " It is dark, so the Viral only shows itself up close."}
           {rules?.known && " Everybody knows where the keycards are."}
           {rules?.calm && " Nothing happens on purple nodes."}
         </p>

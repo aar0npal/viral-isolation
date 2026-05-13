@@ -1,4 +1,5 @@
 export { applyAction } from "./actions";
+export { SIGHT } from "./darkness";
 export * from "./events";
 export * from "./items";
 export * from "./queries";

@@ -1,3 +1,4 @@
+import { inTheDark, isHiddenFrom } from "./darkness";
 import type { GameState, PlayerId } from "./types";
 
 /** What one player is allowed to know. Safe to send to their browser. */
@@ -5,10 +6,13 @@ export interface GameView extends GameState {
   viewer: PlayerId | null;
   handSizes: Record<PlayerId, number>;
   deckSize: number;
+  /** The Viral is out of sight, so its position is only where it was last seen. */
+  viralHidden: boolean;
 }
 
-/** Hides other hands, the deck order, the dice seed and secret keycard houses. */
-export function viewFor(state: GameState, viewer: PlayerId | null): GameView {
+/** Hides other hands, the deck order, the dice seed secret keycard houses and what the dark covers. */
+export function viewFor(full: GameState, viewer: PlayerId | null): GameView {
+  const state = inTheDark(full, viewer);
   const handSizes: Record<PlayerId, number> = {};
   const players: GameState["players"] = {};
   const over = state.phase.kind === "over";
@@ -37,5 +41,6 @@ export function viewFor(state: GameState, viewer: PlayerId | null): GameView {
     viewer,
     handSizes,
     deckSize: state.deck.length,
+    viralHidden: isHiddenFrom(full, viewer),
   };
 }

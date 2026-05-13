@@ -22,6 +22,7 @@ import { Ready } from "./Ready";
 import { Rolls } from "./Rolls";
 import { RouteTargets } from "./Route";
 import { Scent } from "./Scent";
+import { Sighting } from "./Sighting";
 import type { Shutter } from "./Shutter";
 import { CameraShutter } from "./Shutter";
 import { Trail } from "./Trail";
@@ -71,8 +72,11 @@ export function GameScene({
   onReady,
   shutter,
 }: GameSceneProps) {
-  const players = state.order.map((id) => state.players[id]!).filter(isActive);
-  const viralId = viral(state).id;
+  const players = state.order
+    .map((id) => state.players[id]!)
+    .filter((player) => isActive(player) && !(state.viralHidden && player.role === "viral"));
+  const { id: viralId, pos: lastSeen } = viral(state);
+  const night = state.rules.dark ? 1.3 : (state.round - 1) / 11;
   const acts = state.log
     .slice(-6)
     .flatMap((entry) => actsFor(entry, viralId).map(({ who, act }) => ({ id: entry.id, who, act })));
@@ -91,7 +95,7 @@ export function GameScene({
     >
       <color attach="background" args={["#0b0a0f"]} />
       <fog attach="fog" args={["#0b0a0f", 34, 80]} />
-      <Lights rain={state.rain !== null} night={(state.round - 1) / 11} />
+      <Lights rain={state.rain !== null} night={night} />
       <Suspense fallback={null}>
         <Village />
         <HouseNumbers searched={searched} />
@@ -115,6 +119,7 @@ export function GameScene({
           />
         );
       })}
+      {state.viralHidden && <Sighting node={lastSeen} />}
       {survivors(state)
         .filter((survivor) => survivor.dead)
         .map((survivor) => (
@@ -135,7 +140,7 @@ export function GameScene({
       <Goals view={state} />
       {state.viewer === viralId && <Scent view={state} />}
       {!simple && <Motes />}
-      <Lanterns night={(state.round - 1) / 11} />
+      <Lanterns night={night} />
       <Birds />
       <Cat />
       <Bursts state={state} />

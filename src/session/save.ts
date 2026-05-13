@@ -10,7 +10,9 @@ export const setupSchema = z.object({
   seed: z.number(),
   level: z.enum(BOT_LEVELS),
   /** What this table plays differently. */
-  rules: z.object({ known: z.boolean().optional(), calm: z.boolean().optional() }).optional(),
+  rules: z
+    .object({ known: z.boolean().optional(), calm: z.boolean().optional(), dark: z.boolean().optional() })
+    .optional(),
   /** The day, if this is a daily game. */
   daily: z.string().optional(),
   seats: z.array(

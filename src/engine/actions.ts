@@ -1,3 +1,4 @@
+import { lookAround } from "./darkness";
 import type { NodeId } from "../board/board";
 import { EXIT, getNode } from "../board/board";
 import { drawEvent, SURVIVOR_EVENTS, VIRAL_EVENTS } from "./events";
@@ -56,6 +57,7 @@ export function applyAction(state: GameState, by: PlayerId, action: Action): Gam
   // Log entries never change, so the copy can share them. Copying them all made long games slow.
   const draft: GameState = { ...structuredClone({ ...state, log: [] }), log: [...state.log] };
   perform(draft, by, action);
+  lookAround(draft);
   return draft;
 }
 

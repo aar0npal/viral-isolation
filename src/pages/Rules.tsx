@@ -12,6 +12,7 @@ import {
   POINTS_PER_TURN,
   SKILL_COST,
   SKILL_IDS,
+  SIGHT,
   SKILLS,
   SURVIVOR_EVENTS,
   VIRAL_EVENTS,
@@ -30,6 +31,7 @@ const SECTIONS = [
   { id: "items", title: "Items" },
   { id: "skills", title: "Viral skills" },
   { id: "events", title: "Random events" },
+  { id: "house", title: "House rules" },
 ] as const;
 
 const NODES: { kind: DiscKind; name: string; text: string }[] = [
@@ -211,6 +213,22 @@ export default function Rules() {
               ])}
             />
           ))}
+        </Section>
+
+        <Section index={7}>
+          <p className="max-w-prose">These are not in the box. Turn them on when you set up a game.</p>
+          <Points>
+            <li>
+              <strong>Darkness:</strong> healthy survivors see the Viral only while it is within {SIGHT} steps of one of
+              them. After that, a mark shows where it was last seen.
+            </li>
+            <li>
+              <strong>Known keycards:</strong> every keycard house is read out in the first round. Games are shorter.
+            </li>
+            <li>
+              <strong>Quiet nodes:</strong> nothing happens on purple nodes.
+            </li>
+          </Points>
         </Section>
       </div>
     </main>

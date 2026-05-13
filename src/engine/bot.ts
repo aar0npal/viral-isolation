@@ -21,6 +21,7 @@ import {
   viralDice,
   weaponsOf,
 } from "./queries";
+import { inTheDark } from "./darkness";
 import { chanceToRoll } from "./odds";
 import type { SkillId } from "./skills";
 import { canLearn } from "./skills";
@@ -37,6 +38,10 @@ export type BotLevel = (typeof BOT_LEVELS)[number];
 
 /** Picks a move using only what this player could see at a real table. Relaxed bots wander off now and then. Ruthless ones weigh the odds. */
 export function chooseAction(state: GameState, id: PlayerId, level: BotLevel = "sharp"): Action {
+  return choose(inTheDark(state, id), id, level);
+}
+
+function choose(state: GameState, id: PlayerId, level: BotLevel): Action {
   const me = getPlayer(state, id);
   const { phase } = state;
   if (phase.kind === "defend") return { type: "defend", player: id, item: weaponsOf(me as Survivor)[0] ?? null };
