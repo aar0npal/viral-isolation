@@ -3,7 +3,9 @@ import type { ItemId, Survivor } from "../engine";
 import { ITEMS } from "../engine";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { Key } from "../ui/Key";
 import { useMedia } from "../ui/useMedia";
+import { useShortcut } from "../ui/useShortcut";
 
 interface HandProps {
   survivor: Survivor;
@@ -36,11 +38,12 @@ export function Hand({ survivor, onPlay, verb = "Use" }: HandProps) {
             />
           </li>
         ))}
-        {cards.map(({ item, key }) => {
+        {cards.map(({ item, key }, i) => {
           const play = onPlay(item);
           const { name, effect, when } = ITEMS[item];
           return (
             <li key={key} className="animate-rise group relative">
+              <CardKey number={i + 1} play={play} />
               <button
                 type="button"
                 disabled={!play && !touch}
@@ -106,5 +109,17 @@ function CardDialog({ item, verb, play, onClose }: CardDialogProps) {
         </div>
       </div>
     </Dialog>
+  );
+}
+
+/** The number key that plays a card, shown above it. */
+function CardKey({ number, play }: { number: number; play: (() => void) | null }) {
+  useShortcut(String(number), play);
+  return (
+    play && (
+      <span className="bg-ink pointer-events-none absolute -top-3 -right-1 z-10 hidden rounded-sm leading-none pointer-fine:block">
+        <Key>{String(number)}</Key>
+      </span>
+    )
   );
 }

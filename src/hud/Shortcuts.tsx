@@ -6,6 +6,7 @@ const KEYS = [
   { keys: ["E"], text: "End your turn" },
   { keys: ["↑", "↓", "←", "→"], text: "Choose a node" },
   { keys: ["Enter"], text: "Walk to the chosen node" },
+  { keys: ["1", "2", "3"], text: "Play that card" },
   { keys: ["Z"], text: "Take back a step" },
   { keys: ["M"], text: "Show the whole board" },
   { keys: ["L"], text: "Open the game log" },
