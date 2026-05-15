@@ -50,9 +50,19 @@ export function Figure({ role, look, infected = false, hat, stride }: FigureProp
           }}
         >
           <Inked geometry={body[part]} fine />
+          {part === "head" && undead && <Eyes />}
           {part === "head" && headwear && <Inked geometry={headwear} fine />}
         </group>
       ))}
     </group>
   );
 }
+
+/** Eyes that catch the light, so you see the undead coming on the darkest night. */
+const Eyes = () =>
+  [-0.1, 0.1].map((x) => (
+    <mesh key={x} position={[x, 0.28, 0.25]} scale={[0.042, 0.06, 0.03]}>
+      <sphereGeometry args={[1, 8, 6]} />
+      <meshBasicMaterial color="#fff27a" />
+    </mesh>
+  ));
