@@ -110,13 +110,13 @@ export default function NewGame() {
   };
 
   return (
-    <main className="animate-page short:grid-cols-2 grid min-h-dvh grid-rows-[minmax(16rem,1fr)_auto] lg:grid-cols-[1fr_28rem] lg:grid-rows-1 short:grid-rows-1">
+    <main className="animate-page short:grid-cols-2 grid min-h-dvh grid-rows-[minmax(16rem,1fr)_auto] wide:grid-cols-[1fr_28rem] wide:grid-rows-1 short:grid-rows-1">
       <section
         aria-label="Character"
         className={`relative isolate overflow-hidden transition-colors duration-500 ${seat.role === "viral" ? "bg-[#1d2a1b]" : "bg-[#1c2230]"}`}
       >
         <div className="to-ink absolute inset-0 -z-10 bg-radial from-transparent to-85%" />
-        <div className="absolute inset-0 bottom-24 lg:bottom-28 short:bottom-20">
+        <div className="absolute inset-0 bottom-24 wide:bottom-28 short:bottom-20">
           <Suspense
             fallback={
               <img src={portraitSrc(seat.role, seat.look)} alt="" className="mx-auto h-full max-h-60 object-contain" />
@@ -152,11 +152,11 @@ export default function NewGame() {
             Remove {seat.name}
           </button>
         )}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 text-center lg:p-8" aria-live="polite">
-          <h1 className="font-title text-4xl leading-none text-white drop-shadow-[0_3px_0_#000] lg:text-6xl short:text-3xl">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 text-center wide:p-8" aria-live="polite">
+          <h1 className="font-title text-4xl leading-none text-white drop-shadow-[0_3px_0_#000] wide:text-6xl short:text-3xl">
             {title}
           </h1>
-          <p className="text-bone/85 mx-auto mt-1 max-w-md text-lg leading-tight lg:text-xl">{about}</p>
+          <p className="text-bone/85 mx-auto mt-1 max-w-md text-lg leading-tight wide:text-xl">{about}</p>
           {played > 0 && (
             <p className="text-gate mt-1 text-lg leading-tight font-semibold">
               {won} of {played} {played === 1 ? "game" : "games"} won
@@ -165,7 +165,7 @@ export default function NewGame() {
         </div>
       </section>
 
-      <div className="bg-night grid content-end gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 lg:content-center lg:gap-5 short:max-h-dvh short:content-start short:overflow-y-auto">
+      <div className="bg-night grid content-end gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 wide:content-center wide:gap-5 short:max-h-dvh short:content-start short:overflow-y-auto">
         <ul className="grid grid-cols-5 gap-1.5" aria-label="Players">
           {seats.map((other) => (
             <li key={other.id}>
@@ -218,7 +218,7 @@ export default function NewGame() {
           />
         </div>
 
-        <div className="grid min-h-33 content-start gap-2 lg:min-h-0">
+        <div className="grid min-h-33 content-start gap-2 wide:min-h-0">
           <Segmented
             label="Wardrobe"
             value={rack}
@@ -229,7 +229,7 @@ export default function NewGame() {
             onChange={setRack}
           />
           {rack === "characters" ? (
-            <ul className="grid grid-cols-8 gap-1 lg:grid-cols-4 lg:gap-2" aria-label="Characters">
+            <ul className="grid grid-cols-8 gap-1 wide:grid-cols-4 wide:gap-2" aria-label="Characters">
               {looks.map((option, i) => (
                 <li key={option.title}>
                   <button

@@ -17,6 +17,9 @@
 /* Phones held sideways. */
 @custom-variant short (@media (orientation: landscape) and (max-height: 520px));
 
+/* Room for two columns: big screens, and tablets held sideways. */
+@custom-variant wide (@media (min-width: 64rem) or ((orientation: landscape) and (min-width: 48rem) and (min-height: 521px)));
+
 /* The art bible's palette: dark, cool and muted. Bright colours only mark things that matter. */
 @theme {
   --color-ink: #0b0a0f;
