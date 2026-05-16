@@ -2,7 +2,7 @@ import { Canvas } from "@react-three/fiber";
 import type { Ref } from "react";
 import { Suspense } from "react";
 import type { NodeId } from "../board/board";
-import type { GameView, Player, Routes } from "../engine";
+import type { GameView, Player, PlayerId, Routes } from "../engine";
 import { isActive, isSurvivor, survivors, viral } from "../engine";
 import { useSettings } from "../ui/settings";
 import { actsFor } from "./acts";
@@ -54,7 +54,12 @@ interface GameSceneProps {
   speech: { id: number; who: string; text: string } | null;
   onReady: () => void;
   shutter: Ref<Shutter>;
+  /** Where everybody has walked, for a replay. */
+  paths?: ReadonlyMap<PlayerId, readonly NodeId[]> | undefined;
 }
+
+/** One for each survivor. The Viral leaves green. */
+const PATH_COLORS = ["#ffe27a", "#7ac8ff", "#ff9ad5", "#ffa45e"];
 
 const byNode = (players: readonly Player[]) => Map.groupBy(players, (player) => player.pos);
 
@@ -72,6 +77,7 @@ export function GameScene({
   speech,
   onReady,
   shutter,
+  paths,
 }: GameSceneProps) {
   const players = state.order
     .map((id) => state.players[id]!)
@@ -137,6 +143,15 @@ export function GameScene({
       {"trail" in state.phase && (
         <Trail trail={state.phase.trail} color={viewed?.role === "viral" ? "#6fe04f" : "#f3ead8"} />
       )}
+      {paths &&
+        [...paths].map(([id, path], i) => (
+          <Trail
+            key={id}
+            trail={path}
+            color={state.players[id]!.role === "viral" ? "#6fe04f" : PATH_COLORS[i]!}
+            lane={i - 2}
+          />
+        ))}
       <Rolls state={state} />
       <Goals view={state} />
       {state.viewer === viralId && <Scent view={state} />}

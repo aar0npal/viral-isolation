@@ -1,4 +1,5 @@
-import type { GameState } from "../engine";
+import type { NodeId } from "../board/board";
+import type { GameState, PlayerId } from "../engine";
 import { applyAction, createGame, viewFor } from "../engine";
 import type { SavedGame } from "./save";
 import type { Session } from "./session";
@@ -83,6 +84,19 @@ export class ReplaySession implements Session {
     if (direction === 1) while (to < this.length && turnOf(to) === turnOf(this.#at)) to++;
     else while (to > 0 && turnOf(to - 1) === turnOf(to)) to--;
     this.seek(to);
+  }
+
+  /** Every node each player has stood on so far, in order. */
+  get paths(): ReadonlyMap<PlayerId, readonly NodeId[]> {
+    const paths = new Map<PlayerId, NodeId[]>();
+    for (const { players } of this.#states.slice(0, this.#at + 1)) {
+      for (const { id, pos } of Object.values(players)) {
+        const path = paths.get(id) ?? [];
+        if (path.at(-1) !== pos) path.push(pos);
+        paths.set(id, path);
+      }
+    }
+    return paths;
   }
 
   /** The moments worth watching again: bites, blows and escapes. */

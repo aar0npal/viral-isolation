@@ -6,8 +6,14 @@ import { useShortcut } from "../ui/useShortcut";
 
 const SPEEDS = [1, 2, 4];
 
+interface ReplayBarProps {
+  replay: ReplaySession;
+  paths: boolean;
+  onPaths: (on: boolean) => void;
+}
+
 /** Play, pause and jump around in a finished game. */
-export function ReplayBar({ replay }: { replay: ReplaySession }) {
+export function ReplayBar({ replay, paths, onPaths }: ReplayBarProps) {
   const position = useSyncExternalStore(replay.subscribe, () => replay.position);
   const playing = useSyncExternalStore(replay.subscribe, () => replay.playing);
   const speed = useSyncExternalStore(replay.subscribe, () => replay.speed);
@@ -56,6 +62,15 @@ export function ReplayBar({ replay }: { replay: ReplaySession }) {
           onClick={highlight}
         >
           <Icon name="bolt" />
+        </Button>
+        <Button
+          className="px-3"
+          aria-label="Show where everybody walked"
+          aria-pressed={paths}
+          variant={paths ? "primary" : "ghost"}
+          onClick={() => onPaths(!paths)}
+        >
+          <Icon name="route" />
         </Button>
       </div>
       <Button

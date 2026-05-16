@@ -20,6 +20,7 @@ function open(game: SavedGame) {
 export function ReplayScreen({ game, leaveTo }: { game: SavedGame; leaveTo: string }) {
   const navigate = useNavigate();
   const [replay] = useState(() => open(game));
+  const [paths, setPaths] = useState(false);
   const start = useCallback(() => replay?.open(), [replay]);
   useEffect(() => () => replay?.close(), [replay]);
 
@@ -30,7 +31,8 @@ export function ReplayScreen({ game, leaveTo }: { game: SavedGame; leaveTo: stri
       onReady={start}
       onAgain={null}
       onLeave={() => void navigate(leaveTo)}
-      controls={<ReplayBar replay={replay} />}
+      controls={<ReplayBar replay={replay} paths={paths} onPaths={setPaths} />}
+      paths={paths ? replay.paths : undefined}
     />
   );
 }

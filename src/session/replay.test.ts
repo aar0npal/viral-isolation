@@ -56,6 +56,13 @@ describe("a replay", () => {
     expect(replay.position).toBe(moves.length);
   });
 
+  test("follows everybody's path up to this moment", () => {
+    replay.seek(0);
+    expect([...replay.paths.values()].map((path) => path.length)).toEqual([1, 1, 1]);
+    replay.seek(Infinity);
+    for (const [id, path] of replay.paths) expect(path.at(-1)).toBe(end.players[id]!.pos);
+  });
+
   test("never leaves the game", () => {
     replay.seek(-5);
     expect(replay.position).toBe(0);

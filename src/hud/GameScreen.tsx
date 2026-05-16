@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { NodeId } from "../board/board";
 import { getNode } from "../board/board";
-import type { Action, GameView, LogEntry, Player } from "../engine";
+import type { Action, GameView, LogEntry, Player, PlayerId } from "../engine";
 import {
   chanceOfVisit,
   currentPlayer,
@@ -58,6 +58,8 @@ interface GameScreenProps {
   /** Where to watch this game again, once it is over. */
   replay?: string;
   setup?: Setup;
+  /** Where everybody has walked, for a replay. */
+  paths?: ReadonlyMap<PlayerId, readonly NodeId[]> | undefined;
 }
 
 /** What the acting player may click on the board. */
@@ -85,7 +87,7 @@ type Drama = "infect" | "kill" | "block" | "blocked" | "escape";
 const DRAMA: ReadonlySet<string> = new Set<Drama>(["infect", "kill", "block", "blocked", "escape"]);
 const isDrama = (entry: LogEntry): entry is Extract<LogEntry, { player: string }> => DRAMA.has(entry.type);
 
-export function GameScreen({ session, onReady, onAgain, onLeave, controls, replay, setup }: GameScreenProps) {
+export function GameScreen({ session, onReady, onAgain, onLeave, controls, replay, setup, paths }: GameScreenProps) {
   const { view, acting, notice, connected } = useSnapshot(session);
   const banner = useStory(session);
   const { walking, walk } = useWalk(session);
@@ -170,6 +172,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           speech={speech}
           onReady={showVillage}
           shutter={camera}
+          paths={paths}
         />
       </div>
 
