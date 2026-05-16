@@ -7,12 +7,17 @@ import { SnapshotStore } from "./session";
 /** Pause after a move, in milliseconds at normal speed. */
 const PAUSE = { step: 330, other: 1000 };
 
+/** Moves shown before a highlight. */
+const LEAD = 2;
+const HIGHLIGHTS: ReadonlySet<string> = new Set(["infect", "kill", "block", "escape"]);
+
 /** Plays a finished game again from its moves. It can jump to any moment. */
 export class ReplaySession implements Session {
   readonly mode = "local";
   /** The game after every move. The first entry is the opening position. */
   readonly #states: GameState[];
   readonly #moves: SavedGame["moves"];
+  readonly #highlights: number[];
   #store = new SnapshotStore();
   #timer: ReturnType<typeof setTimeout> | undefined;
   #at = 0;
@@ -23,6 +28,10 @@ export class ReplaySession implements Session {
     this.#moves = moves;
     let state = createGame(seats, seed, rules);
     this.#states = [state, ...moves.map(({ by, action }) => (state = applyAction(state, by, action)))];
+    this.#highlights = this.#states.flatMap((after, at) => {
+      const since = this.#states[at - 1]?.nextLogId ?? Infinity;
+      return after.log.some((entry) => entry.id >= since && HIGHLIGHTS.has(entry.type)) ? [at] : [];
+    });
     this.#publish();
   }
 
@@ -74,6 +83,17 @@ export class ReplaySession implements Session {
     if (direction === 1) while (to < this.length && turnOf(to) === turnOf(this.#at)) to++;
     else while (to > 0 && turnOf(to - 1) === turnOf(to)) to--;
     this.seek(to);
+  }
+
+  /** The moments worth watching again: bites, blows and escapes. */
+  get highlights(): readonly number[] {
+    return this.#highlights;
+  }
+
+  /** Jumps to just before the next highlight, so it plays out in full. */
+  skipToHighlight() {
+    const next = this.#highlights.find((at) => at - LEAD > this.#at);
+    this.seek(next === undefined ? this.length : next - LEAD);
   }
 
   #queue() {

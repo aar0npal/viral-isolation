@@ -15,6 +15,8 @@ export function ReplayBar({ replay }: { replay: ReplaySession }) {
   const toggle = () => (playing ? replay.close() : replay.open());
   const back = () => replay.skipTurn(-1);
   const ahead = () => replay.skipTurn(1);
+  const highlight = () => replay.skipToHighlight();
+  useShortcut("h", highlight);
   useShortcut(" ", toggle);
   useShortcut("arrowleft", back);
   useShortcut("arrowright", ahead);
@@ -29,8 +31,14 @@ export function ReplayBar({ replay }: { replay: ReplaySession }) {
         max={replay.length}
         value={position}
         onChange={(event) => replay.seek(Number(event.target.value))}
+        list="highlights"
         className="accent-blood h-11 w-full cursor-pointer sm:order-1 sm:w-auto sm:grow"
       />
+      <datalist id="highlights">
+        {replay.highlights.map((at) => (
+          <option key={at} value={at} />
+        ))}
+      </datalist>
       <div className="flex gap-2">
         <Button className="px-3" aria-label="Previous turn" disabled={position === 0} onClick={back}>
           <Icon name="previous" />
@@ -40,6 +48,14 @@ export function ReplayBar({ replay }: { replay: ReplaySession }) {
         </Button>
         <Button className="px-3" aria-label="Next turn" disabled={position === replay.length} onClick={ahead}>
           <Icon name="next" />
+        </Button>
+        <Button
+          className="px-3"
+          aria-label="Next bite, block or escape"
+          disabled={position === replay.length}
+          onClick={highlight}
+        >
+          <Icon name="bolt" />
         </Button>
       </div>
       <Button

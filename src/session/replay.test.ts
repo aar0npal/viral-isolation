@@ -44,6 +44,18 @@ describe("a replay", () => {
     expect(view().turn).toBe(1);
   });
 
+  test("jumps from highlight to highlight, then to the end", () => {
+    expect(replay.highlights.length).toBeGreaterThan(0);
+    replay.seek(0);
+    const stops = replay.highlights.map(() => {
+      replay.skipToHighlight();
+      return replay.position;
+    });
+    expect(stops).toEqual(stops.toSorted((a, b) => a - b));
+    for (let i = 0; i < 3; i++) replay.skipToHighlight();
+    expect(replay.position).toBe(moves.length);
+  });
+
   test("never leaves the game", () => {
     replay.seek(-5);
     expect(replay.position).toBe(0);
