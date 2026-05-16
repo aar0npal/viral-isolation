@@ -17,6 +17,7 @@ import { Birds } from "./Birds";
 import { Cat } from "./Cat";
 import { CameraRig } from "./CameraRig";
 import { ObstaclePiece, Target } from "./Markers";
+import { Mist } from "./Mist";
 import { Piece } from "./Piece";
 import { Ready } from "./Ready";
 import { Rolls } from "./Rolls";
@@ -140,6 +141,7 @@ export function GameScene({
       <Goals view={state} />
       {state.viewer === viralId && <Scent view={state} />}
       {!simple && <Motes />}
+      {!simple && night > 0.4 && <Mist night={night - 0.3} />}
       <Lanterns night={night} />
       <Birds />
       <Cat />
