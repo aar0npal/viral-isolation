@@ -42,8 +42,7 @@ export function PhotoMode({ camera, film, onFilm, onClose }: PhotoModeProps) {
       )}
       <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         {canFilter && (
-          <div
-            role="group"
+          <fieldset
             aria-label="Film"
             className="scrollbar-none absolute inset-x-0 bottom-full flex gap-2 overflow-x-auto px-4 sm:justify-center"
           >
@@ -58,7 +57,7 @@ export function PhotoMode({ camera, film, onFilm, onClose }: PhotoModeProps) {
                 {name}
               </Button>
             ))}
-          </div>
+          </fieldset>
         )}
         <button
           type="button"

@@ -90,9 +90,7 @@ export default function Daily() {
               </Button>
             )}
           </div>
-          <p role="status" className="sr-only">
-            {copied && "The result is copied."}
-          </p>
+          <output className="sr-only">{copied && "The result is copied."}</output>
         </div>
       </section>
 

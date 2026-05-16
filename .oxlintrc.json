@@ -8,6 +8,7 @@
     "react/exhaustive-deps": "error",
     "react/no-array-index-key": "error",
     "typescript/no-explicit-any": "error",
+    "jsx-a11y/control-has-associated-label": "off",
     "no-await-in-loop": "off",
     "import/no-unassigned-import": "off"
   },

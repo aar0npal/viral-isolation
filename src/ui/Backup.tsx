@@ -3,16 +3,17 @@ import { makeBackup, restoreBackup } from "../session/backup";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 
+const save = () => {
+  const url = URL.createObjectURL(new Blob([makeBackup()], { type: "application/json" }));
+  Object.assign(document.createElement("a"), { href: url, download: "viral-isolation-backup.json" }).click();
+  URL.revokeObjectURL(url);
+};
+
 /** Moves games, medals and settings to another browser as a file. */
 export function Backup() {
   const picker = useRef<HTMLInputElement>(null);
   const [failed, setFailed] = useState(false);
 
-  const save = () => {
-    const url = URL.createObjectURL(new Blob([makeBackup()], { type: "application/json" }));
-    Object.assign(document.createElement("a"), { href: url, download: "viral-isolation-backup.json" }).click();
-    URL.revokeObjectURL(url);
-  };
   const restore = async (file: File | undefined) => {
     if (!file) return;
     if (restoreBackup(await file.text())) location.reload();
