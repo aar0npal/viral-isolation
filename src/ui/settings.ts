@@ -14,6 +14,8 @@ const settingsSchema = z.object({
   dice: z.enum(["bone", "blood", "slime", "ink"]).default("bone"),
   /** Simple graphics save the battery. */
   graphics: z.enum(["full", "simple"]).default("full"),
+  /** On top of what the device asks for. */
+  lessMotion: z.boolean().default(false),
   seenHints: z.array(z.string()).default([]),
   /** Whether the village cat knows this player. She gives her friends a hat. */
   petted: z.boolean().default(false),
@@ -29,6 +31,7 @@ const DEFAULTS: Settings = {
   textSize: "normal",
   dice: "bone",
   graphics: "full",
+  lessMotion: false,
   seenHints: [],
   petted: false,
 };
@@ -56,13 +59,15 @@ const subscribe = (listener: () => void) => {
 export function changeSettings(patch: Partial<Settings>) {
   settings = { ...settings, ...patch };
   writeStored(KEY, settings);
-  applyTextSize();
+  applySettings();
   for (const listener of listeners) listener();
 }
 
-/** Every size in the app is in rem, so the root size scales them all. */
-export function applyTextSize() {
-  document.documentElement.style.fontSize = TEXT_SIZES[settings.textSize];
+/** Hands CSS what it needs. Every size in the app is in rem, so the root size scales them all. */
+export function applySettings() {
+  const root = document.documentElement;
+  root.style.fontSize = TEXT_SIZES[settings.textSize];
+  root.toggleAttribute("data-less-motion", settings.lessMotion);
 }
 
 export const getSettings = () => settings;

@@ -97,6 +97,15 @@
   }
 }
 
+:root[data-less-motion] {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @theme {
   --animate-tumble: tumble 520ms var(--ease-out) backwards;
   --animate-banner: banner 2300ms var(--ease-out) both;
