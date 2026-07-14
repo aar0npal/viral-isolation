@@ -26,6 +26,7 @@ import { Loading } from "../ui/Loading";
 import { Portrait } from "../ui/Portrait";
 import { useSettings } from "../ui/settings";
 import { useShortcut } from "../ui/useShortcut";
+import { useTitle } from "../ui/useTitle";
 import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
 import { BoardKeys } from "./BoardKeys";
@@ -113,6 +114,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
     setLoading("fading");
     onReady?.();
   }, [onReady]);
+
+  // The tab tells people who looked away that the game waits for them.
+  useTitle(!view ? null : acting ? "Your turn" : view.phase.kind === "over" ? "Game over" : `Round ${view.round}`);
 
   if (!view) return <Loading label="Joining the game" />;
 

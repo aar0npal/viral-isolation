@@ -15,6 +15,7 @@ import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
 import { Segmented } from "../ui/Segmented";
 import { useShortcut } from "../ui/useShortcut";
+import { useTitle } from "../ui/useTitle";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
 
@@ -38,6 +39,7 @@ const START: Seat[] = [
 ];
 
 export default function NewGame() {
+  useTitle("New game");
   const navigate = useNavigate();
   const [last] = useState(loadCast);
   const [seats, setSeats] = useState(last?.seats ?? START);
