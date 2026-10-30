@@ -109,8 +109,8 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const [holder, setHolder] = useState<string | null>(null);
   const { captions } = useSettings();
   useWakeLock();
-  useShortcut("m", () => setOverview(!overview));
-  useShortcut("l", () => setShowLog(!showLog));
+  useShortcut("M", () => setOverview(!overview));
+  useShortcut("L", () => setShowLog(!showLog));
 
   const [loading, setLoading] = useState<"yes" | "fading" | "no">("yes");
   const showVillage = useCallback(() => {

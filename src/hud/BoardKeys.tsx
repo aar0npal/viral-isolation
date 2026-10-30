@@ -18,10 +18,10 @@ export function BoardKeys({ from, nodes, aimed, onAim, onPick }: BoardKeysProps)
     const next = nextNode(current ?? from, nodes, direction);
     if (next) onAim(next);
   };
-  useShortcut("arrowup", push("up"));
-  useShortcut("arrowdown", push("down"));
-  useShortcut("arrowleft", push("left"));
-  useShortcut("arrowright", push("right"));
-  useShortcut("enter", current ? () => onPick(current) : null);
+  useShortcut("ArrowUp", push("up"));
+  useShortcut("ArrowDown", push("down"));
+  useShortcut("ArrowLeft", push("left"));
+  useShortcut("ArrowRight", push("right"));
+  useShortcut("Enter", current ? () => onPick(current) : null);
   return null;
 }

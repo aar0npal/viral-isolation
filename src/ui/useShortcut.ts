@@ -1,17 +1,13 @@
-import { useEffect, useEffectEvent } from "react";
+import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
+import { useHotkeys } from "@tanstack/react-hotkeys";
 
-/** Runs `action` on a key press. Ignored while someone types, holds a modifier or has a dialog open. */
-export function useShortcut(key: string, action: (() => void) | null) {
-  const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (!action || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key.toLowerCase() !== key || document.querySelector("dialog[open]")) return;
-    if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select")) return;
+/** Runs `action` on a key press. Ignored while someone types or has a dialog open. */
+export function useShortcut(key: RegisterableHotkey, action: (() => void) | null) {
+  const run = (event: KeyboardEvent) => {
+    if (event.repeat || document.querySelector("dialog[open]")) return;
     event.preventDefault();
-    action();
-  });
-  useEffect(() => {
-    const listener = (event: KeyboardEvent) => onKey(event);
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
-  }, []);
+    action?.();
+  };
+  // The library would hold on to the key even with a dialog open, so `run` decides that.
+  useHotkeys([{ hotkey: key, callback: run, options: { enabled: action !== null } }], { preventDefault: false });
 }

@@ -60,7 +60,7 @@ export function ActionPanel(props: PanelProps) {
 }
 
 function UndoButton({ undo }: { undo: () => void }) {
-  useShortcut("z", undo);
+  useShortcut("Z", undo);
   return (
     <Button onClick={undo}>
       <Icon name="undo" />
@@ -113,8 +113,8 @@ function RollButtons({ view, send }: Pick<PanelProps, "view" | "send">) {
   const bites = biteable(view).length > 0;
   const roll = () => send({ type: "roll" });
   const stay = () => send({ type: "skip" });
-  useShortcut("r", roll);
-  useShortcut("s", canSkip(view) ? stay : null);
+  useShortcut("R", roll);
+  useShortcut("S", canSkip(view) ? stay : null);
   return (
     <div className="flex flex-wrap gap-2">
       <Button variant="primary" className="min-h-14 px-6 text-2xl" onClick={roll}>
@@ -174,7 +174,7 @@ function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
   const canTrade = friends.length > 0 && me.items.length + me.keycards > 0;
   const mustEnd = view.phase.kind === "moving" && legalSteps(view).length === 0;
 
-  useShortcut("e", mustEnd ? () => send({ type: "end" }) : null);
+  useShortcut("E", mustEnd ? () => send({ type: "end" }) : null);
 
   return (
     <>

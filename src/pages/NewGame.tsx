@@ -81,8 +81,8 @@ export default function NewGame() {
     wear(((seat.look - 1 + by + looks.length) % looks.length) + 1);
     sfx.play("card");
   };
-  useShortcut("arrowleft", () => turn(-1));
-  useShortcut("arrowright", () => turn(1));
+  useShortcut("ArrowLeft", () => turn(-1));
+  useShortcut("ArrowRight", () => turn(1));
 
   /** New faces and hats for everybody. Names and seats stay. */
   const mixUp = () => {

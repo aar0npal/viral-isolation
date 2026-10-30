@@ -112,13 +112,17 @@ function CardDialog({ item, verb, play, onClose }: CardDialogProps) {
   );
 }
 
+const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+
 /** The number key that plays a card, shown above it. */
 function CardKey({ number, play }: { number: number; play: (() => void) | null }) {
-  useShortcut(String(number), play);
+  const digit = DIGITS[number - 1];
+  useShortcut(digit ?? "9", digit ? play : null);
   return (
-    play && (
+    play &&
+    digit && (
       <span className="bg-ink pointer-events-none absolute -top-3 -right-1 z-10 hidden rounded-sm leading-none pointer-fine:block">
-        <Key>{String(number)}</Key>
+        <Key>{digit}</Key>
       </span>
     )
   );

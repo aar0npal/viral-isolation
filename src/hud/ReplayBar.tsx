@@ -22,10 +22,10 @@ export function ReplayBar({ replay, paths, onPaths }: ReplayBarProps) {
   const back = () => replay.skipTurn(-1);
   const ahead = () => replay.skipTurn(1);
   const highlight = () => replay.skipToHighlight();
-  useShortcut("h", highlight);
-  useShortcut(" ", toggle);
-  useShortcut("arrowleft", back);
-  useShortcut("arrowright", ahead);
+  useShortcut("H", highlight);
+  useShortcut("Space", toggle);
+  useShortcut("ArrowLeft", back);
+  useShortcut("ArrowRight", ahead);
 
   return (
     <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">

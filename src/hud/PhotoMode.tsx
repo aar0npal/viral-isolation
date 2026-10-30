@@ -34,7 +34,7 @@ export function PhotoMode({ camera, film, onFilm, onClose }: PhotoModeProps) {
     const photo = await camera.current?.shoot(film);
     if (photo) await savePicture(photo);
   };
-  useShortcut("escape", onClose);
+  useShortcut("Escape", onClose);
   return (
     <>
       {flash > 0 && (
