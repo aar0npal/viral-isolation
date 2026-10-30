@@ -114,6 +114,7 @@
   --animate-reveal: reveal 2300ms var(--ease-out) both;
   --animate-flash: flash 420ms ease-out both;
   --animate-sweep: sweep 1250ms both;
+  --animate-total: total 950ms var(--ease-out) both;
   --animate-balloon: balloon 2000ms var(--ease-out) both;
   --animate-rise: rise 220ms var(--ease-out) backwards;
 
@@ -176,6 +177,25 @@
     }
     100% {
       transform: translateX(100%) skewX(-8deg);
+    }
+  }
+  @keyframes total {
+    0% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    22% {
+      transform: scale(1.12);
+      opacity: 1;
+    }
+    34%,
+    80% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-14px);
+      opacity: 0;
     }
   }
   @keyframes flip {

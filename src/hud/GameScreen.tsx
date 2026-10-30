@@ -20,7 +20,6 @@ import type { Shutter } from "../scene/Shutter";
 import type { Setup } from "../session/save";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
-import { Dice } from "../ui/Dice";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
 import { Portrait } from "../ui/Portrait";
@@ -42,9 +41,11 @@ import { PhotoMode } from "./PhotoMode";
 import { PlayerCard } from "./PlayerCard";
 import { Recap } from "./Recap";
 import { Results } from "./Results";
+import { RollTotal } from "./RollTotal";
 import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
 import { dangerLevel, useSnapshot, useStory } from "./useSession";
+import { useRoll } from "./useRoll";
 import { useWakeLock } from "./useWakeLock";
 import { useWalk } from "./useWalk";
 
@@ -92,6 +93,8 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const { view, acting, notice, connected } = useSnapshot(session);
   const banner = useStory(session);
   const { walking, walk } = useWalk(session);
+  const { roll, rolling } = useRoll(view);
+  const [firstRoll] = useState(roll?.id);
   const [spitting, setSpitting] = useState(false);
   const [looking, setLooking] = useState<NodeId | null>(null);
   const [inspected, setInspected] = useState<string | null>(null);
@@ -124,7 +127,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const me: Player | null = acting ? view.players[acting]! : null;
   const shared = session.mode === "local" && Object.values(view.players).filter((player) => !player.bot).length > 1;
   const mustPass = shared && me !== null && me.id !== holder;
-  const choice = me && !mustPass && !walking && !photo ? choiceFor(view, spitting) : null;
+  const choice = me && !mustPass && !walking && !rolling && !photo ? choiceFor(view, spitting) : null;
   const send = (action: Action) => {
     setSpitting(false);
     setInspected(null);
@@ -149,7 +152,6 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         : viewer.items.at(-1)
       : undefined;
   const lastTurn = view.log.findLast((entry) => entry.type === "turn");
-  const lastRoll = view.log.findLast((entry) => entry.type === "roll" || entry.type === "turn");
   const spoken = view.log.slice(-6).flatMap((entry) => {
     const line = lineFor(entry, view);
     return line ? [{ id: entry.id, who: line.who.id, text: line.text }] : [];
@@ -264,6 +266,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           view.phase.kind === "ready" &&
           loading === "no" &&
           lastTurn && <TurnCard key={lastTurn.id} player={me} view={view} />}
+        {roll && !rolling && roll.id !== firstRoll && <RollTotal key={roll.id} roll={roll} view={view} />}
         <Notice notice={notice} connected={connected} />
 
         <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
@@ -282,7 +285,6 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           )}
           {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            {lastRoll?.type === "roll" && <Dice id={lastRoll.id} dice={lastRoll.dice} steps={lastRoll.steps} />}
             {controls ??
               (me ? (
                 mustPass ? (

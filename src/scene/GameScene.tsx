@@ -152,7 +152,7 @@ export function GameScene({
             lane={i - 2}
           />
         ))}
-      <Rolls state={state} />
+      <Rolls view={state} />
       <Goals view={state} />
       {state.viewer === viralId && <Scent view={state} />}
       {!simple && <Motes />}

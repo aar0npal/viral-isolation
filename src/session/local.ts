@@ -4,7 +4,7 @@ import type { Session } from "./session";
 import { SnapshotStore } from "./session";
 
 /** Long enough to follow what a bot does, short enough not to bore. */
-const BOT_DELAY = { step: 330, other: 900 };
+const BOT_DELAY = { step: 330, afterRoll: 1150, other: 900 };
 
 /** One action and who took it. A seed and a list of these rebuild any game exactly. */
 export interface Move {
@@ -133,9 +133,14 @@ export class LocalSession implements Session {
     const bot = actors(this.#state).find((id) => getPlayer(this.#state, id).bot);
     if (!bot) return;
     const action = chooseAction(this.#state, bot, this.#level);
-    const delay = action.type === "step" ? BOT_DELAY.step : BOT_DELAY.other;
-    this.#timer = setTimeout(() => this.#apply(bot, action), delay * this.#pace);
+    this.#timer = setTimeout(() => this.#apply(bot, action), pauseBefore(action, this.#state) * this.#pace);
   }
+}
+
+function pauseBefore(action: Action, { phase }: GameState) {
+  if (action.type !== "step") return BOT_DELAY.other;
+  const first = phase.kind === "moving" && phase.trail.length === 1;
+  return first ? BOT_DELAY.afterRoll : BOT_DELAY.step;
 }
 
 /** A step that told nobody anything new: no card, no dice, no event, and the walk goes on. */

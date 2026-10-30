@@ -1,12 +1,11 @@
 import { useState } from "react";
-import type { GameState } from "../engine";
+import type { GameView } from "../engine";
 import { DiceRoll } from "./Dice3D";
 
 /** Shows the newest roll of this visit. A roll from before a reload stays in the past. */
-export function Rolls({ state }: { state: GameState }) {
-  const [since] = useState(() => state.log.at(-1)?.id ?? 0);
-  const roll = state.log.findLast((entry) => entry.type === "roll");
-  const start = "trail" in state.phase ? state.phase.trail[0] : undefined;
-  if (!roll || roll.id <= since || !start) return null;
-  return <DiceRoll key={roll.id} dice={roll.dice} node={start} />;
+export function Rolls({ view }: { view: GameView }) {
+  const [since] = useState(() => view.log.at(-1)?.id ?? 0);
+  const roll = view.log.findLast((entry) => entry.type === "roll");
+  if (!roll || roll.id <= since) return null;
+  return <DiceRoll key={roll.id} dice={roll.dice} mine={roll.player === view.viewer} />;
 }
