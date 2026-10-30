@@ -19,7 +19,7 @@ const buildStone = () =>
 
 /** Rises beside the node where a survivor fell. They keep their hat. */
 export function Grave({ survivor }: { survivor: Survivor }) {
-  const stone = useMemo(buildStone, []);
+  const stone = useMemo(() => buildStone(), []);
   const hat = hatGeometry(survivor.hat);
   const ref = useRef<Group>(null);
   const [x, y, z] = toWorld(getNode(survivor.pos));

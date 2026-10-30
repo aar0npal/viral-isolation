@@ -44,8 +44,8 @@ const STROLL = 1.5;
 
 /** The village cat. She wanders where she likes, takes no part in the game, and can be petted. */
 export function Cat() {
-  const body = useMemo(buildBody, []);
-  const tail = useMemo(buildTail, []);
+  const body = useMemo(() => buildBody(), []);
+  const tail = useMemo(() => buildTail(), []);
   const [pets, setPets] = useState(0);
   const root = useRef<Group>(null);
   const tailEnd = useRef<Group>(null);

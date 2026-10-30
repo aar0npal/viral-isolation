@@ -71,7 +71,7 @@ function plankTexture() {
 /** A slab under the board, so it reads as a table-top diorama. */
 function Base() {
   const skirt = useMemo(() => buildSkirt(), []);
-  const planks = useMemo(plankTexture, []);
+  const planks = useMemo(() => plankTexture(), []);
   return (
     <>
       <mesh geometry={skirt}>

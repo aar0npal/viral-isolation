@@ -31,7 +31,7 @@ function glowTexture() {
 /** Lantern light on the ground. It grows with the night, and one draw call covers the village. */
 export function Lanterns({ night }: { night: number }) {
   const material = useRef<MeshBasicMaterial>(null);
-  const map = useMemo(glowTexture, []);
+  const map = useMemo(() => glowTexture(), []);
   useFrame(({ clock }, delta) => {
     if (!material.current) return;
     const flicker = Math.sin(clock.elapsedTime * 7) * 0.02 + Math.sin(clock.elapsedTime * 2.3) * 0.03;

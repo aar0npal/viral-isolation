@@ -18,7 +18,7 @@ const buildCard = () =>
 
 /** A keycard turning above a house whose secret is out. */
 function Keycard({ node }: { node: NodeId }) {
-  const geometry = useMemo(buildCard, []);
+  const geometry = useMemo(() => buildCard(), []);
   const ref = useRef<Group>(null);
   const [x, y, z] = toWorld(getNode(node));
   useFrame(({ clock }) => {

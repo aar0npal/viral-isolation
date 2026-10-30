@@ -10,6 +10,7 @@
     "typescript/no-explicit-any": "error",
     "jsx-a11y/control-has-associated-label": "off",
     "no-await-in-loop": "off",
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true }],
     "import/no-unassigned-import": "off"
   },
   "overrides": [{ "files": ["**/*.test.ts"], "rules": { "unicorn/consistent-function-scoping": "off" } }],

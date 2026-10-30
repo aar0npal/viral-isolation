@@ -34,7 +34,7 @@ function softCloud() {
 /** Banks of mist that roll in as the night gets late. */
 export function Mist({ night }: { night: number }) {
   const group = useRef<Group>(null);
-  const cloud = useMemo(softCloud, []);
+  const cloud = useMemo(() => softCloud(), []);
   useFrame(({ clock }) => {
     group.current?.children.forEach((bank, i) => {
       if (!(bank instanceof Sprite)) return;

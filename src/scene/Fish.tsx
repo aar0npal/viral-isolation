@@ -27,7 +27,7 @@ const buildFish = () =>
 
 /** Now and then a fish jumps, each time somewhere else. */
 export function Fish() {
-  const geometry = useMemo(buildFish, []);
+  const geometry = useMemo(() => buildFish(), []);
   const fish = useRef<Group>(null);
   const splash = useRef<Mesh>(null);
   const calm = useReducedMotion();

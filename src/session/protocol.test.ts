@@ -4,15 +4,13 @@ import { actors, applyAction, chooseAction, createGame } from "../engine";
 import { clientMessageSchema } from "./protocol";
 
 test("every action a real game produces survives validation unchanged", () => {
-  const seats = ["a", "b", "c", "d", "z"].map(
-    (id, i): Seat => ({
-      id,
-      name: id,
-      role: id === "z" ? "viral" : "survivor",
-      look: (i % 2) + 1,
-      bot: true,
-    }),
-  );
+  const seats = ["a", "b", "c", "d", "z"].map((id, i): Seat => ({
+    id,
+    name: id,
+    role: id === "z" ? "viral" : "survivor",
+    look: (i % 2) + 1,
+    bot: true,
+  }));
   const seen = new Set<string>();
   for (let seed = 1; seed <= 10; seed++) {
     let state = createGame(seats, seed);

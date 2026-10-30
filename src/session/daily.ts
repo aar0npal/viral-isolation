@@ -37,16 +37,13 @@ export function dailySetup(day: string): Setup {
   for (let i = 0; i < 5; i++) random(rng);
   const hunting = dateOf(day).getDay() === SUNDAY;
   const [names, looks] = [shuffle(rng, NAMES), shuffle(rng, LOOKS)];
-  const survivors = Array.from(
-    { length: randomInt(rng, 2, 4) },
-    (_, i): Seat => ({
-      id: `s${i + 1}`,
-      name: names[i]!,
-      role: "survivor",
-      look: looks[i]!,
-      bot: hunting || i > 0,
-    }),
-  );
+  const survivors = Array.from({ length: randomInt(rng, 2, 4) }, (_, i): Seat => ({
+    id: `s${i + 1}`,
+    name: names[i]!,
+    role: "survivor",
+    look: looks[i]!,
+    bot: hunting || i > 0,
+  }));
   const viral: Seat = {
     id: "viral",
     name: "The Viral",

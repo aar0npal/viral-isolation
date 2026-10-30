@@ -3,16 +3,13 @@ import type { BotLevel, GameState, PlayerId, Seat } from "./index";
 import { actors, applyAction, chooseAction, createGame, isSurvivor } from "./index";
 
 const seats = (survivors: number): Seat[] => [
-  ...Array.from(
-    { length: survivors },
-    (_, i): Seat => ({
-      id: `s${i}`,
-      name: `S${i}`,
-      role: "survivor",
-      look: i + 1,
-      bot: true,
-    }),
-  ),
+  ...Array.from({ length: survivors }, (_, i): Seat => ({
+    id: `s${i}`,
+    name: `S${i}`,
+    role: "survivor",
+    look: i + 1,
+    bot: true,
+  })),
   { id: "z", name: "Viral", role: "viral", look: 1, bot: true },
 ];
 

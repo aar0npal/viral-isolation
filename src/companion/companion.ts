@@ -91,19 +91,17 @@ export type Guest = Pick<CompanionSurvivor, "name" | "look">;
 
 export function startCompanion(guests: readonly Guest[], viralName: string, seed: number): CompanionGame {
   const rng = { rng: seed | 0 };
-  const survivors = guests.map(
-    ({ name, look }, i): CompanionSurvivor => ({
-      id: `survivor-${i + 1}`,
-      name,
-      look,
-      keycardHouse: randomInt(rng, 1, 17),
-      hasKeycard: false,
-      searched: [],
-      status: "healthy",
-      cures: 0,
-      cleanRounds: 0,
-    }),
-  );
+  const survivors = guests.map(({ name, look }, i): CompanionSurvivor => ({
+    id: `survivor-${i + 1}`,
+    name,
+    look,
+    keycardHouse: randomInt(rng, 1, 17),
+    hasKeycard: false,
+    searched: [],
+    status: "healthy",
+    cures: 0,
+    cleanRounds: 0,
+  }));
   const order = [
     ...shuffle(
       rng,
