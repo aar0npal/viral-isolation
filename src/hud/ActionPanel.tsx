@@ -60,12 +60,12 @@ export function ActionPanel(props: PanelProps) {
 }
 
 function UndoButton({ undo }: { undo: () => void }) {
-  useShortcut("Z", undo);
+  useShortcut("undo", undo);
   return (
     <Button onClick={undo}>
       <Icon name="undo" />
       Step back
-      <Key>Z</Key>
+      <Key name="undo" />
     </Button>
   );
 }
@@ -113,13 +113,13 @@ function RollButtons({ view, send }: Pick<PanelProps, "view" | "send">) {
   const bites = biteable(view).length > 0;
   const roll = () => send({ type: "roll" });
   const stay = () => send({ type: "skip" });
-  useShortcut("R", roll);
-  useShortcut("S", canSkip(view) ? stay : null);
+  useShortcut("roll", roll);
+  useShortcut("stay", canSkip(view) ? stay : null);
   return (
     <div className="flex flex-wrap gap-2">
       <Button variant="primary" className="min-h-14 px-6 text-2xl" onClick={roll}>
         {bites ? "Bite" : `Roll ${dice} ${dice === 1 ? "die" : "dice"}`}
-        <Key>R</Key>
+        <Key name="roll" />
       </Button>
       <Button
         className="min-h-14"
@@ -128,7 +128,7 @@ function RollButtons({ view, send }: Pick<PanelProps, "view" | "send">) {
         onClick={stay}
       >
         Stay put
-        <Key>S</Key>
+        <Key name="stay" />
       </Button>
     </div>
   );
@@ -174,7 +174,7 @@ function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
   const canTrade = friends.length > 0 && me.items.length + me.keycards > 0;
   const mustEnd = view.phase.kind === "moving" && legalSteps(view).length === 0;
 
-  useShortcut("E", mustEnd ? () => send({ type: "end" }) : null);
+  useShortcut("end", mustEnd ? () => send({ type: "end" }) : null);
 
   return (
     <>
@@ -193,7 +193,7 @@ function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
         {mustEnd && (
           <Button variant="primary" onClick={() => send({ type: "end" })}>
             End turn
-            <Key>E</Key>
+            <Key name="end" />
           </Button>
         )}
       </div>

@@ -5,7 +5,7 @@ import type { Shutter } from "../scene/Shutter";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { savePicture } from "../ui/savePicture";
-import { useShortcut } from "../ui/useShortcut";
+import { useKey } from "../ui/useShortcut";
 
 /** The same filter works on the page and on the saved picture. */
 const FILMS = [
@@ -34,7 +34,7 @@ export function PhotoMode({ camera, film, onFilm, onClose }: PhotoModeProps) {
     const photo = await camera.current?.shoot(film);
     if (photo) await savePicture(photo);
   };
-  useShortcut("Escape", onClose);
+  useKey("Escape", onClose);
   return (
     <>
       {flash > 0 && (

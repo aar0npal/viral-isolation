@@ -13,5 +13,6 @@ test("buttons stand for keys", () => {
 
 test("a resting stick presses nothing", () => {
   expect(heldKeys(pad([], [0.1, -0.2])).size).toBe(0);
-  expect([...heldKeys(pad([], [-0.9, 0.7]))]).toEqual(["ArrowLeft", "ArrowDown"]);
+  expect([...heldKeys(pad([], [-0.9, 0.2]))]).toEqual(["ArrowLeft"]);
+  expect([...heldKeys(pad([], [0.7, -0.7]))]).toEqual(["E"]);
 });

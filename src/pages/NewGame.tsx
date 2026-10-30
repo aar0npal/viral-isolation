@@ -14,7 +14,7 @@ import { HatRack } from "../ui/HatRack";
 import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
 import { Segmented } from "../ui/Segmented";
-import { useShortcut } from "../ui/useShortcut";
+import { useKey } from "../ui/useShortcut";
 import { useTitle } from "../ui/useTitle";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
@@ -81,8 +81,8 @@ export default function NewGame() {
     wear(((seat.look - 1 + by + looks.length) % looks.length) + 1);
     sfx.play("card");
   };
-  useShortcut("ArrowLeft", () => turn(-1));
-  useShortcut("ArrowRight", () => turn(1));
+  useKey("ArrowLeft", () => turn(-1));
+  useKey("ArrowRight", () => turn(1));
 
   /** New faces and hats for everybody. Names and seats stay. */
   const mixUp = () => {

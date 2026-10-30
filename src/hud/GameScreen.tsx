@@ -28,7 +28,6 @@ import { useShortcut } from "../ui/useShortcut";
 import { useTitle } from "../ui/useTitle";
 import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
-import { BoardKeys } from "./BoardKeys";
 import { Captions } from "./Captions";
 import { Coach } from "./Coach";
 import { FoundCard } from "./Find";
@@ -67,10 +66,16 @@ interface GameScreenProps {
 /** What the acting player may click on the board. */
 function choiceFor(view: GameView, spitting: boolean): Choice | null {
   if (view.phase.kind === "moving") {
-    return { nodes: legalSteps(view).map((link) => link.to), routes: routes(view), color: "#ffe27a" };
+    return {
+      from: currentPlayer(view).pos,
+      nodes: legalSteps(view).map((link) => link.to),
+      routes: routes(view),
+      color: "#ffe27a",
+    };
   }
-  if (view.phase.kind === "push") return { nodes: pushTargets(view), color: "#ff6a5e" };
-  if (spitting && view.phase.kind === "ready") return { nodes: spitTargets(view), color: "#6fe04f" };
+  if (view.phase.kind === "push") return { from: viral(view).pos, nodes: pushTargets(view), color: "#ff6a5e" };
+  if (spitting && view.phase.kind === "ready")
+    return { from: currentPlayer(view).pos, nodes: spitTargets(view), color: "#6fe04f" };
   return null;
 }
 
@@ -98,7 +103,6 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const [spitting, setSpitting] = useState(false);
   const [looking, setLooking] = useState<NodeId | null>(null);
   const [inspected, setInspected] = useState<string | null>(null);
-  const [aimed, setAimed] = useState<NodeId | null>(null);
   const [recenter, setRecenter] = useState(0);
   const [overview, setOverview] = useState(false);
   const [photo, setPhoto] = useState(false);
@@ -109,8 +113,8 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const [holder, setHolder] = useState<string | null>(null);
   const { captions } = useSettings();
   useWakeLock();
-  useShortcut("M", () => setOverview(!overview));
-  useShortcut("L", () => setShowLog(!showLog));
+  useShortcut("board", () => setOverview(!overview));
+  useShortcut("log", () => setShowLog(!showLog));
 
   const [loading, setLoading] = useState<"yes" | "fading" | "no">("yes");
   const showVillage = useCallback(() => {
@@ -136,7 +140,6 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   };
   const pick = (node: NodeId) => {
     setLooking(null);
-    setAimed(null);
     if (view.phase.kind === "moving") walk(choice?.routes?.get(node) ?? []);
     else if (view.phase.kind === "push") send({ type: "push", to: node });
     else send({ type: "spit", node });
@@ -167,7 +170,6 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <GameScene
           state={view}
           choice={choice}
-          aimed={aimed}
           onPick={pick}
           focus={focus}
           recenter={recenter}
@@ -274,15 +276,6 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           {captions && <Captions />}
           {banner && !found && <Banner key={banner.id} entry={banner} view={view} />}
           {me && !mustPass && !banner && !overview && <Coach view={view} me={me} />}
-          {choice && (
-            <BoardKeys
-              from={view.phase.kind === "moving" ? active.pos : viral(view).pos}
-              nodes={[...new Set([...choice.nodes, ...(choice.routes?.keys() ?? [])])]}
-              aimed={aimed}
-              onAim={setAimed}
-              onPick={pick}
-            />
-          )}
           {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {controls ??

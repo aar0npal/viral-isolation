@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { ReplaySession } from "../session/replay";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
-import { useShortcut } from "../ui/useShortcut";
+import { useKey } from "../ui/useShortcut";
 
 const SPEEDS = [1, 2, 4];
 
@@ -22,10 +22,10 @@ export function ReplayBar({ replay, paths, onPaths }: ReplayBarProps) {
   const back = () => replay.skipTurn(-1);
   const ahead = () => replay.skipTurn(1);
   const highlight = () => replay.skipToHighlight();
-  useShortcut("H", highlight);
-  useShortcut("Space", toggle);
-  useShortcut("ArrowLeft", back);
-  useShortcut("ArrowRight", ahead);
+  useKey("H", highlight);
+  useKey("Space", toggle);
+  useKey("ArrowLeft", back);
+  useKey("ArrowRight", ahead);
 
   return (
     <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">

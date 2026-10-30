@@ -3,9 +3,9 @@ import type { ItemId, Survivor } from "../engine";
 import { ITEMS } from "../engine";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
-import { Key } from "../ui/Key";
+import { KeyCap } from "../ui/Key";
 import { useMedia } from "../ui/useMedia";
-import { useShortcut } from "../ui/useShortcut";
+import { useKey } from "../ui/useShortcut";
 
 interface HandProps {
   survivor: Survivor;
@@ -117,12 +117,12 @@ const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 /** The number key that plays a card, shown above it. */
 function CardKey({ number, play }: { number: number; play: (() => void) | null }) {
   const digit = DIGITS[number - 1];
-  useShortcut(digit ?? "9", digit ? play : null);
+  useKey(digit ?? "9", digit ? play : null);
   return (
     play &&
     digit && (
       <span className="bg-ink pointer-events-none absolute -top-3 -right-1 z-10 hidden rounded-sm leading-none pointer-fine:block">
-        <Key>{digit}</Key>
+        <KeyCap>{digit}</KeyCap>
       </span>
     )
   );

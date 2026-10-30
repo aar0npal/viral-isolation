@@ -16,8 +16,8 @@ import { Goals } from "./Goals";
 import { Birds } from "./Birds";
 import { Cat } from "./Cat";
 import { CameraRig } from "./CameraRig";
-import { ObstaclePiece, Target } from "./Markers";
 import { Mist } from "./Mist";
+import { ObstaclePiece } from "./Obstacle";
 import { Piece } from "./Piece";
 import { Ready } from "./Ready";
 import { Rolls } from "./Rolls";
@@ -26,10 +26,12 @@ import { Scent } from "./Scent";
 import { Sighting } from "./Sighting";
 import type { Shutter } from "./Shutter";
 import { CameraShutter } from "./Shutter";
+import { Targets } from "./Targets";
 import { Trail } from "./Trail";
 import { Gate, HouseNumbers, Shutters, Village } from "./Village";
 
 export interface Choice {
+  from: NodeId;
   nodes: readonly NodeId[];
   /** Ways to nodes further on, when a whole walk can be picked at once. */
   routes?: Routes;
@@ -40,8 +42,6 @@ interface GameSceneProps {
   state: GameView;
   /** Nodes the player may click right now. */
   choice: Choice | null;
-  /** The node chosen with the keyboard, waiting for Enter. */
-  aimed: NodeId | null;
   onPick: (node: NodeId) => void;
   focus: NodeId | null;
   recenter: number;
@@ -66,7 +66,6 @@ const byNode = (players: readonly Player[]) => Map.groupBy(players, (player) => 
 export function GameScene({
   state,
   choice,
-  aimed,
   onPick,
   focus,
   recenter,
@@ -136,10 +135,8 @@ export function GameScene({
       {state.obstacles.map((obstacle) => (
         <ObstaclePiece key={`${obstacle.node}-${obstacle.kind}`} {...obstacle} />
       ))}
-      {choice?.nodes.map((node) => (
-        <Target key={node} node={node} color={choice.color} aimed={node === aimed} onPick={onPick} />
-      ))}
-      {choice?.routes && <RouteTargets routes={choice.routes} aimed={aimed} color={choice.color} onPick={onPick} />}
+      {choice && <Targets from={choice.from} nodes={choice.nodes} color={choice.color} onPick={onPick} />}
+      {choice?.routes && <RouteTargets routes={choice.routes} color={choice.color} onPick={onPick} />}
       {"trail" in state.phase && (
         <Trail trail={state.phase.trail} color={viewed?.role === "viral" ? "#6fe04f" : "#f3ead8"} />
       )}

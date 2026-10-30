@@ -18,7 +18,7 @@ const row = "min-h-13 justify-start px-4";
 export function Menu({ code, onPhoto, onLeave }: MenuProps) {
   const [open, setOpen] = useState<"menu" | "settings" | "keys" | null>(null);
   const close = () => setOpen(null);
-  useShortcut("?", () => setOpen("keys"));
+  useShortcut("keys", () => setOpen("keys"));
   return (
     <>
       <Button className="min-w-11 px-2.5 sm:px-4" aria-label="Menu" onClick={() => setOpen("menu")}>

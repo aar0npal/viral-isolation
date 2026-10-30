@@ -1,13 +1,42 @@
-import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
+import type { HotkeyChord } from "@tanstack/react-hotkeys";
 import { useHotkeys } from "@tanstack/react-hotkeys";
+import type { ShortcutName } from "./keymap";
+import { SHORTCUTS } from "./keymap";
 
-/** Runs `action` on a key press. Ignored while someone types or has a dialog open. */
-export function useShortcut(key: RegisterableHotkey, action: (() => void) | null) {
-  const run = (event: KeyboardEvent) => {
-    if (event.repeat || document.querySelector("dialog[open]")) return;
-    event.preventDefault();
-    action?.();
-  };
-  // The library would hold on to the key even with a dialog open, so `run` decides that.
-  useHotkeys([{ hotkey: key, callback: run, options: { enabled: action !== null } }], { preventDefault: false });
+type Run = (() => void) | null;
+
+/** Runs an action on its key. Ignored while someone types or has a dialog open. */
+export function useShortcut(name: ShortcutName, run: Run) {
+  useShortcuts({ [name]: run });
+}
+
+/** The same for a changing set of actions. */
+export function useShortcuts(actions: Partial<Record<ShortcutName, Run>>) {
+  useKeys(
+    Object.entries(actions).flatMap(([name, run]) => {
+      const { key, also } = SHORTCUTS[name as ShortcutName];
+      return [key, also].flatMap((each) => (each ? [{ key: each, run }] : []));
+    }),
+  );
+}
+
+/** For keys that keep their meaning everywhere, such as Escape and the numbers. */
+export function useKey(key: HotkeyChord, run: Run) {
+  useKeys([{ key, run }]);
+}
+
+function useKeys(keys: readonly { key: HotkeyChord; run: Run }[]) {
+  useHotkeys(
+    keys.map(({ key, run }) => ({
+      hotkey: key,
+      callback: (event) => {
+        if (event.repeat || document.querySelector("dialog[open]")) return;
+        event.preventDefault();
+        run?.();
+      },
+      options: { enabled: run !== null },
+    })),
+    // The library would hold on to the key even with a dialog open, so the callback decides that.
+    { preventDefault: false },
+  );
 }

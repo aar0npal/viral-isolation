@@ -1,17 +1,31 @@
+import { SHORTCUTS } from "./keymap";
+
 /** Standard gamepad buttons, and the key each one stands for. */
 const KEYS: Record<number, string> = {
   0: "Enter",
   1: "Escape",
-  2: "r",
-  3: "m",
-  4: "s",
-  5: "e",
-  8: "l",
+  2: SHORTCUTS.roll.key,
+  3: SHORTCUTS.board.key,
+  4: SHORTCUTS.stay.key,
+  5: SHORTCUTS.end.key,
+  6: SHORTCUTS.undo.key,
+  8: SHORTCUTS.log.key,
   12: "ArrowUp",
   13: "ArrowDown",
   14: "ArrowLeft",
   15: "ArrowRight",
 };
+/** The eight ways a stick can lean, clockwise from the right. The corners are the letters between the arrows. */
+const STICK = [
+  "ArrowRight",
+  SHORTCUTS.downRight.key,
+  "ArrowDown",
+  SHORTCUTS.downLeft.key,
+  "ArrowLeft",
+  SHORTCUTS.upLeft.key,
+  "ArrowUp",
+  SHORTCUTS.upRight.key,
+];
 /** How far a stick must lean before it counts as a press. */
 const LEAN = 0.6;
 
@@ -19,10 +33,7 @@ const LEAN = 0.6;
 export function heldKeys({ buttons, axes }: Pick<Gamepad, "buttons" | "axes">): Set<string> {
   const held = new Set(buttons.flatMap((button, i) => (button.pressed && KEYS[i] ? [KEYS[i]] : [])));
   const [x = 0, y = 0] = axes;
-  if (x < -LEAN) held.add("ArrowLeft");
-  if (x > LEAN) held.add("ArrowRight");
-  if (y < -LEAN) held.add("ArrowUp");
-  if (y > LEAN) held.add("ArrowDown");
+  if (Math.hypot(x, y) > LEAN) held.add(STICK[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8]!);
   return held;
 }
 

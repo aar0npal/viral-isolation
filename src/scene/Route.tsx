@@ -5,16 +5,14 @@ import type { Routes } from "../engine";
 
 interface RouteTargetsProps {
   routes: Routes;
-  aimed: NodeId | null;
   color: string;
   onPick: (node: NodeId) => void;
 }
 
 /** Marks everything the roll can reach beyond the next step. Pointing at a node shows the way there. */
-export function RouteTargets({ routes, aimed, color, onPick }: RouteTargetsProps) {
+export function RouteTargets({ routes, color, onPick }: RouteTargetsProps) {
   const [hot, setHot] = useState<NodeId | null>(null);
-  const goal = hot ?? aimed;
-  const path = (goal && routes.get(goal)) || [];
+  const path = (hot && routes.get(hot)) || [];
   return [...routes]
     .filter(([, way]) => way.length > 1)
     .map(([node]) => {
