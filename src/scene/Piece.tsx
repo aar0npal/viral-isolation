@@ -6,6 +6,8 @@ import type { NodeId } from "../board/board";
 import { getNode, linksFrom, toWorld } from "../board/board";
 import type { Player } from "../engine";
 import type { Act } from "./acts";
+import type { BadgeKind } from "./Badge";
+import { Badge } from "./Badge";
 import { ACT_SECONDS, pose } from "./acts";
 import { Figure } from "./Figure";
 import { NameTag } from "./NameTag";
@@ -50,13 +52,15 @@ interface PieceProps {
   slot: number;
   crowd: number;
   active: boolean;
+  /** What floats over them during their turn. */
+  badge: BadgeKind | null;
   /** What just happened to them. The id restarts the act when it repeats. */
   acts: { id: number; act: Act } | null;
   /** What they are saying. The id restarts the balloon when the words repeat. */
   says: { id: number; text: string } | null;
 }
 
-export function Piece({ player, slot, crowd, active, acts, says }: PieceProps) {
+export function Piece({ player, slot, crowd, active, badge, acts, says }: PieceProps) {
   const { nameTags } = useSettings();
   const infected = player.role === "survivor" && player.infected;
   const root = useRef<Group>(null);
@@ -137,7 +141,8 @@ export function Piece({ player, slot, crowd, active, acts, says }: PieceProps) {
       onUpdate={(group) => void (group.userData.placed ??= group.position.copy(start) && true)}
     >
       {says && <Speech key={says.id} text={says.text} />}
-      {nameTags && !says && <NameTag name={player.name} role={player.role} />}
+      {badge && <Badge kind={badge} lift={says !== null} />}
+      {nameTags && !says && !badge && <NameTag name={player.name} role={player.role} />}
       <group ref={body}>
         <Figure role={player.role} look={player.look} hat={player.hat} infected={infected} stride={stride} />
       </group>

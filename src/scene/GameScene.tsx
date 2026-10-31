@@ -7,7 +7,9 @@ import { isActive, isSurvivor, survivors, viral } from "../engine";
 import { useSettings } from "../ui/settings";
 import { actsFor } from "./acts";
 import { Lights, Motes, Rain } from "./Atmosphere";
+
 import { AutoQuality } from "./AutoQuality";
+import type { BadgeKind } from "./Badge";
 import { Bursts } from "./Bursts";
 import { Lanterns } from "./Lanterns";
 import { Fireworks } from "./Fireworks";
@@ -87,6 +89,13 @@ export function GameScene({
     .slice(-6)
     .flatMap((entry) => actsFor(entry, viralId).map(({ who, act }) => ({ id: entry.id, who, act })));
   const simple = useSettings().graphics === "simple";
+  const { phase } = state;
+  const badge: BadgeKind | null =
+    phase.kind === "moving"
+      ? { steps: phase.steps }
+      : phase.kind === "ready" && activeId === state.viewer
+        ? "arrow"
+        : null;
   const crowds = byNode(players);
   const viewed = state.players[activeId ?? ""];
   const searched = viewed && isSurvivor(viewed) ? viewed.visited : [];
@@ -120,6 +129,7 @@ export function GameScene({
             slot={crowd.indexOf(player)}
             crowd={crowd.length}
             active={player.id === activeId}
+            badge={player.id === activeId ? badge : null}
             acts={acts.findLast((other) => other.who === player.id) ?? null}
             says={speech?.who === player.id ? speech : null}
           />
