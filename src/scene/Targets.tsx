@@ -8,7 +8,7 @@ import { compass } from "../board/compass";
 import { keyLabel, SHORTCUTS } from "../ui/keymap";
 import { useMedia } from "../ui/useMedia";
 import { useShortcuts } from "../ui/useShortcut";
-import { keycap } from "./keycap";
+import { keycap } from "./signs";
 
 /** The camera turns smoothly, but the keys only change in steps this big. */
 const TURN_STEP = Math.PI / 12;

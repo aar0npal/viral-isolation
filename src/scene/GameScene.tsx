@@ -146,7 +146,14 @@ export function GameScene({
         <ObstaclePiece key={`${obstacle.node}-${obstacle.kind}`} {...obstacle} />
       ))}
       {choice && <Targets from={choice.from} nodes={choice.nodes} color={choice.color} onPick={onPick} />}
-      {choice?.routes && <RouteTargets routes={choice.routes} color={choice.color} onPick={onPick} />}
+      {choice?.routes && (
+        <RouteTargets
+          routes={choice.routes}
+          steps={phase.kind === "moving" ? phase.steps : 0}
+          color={choice.color}
+          onPick={onPick}
+        />
+      )}
       {"trail" in state.phase && (
         <Trail trail={state.phase.trail} color={viewed?.role === "viral" ? "#6fe04f" : "#f3ead8"} />
       )}
