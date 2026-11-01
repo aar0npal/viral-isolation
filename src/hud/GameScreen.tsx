@@ -43,6 +43,7 @@ import { Results } from "./Results";
 import { RollTotal } from "./RollTotal";
 import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
+import { TurnStatus } from "./TurnStatus";
 import { dangerLevel, useSnapshot, useStory } from "./useSession";
 import { useRoll } from "./useRoll";
 import { useWakeLock } from "./useWakeLock";
@@ -195,6 +196,13 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         className="pointer-events-none absolute inset-0 bg-radial from-transparent from-50% to-[#c4161c] transition-opacity duration-700"
         style={{ opacity: dangerLevel(view) * 0.45 }}
       />
+      {me && !mustPass && loading === "no" && (
+        <div
+          aria-hidden
+          key={lastTurn?.id}
+          className={`animate-glow pointer-events-none absolute inset-0 border-4 ${me.role === "viral" ? "border-virus" : "border-gate"}`}
+        />
+      )}
       {loading !== "no" && (
         <Loading label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")}>
           <LineUp view={view} />
@@ -254,6 +262,11 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           </div>
         </header>
 
+        {loading === "no" && view.phase.kind !== "over" && (
+          <div className="pointer-events-none absolute inset-x-0 top-27 flex justify-center px-3 sm:top-3 sm:max-lg:top-25">
+            {!mustPass && <TurnStatus view={view} me={me} shared={shared} />}
+          </div>
+        )}
         {showLog && (
           <aside className="bg-night/95 shadow-ink absolute top-18 right-3 w-80 max-sm:top-45 rounded-lg border-2 border-black p-3">
             <Log view={view} />
@@ -271,40 +284,37 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         {roll && !rolling && roll.id !== firstRoll && <RollTotal key={roll.id} roll={roll} view={view} />}
         <Notice notice={notice} connected={connected} />
 
-        <footer className="bg-night/95 absolute inset-x-0 bottom-0 border-t-2 border-black">
+        <footer className="bg-night/95 absolute inset-x-0 bottom-0 not-empty:border-t-2 border-black">
           {overview && !banner && <Legend />}
           {captions && <Captions />}
           {banner && !found && <Banner key={banner.id} entry={banner} view={view} />}
           {me && !mustPass && !banner && !overview && <Coach view={view} me={me} />}
           {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            {controls ??
-              (me ? (
-                mustPass ? (
-                  <PassPrompt player={me} onTake={() => setHolder(me.id)} />
+          {(controls || me || session.canFinish) && (
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              {controls ??
+                (me ? (
+                  mustPass ? (
+                    <PassPrompt player={me} onTake={() => setHolder(me.id)} />
+                  ) : (
+                    <ActionPanel
+                      key={me.id}
+                      view={view}
+                      me={me}
+                      send={send}
+                      spitting={spitting}
+                      setSpitting={setSpitting}
+                      undo={session.canUndo && !walking ? () => session.undo?.() : null}
+                    />
+                  )
                 ) : (
-                  <ActionPanel
-                    key={me.id}
-                    view={view}
-                    me={me}
-                    send={send}
-                    spitting={spitting}
-                    setSpitting={setSpitting}
-                    undo={session.canUndo && !walking ? () => session.undo?.() : null}
-                  />
-                )
-              ) : (
-                <>
-                  <Prompt title={waitingText(view)} />
-                  {session.canFinish && (
-                    <Button onClick={() => session.finish?.()}>
-                      <Icon name="next" />
-                      Skip to the end
-                    </Button>
-                  )}
-                </>
-              ))}
-          </div>
+                  <Button className="mx-auto" onClick={() => session.finish?.()}>
+                    <Icon name="next" />
+                    Skip to the end
+                  </Button>
+                ))}
+            </div>
+          )}
         </footer>
       </div>
 
@@ -340,12 +350,6 @@ function PassPrompt({ player, onTake }: { player: Player; onTake: () => void }) 
       </Button>
     </div>
   );
-}
-
-function waitingText(view: GameView) {
-  if (view.phase.kind === "over") return "Game over";
-  if (view.phase.kind === "defend") return "The Viral attacks…";
-  return `${currentPlayer(view).name} is ${view.phase.kind === "moving" ? "moving" : "thinking"}…`;
 }
 
 function Notice({ notice, connected }: { notice: { text: string } | null; connected: boolean }) {

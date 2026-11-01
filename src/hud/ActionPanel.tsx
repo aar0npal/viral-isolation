@@ -134,13 +134,6 @@ function RollButtons({ view, send }: Pick<PanelProps, "view" | "send">) {
   );
 }
 
-function movingPrompt(view: GameView) {
-  if (view.phase.kind !== "moving") return null;
-  const { steps } = view.phase;
-  if (legalSteps(view).length === 0) return <Prompt title="No steps left" />;
-  return <Prompt title={`${steps} ${steps === 1 ? "step" : "steps"} left`} text="Pick where to go." />;
-}
-
 function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
   const [aim, setAim] = useState<Aim | null>(null);
   const [trading, setTrading] = useState(false);
@@ -178,14 +171,6 @@ function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
 
   return (
     <>
-      {ready ? (
-        <Prompt
-          title={`${me.name}, your move`}
-          text={me.infected ? "You are infected. Find a healthy survivor with a cure." : "Play cards first, then roll."}
-        />
-      ) : (
-        movingPrompt(view)
-      )}
       <Hand survivor={me} onPlay={play} />
       <div className="flex flex-wrap gap-2">
         {ready && <RollButtons view={view} send={send} />}
@@ -286,7 +271,6 @@ function ViralPanel({ view, me, send, spitting, setSpitting }: PanelProps & { me
 
   return (
     <>
-      {ready ? <Prompt title={`${me.name}, hunt`} text="Mutate or use skills, then roll." /> : movingPrompt(view)}
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={() => setOpen("skills")}>Mutations ({me.points})</Button>
         {ready && me.rats > 0 && (
