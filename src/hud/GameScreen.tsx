@@ -16,6 +16,7 @@ import {
 } from "../engine";
 import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
+import type { CameraMoves } from "../scene/CameraRig";
 import type { Shutter } from "../scene/Shutter";
 import type { Setup } from "../session/save";
 import type { Session } from "../session/session";
@@ -45,6 +46,7 @@ import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
 import { TurnStatus } from "./TurnStatus";
 import { dangerLevel, useSnapshot, useStory } from "./useSession";
+import { ViewControls } from "./ViewControls";
 import { useRoll } from "./useRoll";
 import { useWakeLock } from "./useWakeLock";
 import { useWalk } from "./useWalk";
@@ -109,6 +111,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const [photo, setPhoto] = useState(false);
   const [film, setFilm] = useState("none");
   const camera = useRef<Shutter>(null);
+  const moves = useRef<CameraMoves>(null);
   const [showLog, setShowLog] = useState(false);
   /** The person last known to hold the device, when several share it. */
   const [holder, setHolder] = useState<string | null>(null);
@@ -181,6 +184,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           speech={speech}
           onReady={showVillage}
           shutter={camera}
+          moves={moves}
           paths={paths}
         />
       </div>
@@ -286,6 +290,18 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
 
         <footer className="bg-night/95 absolute inset-x-0 bottom-0 not-empty:border-t-2 border-black">
           {overview && !banner && <Legend />}
+          {!showLog && (
+            <div className="absolute right-2 bottom-full mb-2 short:hidden sm:right-3 sm:mb-3">
+              <ViewControls
+                camera={moves}
+                onCentre={() => {
+                  setLooking(null);
+                  setOverview(false);
+                  setRecenter((n) => n + 1);
+                }}
+              />
+            </div>
+          )}
           {captions && <Captions />}
           {banner && !found && <Banner key={banner.id} entry={banner} view={view} />}
           {me && !mustPass && !banner && !overview && <Coach view={view} me={me} />}

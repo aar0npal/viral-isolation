@@ -17,6 +17,7 @@ import { Grave } from "./Grave";
 import { Goals } from "./Goals";
 import { Birds } from "./Birds";
 import { Cat } from "./Cat";
+import type { CameraMoves } from "./CameraRig";
 import { CameraRig } from "./CameraRig";
 import { Mist } from "./Mist";
 import { ObstaclePiece } from "./Obstacle";
@@ -56,6 +57,7 @@ interface GameSceneProps {
   speech: { id: number; who: string; text: string } | null;
   onReady: () => void;
   shutter: Ref<Shutter>;
+  moves: Ref<CameraMoves>;
   /** Where everybody has walked, for a replay. */
   paths?: ReadonlyMap<PlayerId, readonly NodeId[]> | undefined;
 }
@@ -78,6 +80,7 @@ export function GameScene({
   speech,
   onReady,
   shutter,
+  moves,
   paths,
 }: GameSceneProps) {
   const players = state.order
@@ -178,7 +181,7 @@ export function GameScene({
       <AutoQuality best={simple ? 1 : 1.75} />
       {state.rain !== null && <Rain />}
       <CameraShutter ref={shutter} />
-      <CameraRig focus={focus} recenter={recenter} overview={overview} begun={begun} jolt={jolt} />
+      <CameraRig ref={moves} focus={focus} recenter={recenter} overview={overview} begun={begun} jolt={jolt} />
     </Canvas>
   );
 }

@@ -1,0 +1,43 @@
+import type { RefObject } from "react";
+import type { CameraMoves } from "../scene/CameraRig";
+import { Button } from "../ui/Button";
+import type { IconName } from "../ui/Icon";
+import { Icon } from "../ui/Icon";
+import type { ShortcutName } from "../ui/keymap";
+import { keyLabel, SHORTCUTS } from "../ui/keymap";
+import { useShortcuts } from "../ui/useShortcut";
+
+const ZOOM = 0.78;
+
+interface ViewControlsProps {
+  camera: RefObject<CameraMoves | null>;
+  onCentre: () => void;
+}
+
+/** Turns and zooms the board, for everybody without a mouse wheel or a second finger. */
+export function ViewControls({ camera, onCentre }: ViewControlsProps) {
+  const controls = [
+    { name: "turnLeft", icon: "turnLeft", run: () => camera.current?.turn(-0.5) },
+    { name: "turnRight", icon: "turnRight", run: () => camera.current?.turn(0.5) },
+    { name: "closer", icon: "plus", run: () => camera.current?.zoom(ZOOM) },
+    { name: "further", icon: "minus", run: () => camera.current?.zoom(1 / ZOOM) },
+    { name: "centre", icon: "target", run: onCentre },
+  ] satisfies { name: ShortcutName; icon: IconName; run: () => void }[];
+  useShortcuts(Object.fromEntries(controls.map(({ name, run }) => [name, run])));
+  return (
+    <section className="pointer-events-auto grid gap-1.5" aria-label="Camera">
+      {controls.map(({ name, icon, run }) => (
+        <Button
+          key={name}
+          // Two fingers zoom better than a button does.
+          className={`size-11 px-0! ${icon === "plus" || icon === "minus" ? "pointer-coarse:hidden" : ""}`}
+          aria-label={SHORTCUTS[name].name}
+          title={`${SHORTCUTS[name].name} (${keyLabel(SHORTCUTS[name].key)})`}
+          onClick={run}
+        >
+          <Icon name={icon} className="size-5" />
+        </Button>
+      ))}
+    </section>
+  );
+}

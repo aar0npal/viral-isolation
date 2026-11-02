@@ -1,7 +1,7 @@
 import { MapControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import type { ComponentRef } from "react";
-import { useEffect, useEffectEvent, useRef } from "react";
+import type { ComponentRef, Ref } from "react";
+import { useEffect, useEffectEvent, useImperativeHandle, useRef } from "react";
 import { Fog, MathUtils, Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { BOARD_SIZE, getNode, toWorld } from "../board/board";
@@ -9,13 +9,19 @@ import { useReducedMotion } from "../ui/useMedia";
 
 const MIN_DISTANCE = 7;
 const PORTRAIT_ROOM = 1.45;
-/** Extra room to the south, because the action bar covers the bottom of the screen. */
-const FOOTER_ROOM = 3.5;
-/** The southern houses sit close to the edge, so the camera may look past it. */
-const SOUTH_ROOM = 6.5;
+/** The action bar covers the bottom of the screen, so the camera looks a little below its goal. */
+const FOOTER_ROOM = 1.2;
+/** How far from the centre the camera may look. */
+const EDGE = BOARD_SIZE / 2 + 1;
+const UP = new Vector3(0, 1, 0);
 
-/** How far from the centre the camera may look. The more of the board it already sees, the closer it stays. */
-const reach = (visible: number) => Math.max(2, BOARD_SIZE / 2 - 1 - visible);
+/** What buttons and keys can do to the camera. */
+export interface CameraMoves {
+  /** Walks around the board, in quarter turns. */
+  turn: (quarters: number) => void;
+  /** Below 1 comes closer. */
+  zoom: (factor: number) => void;
+}
 
 interface CameraRigProps {
   /** The camera glides here when it changes. Dragging always wins over the glide. */
@@ -28,9 +34,10 @@ interface CameraRigProps {
   begun: boolean;
   /** Shakes the camera whenever it changes to a new number. */
   jolt: number;
+  ref?: Ref<CameraMoves>;
 }
 
-export function CameraRig({ focus, recenter, overview, begun, jolt }: CameraRigProps) {
+export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: CameraRigProps) {
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
   const goal = useRef<Vector3 | null>(null);
   const portrait = useThree((state) => state.size.width < state.size.height);
@@ -38,10 +45,28 @@ export function CameraRig({ focus, recenter, overview, begun, jolt }: CameraRigP
   const wantedDistance = useRef<number | null>(null);
   const beforeOverview = useRef<number | null>(null);
   const shake = useRef(0);
+  /** Radians still to go. */
+  const turnLeft = useRef(0);
   /** Narrow screens start further back, so a phone shows more than two nodes. */
   const pulledBack = useRef(false);
   const calm = useReducedMotion();
   const farthest = portrait ? 82 : 38;
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      turn: (quarters) => {
+        turnLeft.current += (quarters * Math.PI) / 2;
+      },
+      zoom: (factor) => {
+        const rig = controls.current;
+        if (!rig) return;
+        const now = wantedDistance.current ?? rig.object.position.distanceTo(rig.target);
+        wantedDistance.current = MathUtils.clamp(now * factor, MIN_DISTANCE, farthest);
+      },
+    }),
+    [farthest],
+  );
 
   useEffect(() => {
     if (jolt > 0 && !calm) shake.current = 1;
@@ -73,14 +98,15 @@ export function CameraRig({ focus, recenter, overview, begun, jolt }: CameraRigP
   }, [overview, farthest]);
 
   useEffect(() => {
-    if (!focus) return;
-    const [x, y, z] = overview ? [0, 0, 0] : toWorld(getNode(focus));
-    goal.current = new Vector3(x, y, z + FOOTER_ROOM / 2);
+    const rig = controls.current;
+    if (!focus || !rig) return;
+    const below = rig.object.position.clone().sub(rig.target).setY(0).setLength(FOOTER_ROOM);
+    goal.current = (overview ? new Vector3() : new Vector3(...toWorld(getNode(focus)))).add(below);
     // `recenter` is a signal: bumping it glides back to the same node.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [focus, recenter, overview]);
 
-  useFrame(({ camera, clock, scene, size }, delta) => {
+  useFrame(({ camera, clock, scene }, delta) => {
     const rig = controls.current;
     if (!rig) return;
     if (portrait && !pulledBack.current) camera.position.multiplyScalar(PORTRAIT_ROOM);
@@ -97,24 +123,24 @@ export function CameraRig({ focus, recenter, overview, begun, jolt }: CameraRigP
       scene.fog.near = Math.max(34, away * 1.1);
       scene.fog.far = scene.fog.near + 46;
     }
-    const tall = camera.position.distanceTo(rig.target) * 0.3;
-    const limitX = reach((tall * size.width) / size.height / 1.4);
-    const limitZ = reach(tall);
-    const clampX = (value: number) => Math.min(limitX, Math.max(-limitX, value));
-    const clampZ = (value: number) => Math.min(limitZ + SOUTH_ROOM, Math.max(-limitZ, value));
+    if (Math.abs(turnLeft.current) > 0.001) {
+      const step = turnLeft.current * (1 - Math.exp(-delta * 7));
+      turnLeft.current -= step;
+      const arm = camera.position.clone().sub(rig.target).applyAxisAngle(UP, step);
+      camera.position.copy(rig.target).add(arm);
+    }
     if (goal.current) {
-      goal.current.set(clampX(goal.current.x), goal.current.y, clampZ(goal.current.z));
       const step = goal.current
         .clone()
         .sub(rig.target)
-        .multiplyScalar(1 - Math.exp(-delta * 3.2));
+        .multiplyScalar(1 - Math.exp(-delta * 4.5));
       rig.target.add(step);
       camera.position.add(step);
       if (rig.target.distanceTo(goal.current) < 0.05) goal.current = null;
     }
     // Keep the board in view however far someone drags.
-    const x = clampX(rig.target.x);
-    const z = clampZ(rig.target.z);
+    const x = MathUtils.clamp(rig.target.x, -EDGE, EDGE);
+    const z = MathUtils.clamp(rig.target.z, -EDGE, EDGE);
     camera.position.x += x - rig.target.x;
     camera.position.z += z - rig.target.z;
     rig.target.set(x, rig.target.y, z);
@@ -141,6 +167,7 @@ export function CameraRig({ focus, recenter, overview, begun, jolt }: CameraRigP
       onStart={() => {
         goal.current = null;
         wantedDistance.current = null;
+        turnLeft.current = 0;
       }}
     />
   );

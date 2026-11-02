@@ -84,7 +84,7 @@ export function Piece({ player, slot, crowd, active, badge, acts, says }: PieceP
     motion.current.node = player.pos;
   }, [player.pos, slot, crowd]);
 
-  useFrame(({ clock }, rawDelta) => {
+  useFrame(({ camera, clock }, rawDelta) => {
     const group = root.current;
     if (!group) return;
     const delta = Math.min(rawDelta, 0.05);
@@ -115,8 +115,10 @@ export function Piece({ player, slot, crowd, active, badge, acts, says }: PieceP
         queue.current.shift();
       }
     } else {
-      // Turn back towards the table when standing still.
-      state.facing = MathUtils.damp(state.facing, 0, 2, delta);
+      // Turn back towards the camera when standing still.
+      const towards = Math.atan2(camera.position.x - group.position.x, camera.position.z - group.position.z);
+      const away = Math.atan2(Math.sin(towards - state.facing), Math.cos(towards - state.facing));
+      state.facing += MathUtils.damp(0, away, 2, delta);
     }
 
     const turn = Math.atan2(Math.sin(state.facing - group.rotation.y), Math.cos(state.facing - group.rotation.y));
