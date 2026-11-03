@@ -1,33 +1,20 @@
-import type { GameView, LogEntry } from "../engine";
+import type { LogEntry } from "../engine";
 
-/** News first, small talk last. Anything not listed is not worth a line. */
-const WORTH: Partial<Record<LogEntry["type"], number>> = {
-  kill: 6,
-  infect: 6,
-  escape: 5,
-  skill: 4,
-  house: 3,
-  block: 3,
-  event: 2,
-  item: 1,
-  give: 1,
-};
-const LINES = 4;
+/** What the interface shows in other ways already. */
+const QUIET: ReadonlySet<LogEntry["type"]> = new Set(["round", "turn", "roll", "over"]);
+export const isNews = (entry: LogEntry) => !QUIET.has(entry.type);
 
-/** What the others did since this player's last turn: the most important lines, in the order they happened. */
-export function recap(view: GameView, me: string): LogEntry[] {
-  const turns = view.log.filter((entry) => entry.type === "turn");
-  const [mine, now] = turns.filter((entry) => entry.player === me).slice(-2);
-  if (!mine || !now) return [];
-  const others = view.log.filter(
-    (entry) =>
-      entry.id > mine.id &&
-      entry.id < now.id &&
-      entry.type in WORTH &&
-      "player" in entry &&
-      !(entry.player === me && entry.type !== "infect") &&
-      !(entry.type === "house" && entry.found === "nothing"),
-  );
-  const best = others.toSorted((a, b) => WORTH[b.type]! - WORTH[a.type]!).slice(0, LINES);
-  return best.toSorted((a, b) => a.id - b.id);
+/** The id of the turn this player finished last, so the log can mark what they missed. */
+export function lastSeen(log: readonly LogEntry[], me: string): number {
+  const turns = log.filter((entry) => entry.type === "turn");
+  const mine = turns.findLastIndex((entry, i) => entry.player === me && i < turns.length - 1);
+  return turns[mine + 1]?.id ?? 0;
+}
+
+/** Newest round first, but every round reads from top to bottom. */
+export function byRound(log: readonly LogEntry[]): { round: number; entries: LogEntry[] }[] {
+  const shown = log.filter((entry) => entry.type !== "round" && entry.type !== "turn");
+  return [...Map.groupBy(shown, (entry) => entry.round)]
+    .map(([round, entries]) => ({ round, entries }))
+    .toSorted((a, b) => b.round - a.round);
 }

@@ -31,6 +31,7 @@ import { ActionPanel, Prompt } from "./ActionPanel";
 import { Banner } from "./Banner";
 import { Captions } from "./Captions";
 import { Coach } from "./Coach";
+import { Feed } from "./Feed";
 import { FoundCard } from "./Find";
 import { Legend } from "./Legend";
 import { lineFor } from "./lines";
@@ -39,7 +40,6 @@ import { Menu } from "./Menu";
 import { MoveList } from "./MoveList";
 import { PhotoMode } from "./PhotoMode";
 import { PlayerCard } from "./PlayerCard";
-import { Recap } from "./Recap";
 import { Results } from "./Results";
 import { RollTotal } from "./RollTotal";
 import { TurnBar } from "./TurnBar";
@@ -238,8 +238,10 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
               {view.rain && <span className="text-[#9fd0e0]">Rain: steps halved</span>}
               {view.gateOpen && <span className="text-gate">Gate open</span>}
             </p>
-            {me && !mustPass && !inspected && loading === "no" && me.id === active.id && lastTurn && (
-              <Recap key={lastTurn.id} view={view} me={me.id} />
+            {!inspected && !showLog && loading === "no" && (
+              <div className="max-sm:mt-13">
+                <Feed view={view} onOpen={() => setShowLog(true)} />
+              </div>
             )}
             {inspected && (
               <PlayerCard player={view.players[inspected]!} view={view} onClose={() => setInspected(null)} />
@@ -271,11 +273,6 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           <div className="pointer-events-none absolute inset-x-0 top-27 flex justify-center px-3 sm:top-3 sm:max-lg:top-25">
             {!mustPass && <TurnStatus view={view} me={me} shared={shared} />}
           </div>
-        )}
-        {showLog && (
-          <aside className="bg-night/95 shadow-ink absolute top-18 right-3 w-80 max-sm:top-45 rounded-lg border-2 border-black p-3">
-            <Log view={view} />
-          </aside>
         )}
 
         {found && banner?.type === "house" && (
@@ -337,6 +334,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
             </div>
           )}
         </footer>
+        {showLog && <Log view={view} onClose={() => setShowLog(false)} />}
       </div>
 
       {view.phase.kind === "over" && !banner && !controls && (

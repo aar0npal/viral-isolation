@@ -117,6 +117,7 @@
   --animate-flash: flash 420ms ease-out both;
   --animate-sweep: sweep 1000ms both;
   --animate-glow: glow 900ms ease-out both;
+  --animate-panel: panel 240ms var(--ease-out) backwards;
   --animate-count: count 260ms var(--ease-out) backwards;
   --animate-total: total 950ms var(--ease-out) both;
   --animate-balloon: balloon 2000ms var(--ease-out) both;
@@ -131,7 +132,7 @@
   --animate-stamp: stamp 480ms var(--ease-out) backwards;
   --animate-slide: slide 380ms var(--ease-out) backwards;
 
-  --animate-note: note 9s var(--ease-out) both;
+  --animate-note: note 14s var(--ease-out) both;
   --animate-grow: grow 420ms var(--ease-out) backwards;
 
   @keyframes note {
@@ -192,6 +193,12 @@
   @keyframes drain {
     to {
       transform: scaleX(0);
+    }
+  }
+  @keyframes panel {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
     }
   }
   @keyframes count {
