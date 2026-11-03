@@ -16,6 +16,8 @@ const settingsSchema = z.object({
   graphics: z.enum(["full", "simple"]).default("full"),
   /** On top of what the device asks for. */
   lessMotion: z.boolean().default(false),
+  /** The keys a player chose over the usual ones, by shortcut name. */
+  keys: z.record(z.string(), z.string()).default({}),
   seenHints: z.array(z.string()).default([]),
   /** Whether the village cat knows this player. She gives her friends a hat. */
   petted: z.boolean().default(false),
@@ -32,6 +34,7 @@ const DEFAULTS: Settings = {
   dice: "bone",
   graphics: "full",
   lessMotion: false,
+  keys: {},
   seenHints: [],
   petted: false,
 };

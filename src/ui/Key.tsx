@@ -1,8 +1,12 @@
 import type { ShortcutName } from "./keymap";
-import { keyLabel, SHORTCUTS } from "./keymap";
+import { keyFor, keyLabel } from "./keymap";
+import { useSettings } from "./settings";
 
 /** The shortcut for a button. */
-export const Key = ({ name }: { name: ShortcutName }) => <KeyCap>{keyLabel(SHORTCUTS[name].key)}</KeyCap>;
+export function Key({ name }: { name: ShortcutName }) {
+  const { keys } = useSettings();
+  return <KeyCap>{keyLabel(keyFor(name, keys))}</KeyCap>;
+}
 
 /** Hidden on touch screens, which have no keys to press. */
 export const KeyCap = ({ children }: { children: string }) => (

@@ -1,7 +1,8 @@
 import type { HotkeyChord } from "@tanstack/react-hotkeys";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import type { ShortcutName } from "./keymap";
-import { SHORTCUTS } from "./keymap";
+import { keyFor, SHORTCUTS } from "./keymap";
+import { useSettings } from "./settings";
 
 type Run = (() => void) | null;
 
@@ -12,10 +13,11 @@ export function useShortcut(name: ShortcutName, run: Run) {
 
 /** The same for a changing set of actions. */
 export function useShortcuts(actions: Partial<Record<ShortcutName, Run>>) {
+  const { keys: chosen } = useSettings();
   useKeys(
     Object.entries(actions).flatMap(([name, run]) => {
-      const { key, also } = SHORTCUTS[name as ShortcutName];
-      return [key, also].flatMap((each) => (each ? [{ key: each, run }] : []));
+      const shortcut = name as ShortcutName;
+      return [keyFor(shortcut, chosen), SHORTCUTS[shortcut].also].flatMap((each) => (each ? [{ key: each, run }] : []));
     }),
   );
 }

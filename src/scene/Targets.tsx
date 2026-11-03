@@ -5,7 +5,8 @@ import { Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { getNode, toWorld } from "../board/board";
 import { compass } from "../board/compass";
-import { keyLabel, SHORTCUTS } from "../ui/keymap";
+import { keyFor, keyLabel } from "../ui/keymap";
+import { useSettings } from "../ui/settings";
 import { useMedia } from "../ui/useMedia";
 import { useShortcuts } from "../ui/useShortcut";
 import { keycap } from "./signs";
@@ -35,12 +36,13 @@ interface TargetsProps {
 /** The nodes a player may pick right now. Each wears the key that picks it, wherever there are keys. */
 export function Targets({ from, nodes, color, onPick }: TargetsProps) {
   const hasKeys = useMedia("(pointer: fine)");
+  const { keys } = useSettings();
   const turn = useCameraTurn();
   const ways = useMemo(() => compass(from, nodes, turn), [from, nodes, turn]);
   useShortcuts(Object.fromEntries([...ways].map(([node, way]) => [way, () => onPick(node)])));
   return nodes.map((node) => {
     const way = ways.get(node);
-    const cap = hasKeys && way ? keyLabel(SHORTCUTS[way].key) : null;
+    const cap = hasKeys && way ? keyLabel(keyFor(way, keys)) : null;
     return <Target key={node} node={node} color={color} cap={cap} onPick={onPick} />;
   });
 }

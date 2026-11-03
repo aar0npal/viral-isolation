@@ -4,7 +4,8 @@ import { Button } from "../ui/Button";
 import type { IconName } from "../ui/Icon";
 import { Icon } from "../ui/Icon";
 import type { ShortcutName } from "../ui/keymap";
-import { keyLabel, SHORTCUTS } from "../ui/keymap";
+import { keyFor, keyLabel, SHORTCUTS } from "../ui/keymap";
+import { useSettings } from "../ui/settings";
 import { useShortcuts } from "../ui/useShortcut";
 
 const ZOOM = 0.78;
@@ -16,6 +17,7 @@ interface ViewControlsProps {
 
 /** Turns and zooms the board, for everybody without a mouse wheel or a second finger. */
 export function ViewControls({ camera, onCentre }: ViewControlsProps) {
+  const { keys } = useSettings();
   const controls = [
     { name: "turnLeft", icon: "turnLeft", run: () => camera.current?.turn(-0.5) },
     { name: "turnRight", icon: "turnRight", run: () => camera.current?.turn(0.5) },
@@ -32,7 +34,7 @@ export function ViewControls({ camera, onCentre }: ViewControlsProps) {
           // Two fingers zoom better than a button does.
           className={`size-11 px-0! ${icon === "plus" || icon === "minus" ? "pointer-coarse:hidden" : ""}`}
           aria-label={SHORTCUTS[name].name}
-          title={`${SHORTCUTS[name].name} (${keyLabel(SHORTCUTS[name].key)})`}
+          title={`${SHORTCUTS[name].name} (${keyLabel(keyFor(name, keys))})`}
           onClick={run}
         >
           <Icon name={icon} className="size-5" />

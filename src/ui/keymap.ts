@@ -36,6 +36,29 @@ export const SHORTCUTS = shortcuts({
 } satisfies Record<Way, Shortcut> & Record<string, Shortcut>);
 export type ShortcutName = keyof typeof SHORTCUTS;
 
+export const SHORTCUT_NAMES = Object.keys(SHORTCUTS) as ShortcutName[];
+
+/** The keys a player chose, by shortcut name. */
+export type ChosenKeys = Readonly<Record<string, string>>;
+
+export const keyFor = (name: ShortcutName, chosen: ChosenKeys) =>
+  (chosen[name] as HotkeyChord | undefined) ?? SHORTCUTS[name].key;
+
+/** Gives `name` a new key. Whoever had that key takes the old one, so no key ever does two things. */
+export function rebind(name: ShortcutName, key: string, chosen: ChosenKeys): ChosenKeys {
+  const before = keyFor(name, chosen);
+  const holder = SHORTCUT_NAMES.find((other) => other !== name && keyFor(other, chosen) === key);
+  const next = { ...chosen, [name]: key, ...(holder && { [holder]: before }) };
+  return Object.fromEntries(
+    Object.entries(next).filter(([other, value]) => SHORTCUTS[other as ShortcutName].key !== value),
+  );
+}
+
+/** Keys with a fixed meaning. */
+const FIXED = new Set(["Escape", "Enter", "Tab", ...SHORTCUT_NAMES.map((name) => SHORTCUTS[name].also)]);
+/** Single keys only. The numbers play cards, and browsers own most combinations. */
+export const mayBind = (key: string) => !FIXED.has(key) && !key.includes("+") && !/^\d$/.test(key);
+
 const SYMBOLS: Partial<Record<string, string>> = {
   ArrowUp: "↑",
   ArrowDown: "↓",

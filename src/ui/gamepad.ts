@@ -1,39 +1,40 @@
-import { SHORTCUTS } from "./keymap";
+import type { ShortcutName } from "./keymap";
+import { keyFor } from "./keymap";
+import { getSettings } from "./settings";
 
-/** Standard gamepad buttons, and the key each one stands for. */
 const KEYS: Record<number, string> = {
   0: "Enter",
   1: "Escape",
-  2: SHORTCUTS.roll.key,
-  3: SHORTCUTS.board.key,
-  4: SHORTCUTS.stay.key,
-  5: SHORTCUTS.end.key,
-  6: SHORTCUTS.undo.key,
-  8: SHORTCUTS.log.key,
   12: "ArrowUp",
   13: "ArrowDown",
   14: "ArrowLeft",
   15: "ArrowRight",
 };
-/** The eight ways a stick can lean, clockwise from the right. The corners are the letters between the arrows. */
-const STICK = [
-  "ArrowRight",
-  SHORTCUTS.downRight.key,
-  "ArrowDown",
-  SHORTCUTS.downLeft.key,
-  "ArrowLeft",
-  SHORTCUTS.upLeft.key,
-  "ArrowUp",
-  SHORTCUTS.upRight.key,
-];
+/** Standard gamepad buttons, and the shortcut each one stands for. */
+const ACTIONS: Record<number, ShortcutName> = {
+  2: "roll",
+  3: "board",
+  4: "stay",
+  5: "end",
+  6: "undo",
+  7: "next",
+  8: "log",
+};
+/** The eight ways a stick can lean, clockwise from the right. */
+const STICK: ShortcutName[] = ["right", "downRight", "down", "downLeft", "left", "upLeft", "up", "upRight"];
 /** How far a stick must lean before it counts as a press. */
 const LEAN = 0.6;
 
-/** The keys a controller holds down right now. The left stick works like the arrows. */
+/** The keys a controller holds down right now. The left stick walks. */
 export function heldKeys({ buttons, axes }: Pick<Gamepad, "buttons" | "axes">): Set<string> {
-  const held = new Set(buttons.flatMap((button, i) => (button.pressed && KEYS[i] ? [KEYS[i]] : [])));
+  const chosen = getSettings().keys;
+  const held = new Set<string>();
+  buttons.forEach(({ pressed }, i) => {
+    const key = KEYS[i] ?? (ACTIONS[i] && keyFor(ACTIONS[i], chosen));
+    if (pressed && key) held.add(key);
+  });
   const [x = 0, y = 0] = axes;
-  if (Math.hypot(x, y) > LEAN) held.add(STICK[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8]!);
+  if (Math.hypot(x, y) > LEAN) held.add(keyFor(STICK[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8]!, chosen));
   return held;
 }
 
