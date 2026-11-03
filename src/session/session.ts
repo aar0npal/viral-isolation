@@ -22,6 +22,8 @@ export interface Session {
   /** Starts timers or the connection. Safe to call again after `close`. */
   open(): void;
   close(): void;
+  /** Keeps the bots still while somebody reads. */
+  hold?(on: boolean): void;
   /** Skips to the result, for people whose own game is over. */
   finish?(): void;
   readonly canFinish?: boolean;

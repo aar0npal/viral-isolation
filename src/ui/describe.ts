@@ -10,6 +10,24 @@ const OBSTACLE_NAMES: Record<ObstacleKind, string> = {
 
 const itemName = (item: keyof typeof ITEMS | "keycard") => (item === "keycard" ? "Keycard" : ITEMS[item].name);
 
+/** What an entry means for the game, for the ones that need it. */
+export function explain(entry: LogEntry): string | null {
+  switch (entry.type) {
+    case "event":
+      return EVENT_INFO[entry.event].text;
+    case "skill":
+      return SKILLS[entry.skill].effect;
+    case "item":
+      return ITEMS[entry.item].effect;
+    case "infect":
+      return "They hunt with the Viral now, until somebody cures them.";
+    case "blocked":
+      return entry.tanked ? null : "The walk ends here.";
+    default:
+      return null;
+  }
+}
+
 /** One plain sentence per log entry, for the feed and for screen readers. */
 export function describe(entry: LogEntry, state: Pick<GameState, "players">): string {
   const name = (id: string) => state.players[id]?.name ?? "Someone";

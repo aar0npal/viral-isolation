@@ -23,6 +23,7 @@ export const SHORTCUTS = shortcuts({
   roll: { name: "Roll the dice", key: "R" },
   stay: { name: "Stay put", key: "X" },
   end: { name: "End your turn", key: "F" },
+  next: { name: "Close the message", key: "Space" },
   undo: { name: "Take back a step", key: "U" },
   turnLeft: { name: "Turn the view left", key: "," },
   turnRight: { name: "Turn the view right", key: "." },

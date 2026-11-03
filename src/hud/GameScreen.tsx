@@ -99,7 +99,8 @@ const isDrama = (entry: LogEntry): entry is Extract<LogEntry, { player: string }
 
 export function GameScreen({ session, onReady, onAgain, onLeave, controls, replay, setup, paths }: GameScreenProps) {
   const { view, acting, notice, connected } = useSnapshot(session);
-  const banner = useStory(session);
+  const story = useStory(session);
+  const banner = story?.entry;
   const { walking, walk } = useWalk(session);
   const { roll, rolling } = useRoll(view);
   const [firstRoll] = useState(roll?.id);
@@ -277,7 +278,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           </aside>
         )}
 
-        {found && banner?.type === "house" && <FoundCard key={banner.id} find={banner} card={found} />}
+        {found && banner?.type === "house" && (
+          <FoundCard key={banner.id} find={banner} card={found} time={story!.time} />
+        )}
         {me &&
           !mustPass &&
           !banner &&
@@ -303,7 +306,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
             </div>
           )}
           {captions && <Captions />}
-          {banner && !found && <Banner key={banner.id} entry={banner} view={view} />}
+          {story && !found && (
+            <Banner key={story.entry.id} entry={story.entry} view={view} time={story.time} onClose={story.close} />
+          )}
           {me && !mustPass && !banner && !overview && <Coach view={view} me={me} />}
           {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
           {(controls || me || session.canFinish) && (

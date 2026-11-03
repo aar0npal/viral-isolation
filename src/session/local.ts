@@ -34,6 +34,8 @@ export class LocalSession implements Session {
   #moves: Move[];
   /** The game before each step that may still be taken back. */
   #undo: GameState[] = [];
+  #open = false;
+  #held = false;
 
   constructor({ seats, seed, level = "sharp", rules, moves = [], pace = 1 }: LocalOptions) {
     this.#pace = pace;
@@ -63,6 +65,12 @@ export class LocalSession implements Session {
   }
 
   open() {
+    this.#open = true;
+    this.#wakeBot();
+  }
+
+  hold(on: boolean) {
+    this.#held = on;
     this.#wakeBot();
   }
 
@@ -100,6 +108,7 @@ export class LocalSession implements Session {
   }
 
   close() {
+    this.#open = false;
     clearTimeout(this.#timer);
   }
 
@@ -130,6 +139,7 @@ export class LocalSession implements Session {
   /** Lets the next bot act after a pause, if one is due. */
   #wakeBot() {
     clearTimeout(this.#timer);
+    if (!this.#open || this.#held) return;
     const bot = actors(this.#state).find((id) => getPlayer(this.#state, id).bot);
     if (!bot) return;
     const action = chooseAction(this.#state, bot, this.#level);

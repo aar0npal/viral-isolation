@@ -103,3 +103,15 @@ describe("skipping to the end", () => {
     throw new Error("No game ended early for the person.");
   });
 });
+
+test("bots wait while somebody reads", async () => {
+  const session = new LocalSession({ seats, seed: 3, pace: 0 });
+  session.hold(true);
+  session.open();
+  await Bun.sleep(20);
+  expect(session.moves.length).toBe(0);
+  session.hold(false);
+  await Bun.sleep(20);
+  expect(session.moves.length).toBeGreaterThan(0);
+  session.close();
+});

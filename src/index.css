@@ -108,10 +108,12 @@
 
 @theme {
   --animate-tumble: tumble 520ms var(--ease-out) backwards;
-  --animate-banner: banner 2300ms var(--ease-out) both;
+  --animate-banner: banner var(--time, 2300ms) var(--ease-out) both;
+  /* How much of the time to read is left. */
+  --animate-drain: drain var(--time) linear both;
   /* A card turns over, holds, and drops into the hand. */
   --animate-flip: flip 620ms 120ms var(--ease-out) backwards;
-  --animate-reveal: reveal 2300ms var(--ease-out) both;
+  --animate-reveal: reveal var(--time, 2300ms) var(--ease-out) both;
   --animate-flash: flash 420ms ease-out both;
   --animate-sweep: sweep 1000ms both;
   --animate-glow: glow 900ms ease-out both;
@@ -185,6 +187,11 @@
     from {
       border-width: 28px;
       opacity: 0;
+    }
+  }
+  @keyframes drain {
+    to {
+      transform: scaleX(0);
     }
   }
   @keyframes count {

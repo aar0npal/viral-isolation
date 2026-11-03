@@ -1,46 +1,59 @@
+import type { CSSProperties } from "react";
 import type { GameView, LogEntry } from "../engine";
-import { EVENT_INFO, SKILLS } from "../engine";
-import { describe } from "../ui/describe";
+import { EVENT_INFO } from "../engine";
+import { describe, explain } from "../ui/describe";
+import { Key } from "../ui/Key";
 import { Portrait } from "../ui/Portrait";
+import { useShortcut } from "../ui/useShortcut";
 
 const TOKEN_ART: Partial<Record<string, string>> = { boulder: "boulder", tree: "tree", rat: "rat" };
 
-/** Dramatic moments, one at a time, in the middle of the board. */
-export function Banner({ entry, view }: { entry: LogEntry; view: GameView }) {
+function artFor(entry: LogEntry) {
+  if (entry.type === "event" && TOKEN_ART[entry.event]) return `/tokens/${TOKEN_ART[entry.event]}.webp`;
+  if (entry.type === "skill") return `/skills/${entry.skill}.webp`;
+  if (entry.type === "blocked") return `/tokens/${entry.obstacle}.webp`;
+  return null;
+}
+
+interface BannerProps {
+  entry: LogEntry;
+  view: GameView;
+  /** How long it stays, in milliseconds. */
+  time: number;
+  onClose: () => void;
+}
+
+/** Dramatic moments, one at a time, over the board. The bots wait until it is gone. */
+export function Banner({ entry, view, time, onClose }: BannerProps) {
+  useShortcut("next", onClose);
   const player = "player" in entry ? view.players[entry.player] : undefined;
   const bad = entry.type === "infect" || entry.type === "kill";
-  const title = entry.type === "event" ? EVENT_INFO[entry.event].name : describe(entry, view);
-  const text =
-    entry.type === "event" ? EVENT_INFO[entry.event].text : entry.type === "skill" ? SKILLS[entry.skill].effect : null;
-  const art =
-    entry.type === "event"
-      ? TOKEN_ART[entry.event]
-        ? `/tokens/${TOKEN_ART[entry.event]}.webp`
-        : null
-      : entry.type === "skill"
-        ? `/skills/${entry.skill}.webp`
-        : entry.type === "blocked"
-          ? `/tokens/${entry.obstacle}.webp`
-          : null;
-
+  const art = artFor(entry);
   return (
     <div
-      key={entry.id}
-      className="animate-banner pointer-events-none absolute inset-x-4 bottom-full mb-4 flex justify-center"
+      className="animate-banner pointer-events-none absolute inset-x-3 bottom-full mb-4 flex justify-center"
+      style={{ "--time": `${time}ms` } as CSSProperties}
     >
-      <div
-        className={`shadow-ink flex max-w-xl items-center gap-4 rounded-lg border-2 border-black px-5 py-3 ${bad ? "bg-[#4a0d10]" : "bg-night"}`}
+      <button
+        type="button"
+        onClick={onClose}
+        className={`shadow-ink pointer-events-auto relative flex max-w-xl items-center gap-4 overflow-hidden rounded-lg border-2 border-black py-3 pr-5 pl-4 text-left ${bad ? "bg-[#4a0d10]" : "bg-night"}`}
       >
         {art ? (
           <img src={art} alt="" className="size-16" />
         ) : (
           player && <Portrait player={player} className="size-16" />
         )}
-        <div>
-          <p className="text-2xl leading-tight font-bold sm:text-3xl">{title}</p>
-          {text && <p className="text-bone/80">{text}</p>}
-        </div>
-      </div>
+        <span>
+          {entry.type === "event" && player && <span className="text-bone/75 block leading-tight">{player.name}</span>}
+          <span className="block text-2xl leading-tight font-bold sm:text-3xl">
+            {entry.type === "event" ? EVENT_INFO[entry.event].name : describe(entry, view)}
+          </span>
+          <span className="text-bone/85 block">{explain(entry)}</span>
+        </span>
+        <Key name="next" />
+        <span aria-hidden className="animate-drain bg-gate absolute inset-x-0 bottom-0 h-1 origin-left" />
+      </button>
     </div>
   );
 }

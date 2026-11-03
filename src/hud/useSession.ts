@@ -4,7 +4,8 @@ import { getNode } from "../board/board";
 import type { GameView, LogEntry } from "../engine";
 import { survivors, viral } from "../engine";
 import type { Session } from "../session/session";
-import { buzz } from "../ui/settings";
+import { buzz, getSettings } from "../ui/settings";
+import { readingTime } from "./reading";
 
 export const useSnapshot = (session: Session) => useSyncExternalStore(session.subscribe, session.getSnapshot);
 
@@ -24,12 +25,12 @@ const isBig = (entry: LogEntry, view: GameView) =>
 const OPENING = 3;
 /** More new entries than one move can cause. */
 const LEAP = 12;
-const BANNER_MS = 2300;
 
 /** Turns new log entries into sound and banners, exactly once each. */
 export function useStory(session: Session) {
   const lastId = useRef(session.getSnapshot().view?.log.at(-1)?.id ?? 0);
-  const [banners, setBanners] = useState<LogEntry[]>([]);
+  const [banners, setBanners] = useState<{ entry: LogEntry; time: number }[]>([]);
+  const close = () => setBanners((queue) => queue.slice(1));
 
   const onChange = useEffectEvent(() => {
     const { view } = session.getSnapshot();
@@ -47,7 +48,10 @@ export function useStory(session: Session) {
       if (entry.type === "turn") buzz(35);
       if (entry.type === "infect" || entry.type === "kill") buzz([90, 50, 160]);
     }
-    const big = fresh.filter((entry) => isBig(entry, view));
+    const { speed } = getSettings();
+    const big = fresh
+      .filter((entry) => isBig(entry, view))
+      .map((entry) => ({ entry, time: readingTime(entry, view, speed) }));
     if (big.length > 0) setBanners((queue) => [...queue, ...big].slice(-4));
     setRain(view.rain !== null);
     setDanger(dangerLevel(view));
@@ -68,11 +72,17 @@ export function useStory(session: Session) {
   const current = banners[0];
   useEffect(() => {
     if (!current) return;
-    const timer = setTimeout(() => setBanners((queue) => queue.slice(1)), BANNER_MS);
+    const timer = setTimeout(() => setBanners((queue) => queue.slice(1)), current.time);
     return () => clearTimeout(timer);
   }, [current]);
 
-  return current;
+  // Nobody can read two things at once, so the bots wait for the reader.
+  const reading = current !== undefined;
+  useEffect(() => {
+    session.hold?.(reading);
+  }, [session, reading]);
+
+  return current && { ...current, close };
 }
 
 /** 0 when the Viral is far from every healthy survivor this screen cares about, 1 when it is on top of them. */
