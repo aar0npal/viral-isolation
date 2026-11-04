@@ -6,9 +6,10 @@ import type { Group, Mesh } from "three";
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { BOARD_SIZE, NODES, toWorld } from "../board/board";
 import { Fish } from "./Fish";
+import { River } from "./River";
 import { Smoke } from "./Smoke";
 import { bands, Inked, toon } from "./toon";
-import { buildSkirt, buildTerrain, FLOOR, WATER_LEVEL } from "./terrain";
+import { buildSkirt, buildTerrain, FLOOR } from "./terrain";
 import {
   buildBoat,
   buildDecks,
@@ -86,39 +87,6 @@ function Base() {
         <meshToonMaterial map={planks} gradientMap={bands} />
       </mesh>
     </>
-  );
-}
-
-/** Slow ripples drifting along the river. */
-function Ripples() {
-  const group = useRef<Group>(null);
-  const start = toWorld({ x: 70, y: 800, z: WATER_LEVEL });
-  const middle = toWorld({ x: 205, y: 1100, z: WATER_LEVEL });
-  const end = toWorld({ x: 540, y: 1590, z: WATER_LEVEL });
-  const seeds = useMemo(
-    () => Array.from({ length: 14 }, (_, i) => ({ id: i, offset: i / 14, side: ((i * 37) % 10) / 10 - 0.5 })),
-    [],
-  );
-
-  useFrame(({ clock }) => {
-    group.current?.children.forEach((ripple, i) => {
-      const { offset, side } = seeds[i]!;
-      const t = (clock.elapsedTime * 0.025 + offset) % 1;
-      const [a, b, local] = t < 0.45 ? [start, middle, t / 0.45] : [middle, end, (t - 0.45) / 0.55];
-      ripple.position.set(a[0] + (b[0] - a[0]) * local + side * 1.4, WATER_LEVEL, a[2] + (b[2] - a[2]) * local);
-      ripple.scale.setScalar(Math.sin(t * Math.PI) * (0.7 + Math.abs(side)));
-    });
-  });
-
-  return (
-    <group ref={group}>
-      {seeds.map(({ id }) => (
-        <mesh key={id} rotation={[-Math.PI / 2, 0, 0.9]}>
-          <ringGeometry args={[0.24, 0.29, 14, 1, 0, 2.4]} />
-          <meshBasicMaterial color="#8fd8d2" transparent opacity={0.55} depthWrite={false} />
-        </mesh>
-      ))}
-    </group>
   );
 }
 
@@ -235,7 +203,7 @@ export function Village() {
     <>
       <Ground />
       <Base />
-      <Ripples />
+      <River />
       <Smoke />
       <Boats />
       <Fish />

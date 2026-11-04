@@ -67,7 +67,7 @@ const PLATEAUS: { band: number; top: Point[] }[] = [
   },
 ];
 
-const RIVER: Point[] = [
+export const RIVER: Point[] = [
   [-60, 745],
   [40, 800],
   [130, 880],
