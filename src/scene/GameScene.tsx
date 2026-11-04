@@ -33,6 +33,7 @@ import { CameraShutter } from "./Shutter";
 import { Targets } from "./Targets";
 import { Trail } from "./Trail";
 import { WindClock } from "./WindClock";
+import { Windows } from "./Windows";
 import { Gate, HouseNumbers, Shutters, Village } from "./Village";
 
 export interface Choice {
@@ -179,6 +180,7 @@ export function GameScene({
       {!simple && <Leaves />}
       {!simple && night > 0.4 && <Mist night={night - 0.3} />}
       <Lanterns night={night} />
+      <Windows dark={searched} night={night} />
       <Birds />
       <Cat />
       <Bursts state={state} />
