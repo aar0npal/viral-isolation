@@ -11,6 +11,7 @@ import { Lights, Motes, Rain } from "./Atmosphere";
 import { AutoQuality } from "./AutoQuality";
 import type { BadgeKind } from "./Badge";
 import { Bursts } from "./Bursts";
+import { Leaves } from "./Leaves";
 import { Lanterns } from "./Lanterns";
 import { Fireworks } from "./Fireworks";
 import { Grave } from "./Grave";
@@ -175,6 +176,7 @@ export function GameScene({
       <Goals view={state} />
       {state.viewer === viralId && <Scent view={state} />}
       {!simple && <Motes />}
+      {!simple && <Leaves />}
       {!simple && night > 0.4 && <Mist night={night - 0.3} />}
       <Lanterns night={night} />
       <Birds />
