@@ -31,6 +31,7 @@ import type { Shutter } from "./Shutter";
 import { CameraShutter } from "./Shutter";
 import { Targets } from "./Targets";
 import { Trail } from "./Trail";
+import { WindClock } from "./WindClock";
 import { Gate, HouseNumbers, Shutters, Village } from "./Village";
 
 export interface Choice {
@@ -113,6 +114,7 @@ export function GameScene({
     >
       <color attach="background" args={["#0b0a0f"]} />
       <fog attach="fog" args={["#0b0a0f", 34, 80]} />
+      <WindClock />
       <Lights rain={state.rain !== null} night={night} />
       <Suspense fallback={null}>
         <Village />

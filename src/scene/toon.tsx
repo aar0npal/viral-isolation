@@ -1,5 +1,7 @@
-import type { BufferGeometry } from "three";
+import type { BufferGeometry, WebGLProgramParametersWithUniforms } from "three";
 import { BackSide, DataTexture, MeshBasicMaterial, MeshToonMaterial, NearestFilter, RedFormat } from "three";
+
+import { SWAY, wind } from "./wind";
 
 /** Three flat bands of light: the cel shading the art bible asks for. */
 export const bands = new DataTexture(new Uint8Array([70, 150, 255]), 3, 1, RedFormat);
@@ -7,12 +9,22 @@ bands.minFilter = NearestFilter;
 bands.magFilter = NearestFilter;
 bands.needsUpdate = true;
 
+/** Lets the parts of a model that carry a `sway` bend in the wind. The rest has none and stands still. */
+function bend(shader: WebGLProgramParametersWithUniforms) {
+  shader.uniforms.wind = wind;
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", "#include <common>\nattribute float sway;\nuniform float wind;")
+    .replace("#include <begin_vertex>", `#include <begin_vertex>\n${SWAY}`);
+}
+
 export const toon = new MeshToonMaterial({ vertexColors: true, gradientMap: bands });
+toon.onBeforeCompile = bend;
 
 /** Draws the back faces slightly larger in black, which reads as an ink line. */
 export function inkMaterial(width: number, color = "#050407") {
   const material = new MeshBasicMaterial({ color, side: BackSide });
   material.onBeforeCompile = (shader) => {
+    bend(shader);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec3 outline;")
       .replace(

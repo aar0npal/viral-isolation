@@ -46,6 +46,8 @@ export class Kit {
   #normals: number[] = [];
   #colors: number[] = [];
   #outlines: number[] = [];
+  #sways: number[] = [];
+  #sway: { strength: number; foot: number } | null = null;
   #matrix = new Matrix4();
   #paint: (color: Color) => Color;
 
@@ -59,6 +61,14 @@ export class Kit {
     this.#matrix.multiply(matrixFrom(place));
     build(this);
     this.#matrix = before;
+    return this;
+  }
+
+  /** Everything added inside `build` bends in the wind, more so further from its foot. */
+  sway(strength: number, build: (kit: this) => void) {
+    this.#sway = { strength, foot: this.#matrix.elements[13]! };
+    build(this);
+    this.#sway = null;
     return this;
   }
 
@@ -143,6 +153,8 @@ export class Kit {
       this.#normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
       this.#colors.push(color.r, color.g, color.b);
       this.#outlines.push(smooth.x, smooth.y, smooth.z);
+      const height = this.#sway ? Math.max(0, position.getY(i) - this.#sway.foot) : 0;
+      this.#sways.push(height ** 1.6 * (this.#sway?.strength ?? 0));
     }
     source.dispose();
     geometry.dispose();
@@ -155,6 +167,9 @@ export class Kit {
     geometry.setAttribute("normal", new BufferAttribute(new Float32Array(this.#normals), 3));
     geometry.setAttribute("color", new BufferAttribute(new Float32Array(this.#colors), 3));
     geometry.setAttribute("outline", new BufferAttribute(new Float32Array(this.#outlines), 3));
+    if (this.#sways.some((sway) => sway > 0)) {
+      geometry.setAttribute("sway", new BufferAttribute(new Float32Array(this.#sways), 1));
+    }
     geometry.computeBoundingSphere();
     return geometry;
   }

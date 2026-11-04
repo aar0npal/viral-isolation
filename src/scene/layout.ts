@@ -109,6 +109,16 @@ const SCENERY: Spot[] = [
   [props.deadTree, 215, 1240, 3, 0.7],
 ];
 
+/** What the wind can move, and how easily. */
+const SWAY = new Map<Prop, number>([
+  [props.pine, 0.07],
+  [props.deadTree, 0.045],
+  [props.greenBush, 0.14],
+  [props.blueBush, 0.14],
+  [props.autumnBush, 0.16],
+  [props.planter, 0.2],
+]);
+
 /** Tunnels, boats and the pump house of the gondola. */
 const HATCHES: Spot[] = [
   [props.hatch, 1309, 325, 0, 1],
@@ -116,7 +126,7 @@ const HATCHES: Spot[] = [
 ];
 
 const put = (kit: Kit, prop: Prop, at: [number, number, number], turn = 0, size = 1) =>
-  kit.group({ at, turn: [0, turn, 0], size }, () => prop(kit));
+  kit.group({ at, turn: [0, turn, 0], size }, () => kit.sway(SWAY.get(prop) ?? 0, () => prop(kit)));
 
 /** Houses face the path they belong to. */
 export function houseTurn(id: string) {
