@@ -1,41 +1,21 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Group, Mesh } from "three";
 import { MathUtils, Vector3 } from "three";
 import type { NodeId } from "../board/board";
-import { getNode, linksFrom, toWorld } from "../board/board";
+import { getNode, toWorld } from "../board/board";
 import type { Player } from "../engine";
 import type { Act } from "./acts";
 import type { BadgeKind } from "./Badge";
 import { Badge } from "./Badge";
 import { ACT_SECONDS, pose } from "./acts";
 import { Figure } from "./Figure";
+import type { Hop, Vehicle } from "./hops";
+import { hopBetween, shuffle } from "./hops";
+import { Ride } from "./Ride";
 import { NameTag } from "./NameTag";
 import { Speech } from "./Speech";
 import { useSettings } from "../ui/settings";
-
-interface Hop {
-  to: Vector3;
-  seconds: number;
-  arc: number;
-  /** Swaps, summons and shoves jump there instead of walking. */
-  warp: boolean;
-}
-
-const HOP_SECONDS = 0.3;
-
-function hopBetween(from: NodeId, to: NodeId, target: Vector3): Hop {
-  const link = linksFrom(from).find((option) => option.to === to);
-  if (!link) return { to: target, seconds: 0.5, arc: 0, warp: true };
-  if (link.kind === "path" || link.kind === "gate") return { to: target, seconds: HOP_SECONDS, arc: 0.28, warp: false };
-  const long = link.kind === "zipline" || link.kind === "tunnel";
-  return {
-    to: target,
-    seconds: long ? 1.3 : 0.75,
-    arc: link.kind === "cliff" ? 1.1 : 0.7,
-    warp: link.kind === "tunnel",
-  };
-}
 
 /** Pieces on one node stand in a small circle instead of inside each other. */
 function standingSpot(node: NodeId, slot: number, crowd: number) {
@@ -67,6 +47,8 @@ export function Piece({ player, slot, crowd, active, badge, acts, says }: PieceP
   const body = useRef<Group>(null);
   const acting = useRef({ id: acts?.id ?? 0, t: 1 });
   const stride = useRef(0);
+  const vehicle = useRef<Vehicle | null>(null);
+  const [ride, setRide] = useState<Vehicle | null>(null);
   const ring = useRef<Mesh>(null);
   const queue = useRef<Hop[]>([]);
   const motion = useRef({ node: player.pos, progress: 1, from: new Vector3(), facing: 0 });
@@ -76,8 +58,7 @@ export function Piece({ player, slot, crowd, active, badge, acts, says }: PieceP
     const { node } = motion.current;
     if (node === player.pos) {
       // Only the crowd changed: shuffle over.
-      if (root.current && queue.current.length === 0)
-        queue.current.push({ to: target, seconds: 0.2, arc: 0.05, warp: false });
+      if (root.current && queue.current.length === 0) queue.current.push(shuffle(target));
       return;
     }
     queue.current.push(hopBetween(node, player.pos, target));
@@ -104,11 +85,16 @@ export function Piece({ player, slot, crowd, active, badge, acts, says }: PieceP
         group.position.copy(t < 0.5 ? state.from : hop.to);
         group.scale.setScalar(Math.max(0.001, Math.abs(Math.cos(t * Math.PI))));
       } else {
-        group.position.lerpVectors(state.from, hop.to, t);
-        group.position.y += Math.sin(t * Math.PI) * hop.arc;
+        hop.path(group.position, state.from, hop.to, t);
         const [dx, dz] = [hop.to.x - state.from.x, hop.to.z - state.from.z];
         if (Math.hypot(dx, dz) > 0.5) state.facing = Math.atan2(dx, dz);
-        stride.current = Math.sin(t * Math.PI * 2);
+        stride.current = Math.sin(t * Math.PI * 2 * hop.strides);
+        if (body.current && acting.current.t >= 1) body.current.rotation.x = -hop.lean * Math.sin(t * Math.PI);
+      }
+      const riding = t < 1 ? (hop.vehicle ?? null) : null;
+      if (riding !== vehicle.current) {
+        vehicle.current = riding;
+        setRide(riding);
       }
       if (t >= 1) {
         group.scale.setScalar(1);
@@ -148,7 +134,8 @@ export function Piece({ player, slot, crowd, active, badge, acts, says }: PieceP
       <group ref={body}>
         <Figure role={player.role} look={player.look} hat={player.hat} infected={infected} stride={stride} />
       </group>
-      {active && (
+      {ride && <Ride vehicle={ride} />}
+      {active && !ride && (
         <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
           <ringGeometry args={[0.6, 0.72, 6]} />
           <meshBasicMaterial
