@@ -28,6 +28,28 @@ export function groundNumber(value: number) {
   return texture;
 }
 
+const coins = new Map<number, CanvasTexture>();
+/** A number on a yellow coin. */
+export function coin(value: number) {
+  const known = coins.get(value);
+  if (known) return known;
+  const { pen, texture } = sheet();
+  for (const [radius, color] of [
+    [60, "#050407"],
+    [51, "#e2d940"],
+  ] as const) {
+    pen.fillStyle = color;
+    pen.beginPath();
+    pen.arc(SIZE / 2, SIZE / 2, radius, 0, Math.PI * 2);
+    pen.fill();
+  }
+  pen.fillStyle = "#050407";
+  pen.font = `${value > 9 ? 62 : 76}px "House of Terror", "Barlow Condensed", sans-serif`;
+  pen.fillText(String(value), SIZE / 2, SIZE / 2 + 5);
+  coins.set(value, texture);
+  return texture;
+}
+
 /** A picture of a key, drawn once for each label. */
 export function keycap(label: string) {
   const known = caps.get(label);
@@ -46,4 +68,51 @@ export function keycap(label: string) {
   pen.fillText(label, SIZE / 2, SIZE / 2 - 1);
   caps.set(label, texture);
   return texture;
+}
+
+export interface Sign {
+  map: CanvasTexture;
+  /** Width for a height of one. */
+  aspect: number;
+}
+
+const FONT = `700 44px "Barlow Condensed", sans-serif`;
+const HEIGHT = 96;
+const signs = new Map<string, Sign>();
+
+/** Words on a plate. A `tail` turns the plate into a speech balloon. */
+export function plate(text: string, { fill, ink, tail = false }: { fill: string; ink: string; tail?: boolean }): Sign {
+  const name = `${fill}${tail}${text}`;
+  const known = signs.get(name);
+  if (known) return known;
+  const canvas = document.createElement("canvas");
+  const pen = canvas.getContext("2d")!;
+  pen.font = FONT;
+  canvas.width = Math.ceil(pen.measureText(text).width) + 48;
+  canvas.height = HEIGHT;
+  const [middle, bottom] = [canvas.width / 2, HEIGHT - 22];
+  const outline = new Path2D();
+  outline.roundRect(4, 4, canvas.width - 8, bottom - 4, tail ? 20 : 8);
+  if (tail) {
+    outline.moveTo(middle - 13, bottom - 2);
+    outline.lineTo(middle, HEIGHT - 5);
+    outline.lineTo(middle + 13, bottom - 2);
+  }
+  pen.lineWidth = 7;
+  pen.strokeStyle = "#050407";
+  pen.stroke(outline);
+  pen.fillStyle = fill;
+  // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- a canvas, not an array
+  pen.fill(outline);
+  // Sizing the canvas reset the pen.
+  pen.font = FONT;
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillStyle = ink;
+  pen.fillText(text, middle, bottom / 2 + 4);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  const sign = { map, aspect: canvas.width / HEIGHT };
+  signs.set(name, sign);
+  return sign;
 }

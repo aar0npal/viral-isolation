@@ -1,12 +1,29 @@
-import { Html } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import type { Sprite } from "three";
+import { plate } from "./signs";
+
+const SECONDS = 2.2;
+/** Growing and shrinking takes this part of the time. */
+const EDGE = 0.08;
+const SIZE = 0.92;
 
 /** A comic-book balloon over a piece. */
 export function Speech({ text }: { text: string }) {
+  const ref = useRef<Sprite>(null);
+  const age = useRef(0);
+  const { map, aspect } = plate(text, { fill: "#e8e0d0", ink: "#0b0a0f", tail: true });
+  useFrame((_, delta) => {
+    if (!ref.current) return;
+    age.current += delta / SECONDS;
+    const t = age.current;
+    ref.current.visible = t < 1;
+    const size = SIZE * Math.min(1, t / EDGE, (1 - t) / EDGE);
+    ref.current.scale.set(size * aspect, size, 1);
+  });
   return (
-    <Html position={[0, 1.75, 0]} center zIndexRange={[5, 0]} pointerEvents="none" aria-hidden>
-      <p className="animate-balloon bg-bone text-ink relative rounded-xl border-2 border-black px-3 py-1 text-xl leading-tight font-bold whitespace-nowrap after:absolute after:top-full after:left-1/2 after:-mt-1 after:size-3 after:-translate-x-1/2 after:rotate-45 after:border-r-2 after:border-b-2 after:border-black after:bg-inherit">
-        {text}
-      </p>
-    </Html>
+    <sprite ref={ref} position={[0, 2.05, 0]} renderOrder={4} raycast={() => null}>
+      <spriteMaterial map={map} depthTest={false} />
+    </sprite>
   );
 }

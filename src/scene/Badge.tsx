@@ -1,7 +1,11 @@
-import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-import type { Group } from "three";
+import type { Group, Sprite } from "three";
+import { MathUtils, Vector2 } from "three";
+import { coin } from "./signs";
+
+const SIZE = 0.95;
+const CENTRE = new Vector2(1.15, 0.2);
 
 /** Floats over whoever takes their turn: the steps they have left, or an arrow while they still have to roll. */
 export type BadgeKind = { steps: number } | "arrow";
@@ -9,15 +13,24 @@ export type BadgeKind = { steps: number } | "arrow";
 /** `lift` makes room for a speech balloon. */
 export function Badge({ kind, lift }: { kind: BadgeKind; lift: boolean }) {
   if (kind === "arrow") return <Arrow />;
+  return <Coin steps={kind.steps} lift={lift} />;
+}
+
+/** Pops every time the number changes. */
+function Coin({ steps, lift }: { steps: number; lift: boolean }) {
+  const ref = useRef<Sprite>(null);
+  const shown = useRef({ steps, size: SIZE });
+  useFrame((_, delta) => {
+    const state = shown.current;
+    state.size = state.steps === steps ? MathUtils.damp(state.size, SIZE, 12, delta) : SIZE * 1.7;
+    state.steps = steps;
+    ref.current?.scale.setScalar(state.size);
+  });
   return (
-    <Html position={[0, lift ? 2.7 : 1.75, 0]} center zIndexRange={[4, 0]} pointerEvents="none" aria-hidden>
-      <p
-        key={kind.steps}
-        className="animate-count font-title bg-gate grid size-12 place-items-center rounded-full border-3 border-black text-3xl leading-none text-black tabular-nums"
-      >
-        {kind.steps}
-      </p>
-    </Html>
+    // Up and to the left, so it never covers the key of the node behind.
+    <sprite ref={ref} position={[0, lift ? 2.5 : 1.5, 0]} center={CENTRE} renderOrder={3} raycast={() => null}>
+      <spriteMaterial map={coin(steps)} depthTest={false} />
+    </sprite>
   );
 }
 

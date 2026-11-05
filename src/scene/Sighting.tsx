@@ -1,9 +1,10 @@
-import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Mesh } from "three";
 import type { NodeId } from "../board/board";
 import { getNode, toWorld } from "../board/board";
+import { Plate } from "./Plate";
+import { plate } from "./signs";
 
 /** Marks where the Viral slipped into the dark. It may be anywhere by now. */
 export function Sighting({ node }: { node: NodeId }) {
@@ -22,11 +23,7 @@ export function Sighting({ node }: { node: NodeId }) {
         <ringGeometry args={[0.55, 0.68, 24]} />
         <meshBasicMaterial color="#6fe04f" transparent depthWrite={false} />
       </mesh>
-      <Html position={[0, 0.7, 0]} center zIndexRange={[4, 0]} pointerEvents="none">
-        <p className="bg-virus rounded-sm border-2 border-black px-1.5 text-base leading-tight font-bold whitespace-nowrap text-black">
-          Last seen here
-        </p>
-      </Html>
+      <Plate sign={plate("Last seen here", { fill: "#4fae3a", ink: "#000" })} lift={0.7} size={0.62} />
     </group>
   );
 }

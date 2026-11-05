@@ -1,15 +1,9 @@
-import { Html } from "@react-three/drei";
 import type { Player } from "../engine";
+import { Plate } from "./Plate";
+import { plate } from "./signs";
 
 /** A small sign over a piece, for tables where two survivors look alike. */
 export function NameTag({ name, role }: Pick<Player, "name" | "role">) {
-  return (
-    <Html position={[0, 1.6, 0]} center zIndexRange={[4, 0]} pointerEvents="none" aria-hidden>
-      <p
-        className={`rounded-sm border-2 border-black px-1.5 text-base leading-tight font-bold whitespace-nowrap ${role === "viral" ? "bg-virus text-black" : "bg-night text-bone"}`}
-      >
-        {name}
-      </p>
-    </Html>
-  );
+  const colors = role === "viral" ? { fill: "#4fae3a", ink: "#000" } : { fill: "#17151d", ink: "#e8e0d0" };
+  return <Plate sign={plate(name, colors)} lift={1.7} size={0.62} />;
 }
