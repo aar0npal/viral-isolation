@@ -47,6 +47,7 @@ import { TurnCard } from "./TurnCard";
 import { TurnStatus } from "./TurnStatus";
 import { dangerLevel, useSnapshot, useStory } from "./useSession";
 import { ViewControls } from "./ViewControls";
+import { useLinger } from "./useLinger";
 import { useRoll } from "./useRoll";
 import { useWakeLock } from "./useWakeLock";
 import { useWalk } from "./useWalk";
@@ -82,6 +83,9 @@ function choiceFor(view: GameView, spitting: boolean): Choice | null {
   return null;
 }
 
+/** The camera watches the last step of a turn before it moves on. */
+const LAST_STEP_MS = 850;
+
 /** Houses within this roll but more than one step away. */
 const farHouses = ({ nodes, routes: ways }: Choice) =>
   [...(ways?.keys() ?? [])].filter((node) => !nodes.includes(node) && getNode(node).kind === "house");
@@ -103,6 +107,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const banner = story?.entry;
   const { walking, walk } = useWalk(session);
   const { roll, rolling } = useRoll(view);
+  const followed = useLinger(view ? currentPlayer(view).id : null, LAST_STEP_MS);
   const [firstRoll] = useState(roll?.id);
   const [spitting, setSpitting] = useState(false);
   const [looking, setLooking] = useState<NodeId | null>(null);
@@ -167,7 +172,8 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const speech = spoken.at(-1) ?? null;
   // The camera stays with them while the story is told, even if the next turn has begun.
   const drama = banner && isDrama(banner) ? view.players[banner.player]!.pos : null;
-  const focus = looking ?? drama ?? (view.phase.kind === "push" ? viral(view).pos : active.pos);
+  const focus =
+    looking ?? drama ?? (view.phase.kind === "push" ? viral(view).pos : (view.players[followed ?? ""] ?? active).pos);
 
   return (
     <main className="relative h-dvh overflow-hidden select-none">
