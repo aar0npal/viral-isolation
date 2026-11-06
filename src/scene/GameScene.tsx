@@ -150,7 +150,7 @@ export function GameScene({
         ))}
       {state.log.slice(-6).map((entry) => entry.type === "escape" && <Fireworks key={entry.id} />)}
       {state.obstacles.map((obstacle) => (
-        <ObstaclePiece key={`${obstacle.node}-${obstacle.kind}`} {...obstacle} />
+        <ObstaclePiece key={`${obstacle.node}-${obstacle.kind}`} {...obstacle} fresh={begun} />
       ))}
       {choice && <Targets from={choice.from} nodes={choice.nodes} color={choice.color} onPick={onPick} />}
       {choice?.routes && (

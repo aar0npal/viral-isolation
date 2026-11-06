@@ -1,9 +1,11 @@
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { Group } from "three";
 import { getNode, toWorld } from "../board/board";
 import type { Obstacle, ObstacleKind } from "../engine";
+import { Dust } from "./Dust";
 import { model } from "./kit";
+import { shake } from "./shake";
 import { Inked } from "./toon";
 
 const OBSTACLES: Record<ObstacleKind, () => ReturnType<typeof model>> = {
@@ -64,22 +66,59 @@ const obstacleModel = (kind: ObstacleKind) => {
   return known;
 };
 
-/** Traps snap open; boulders and trees drop from the sky. */
-export function ObstaclePiece({ node, kind }: Obstacle) {
+/** Seconds each obstacle takes to arrive. */
+const ARRIVAL: Record<ObstacleKind, number> = { trap: 0.35, vomit: 0.45, boulder: 1, tree: 1.15 };
+/** Where the roots of the tree are. It turns around this point. */
+const ROOTS = -0.95;
+const POWER: Partial<Record<ObstacleKind, number>> = { boulder: 0.8, tree: 1 };
+
+/** Stands for a moment, then falls faster and faster, and bounces once. */
+function topple(piece: Group, t: number) {
+  const fall = Math.min(1, Math.max(0, (t - 0.28) / 0.58));
+  const bounce = t > 0.86 ? Math.sin(((t - 0.86) / 0.14) * Math.PI) * 0.09 : 0;
+  piece.rotation.z = (1 - fall ** 2.6) * (Math.PI / 2) + bounce;
+  piece.scale.setScalar(Math.min(1, t * 8));
+}
+
+/** Comes rolling over the ground in ever smaller leaps. */
+function roll(piece: Group, t: number) {
+  const away = (1 - t) ** 1.6 * 7;
+  piece.position.set(away, Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 1.6 + 0.42, away * -0.35);
+  piece.rotation.z = away * 2;
+}
+
+const pop = (piece: Group, t: number) => piece.scale.setScalar(Math.min(1, t * 1.2 + Math.sin(t * Math.PI) * 0.25));
+
+/** Trees topple, boulders roll in, traps snap open. `fresh` obstacles arrive while everybody watches. */
+export function ObstaclePiece({ node, kind, fresh }: Obstacle & { fresh: boolean }) {
   const ref = useRef<Group>(null);
-  const age = useRef(0);
-  const falls = kind === "boulder" || kind === "tree";
-  const at = toWorld(getNode(node));
+  const [arriving] = useState(fresh);
+  const age = useRef(arriving ? 0 : 0.999);
+  const [x, y, z] = toWorld(getNode(node));
+  const seconds = ARRIVAL[kind];
   useFrame((_, delta) => {
     if (!ref.current || age.current >= 1) return;
-    age.current = Math.min(1, age.current + delta * 1.8);
+    const before = age.current;
+    age.current = Math.min(1, before + Math.min(delta, 0.05) / seconds);
     const t = age.current;
-    ref.current.position.y = at[1] + 0.06 + (falls ? (1 - t * t) * 6 : 0);
-    ref.current.scale.setScalar(falls ? 1 : Math.min(1, t * 1.2 + Math.sin(t * Math.PI) * 0.2));
+    if (kind === "tree") topple(ref.current, t);
+    else if (kind === "boulder") roll(ref.current, t);
+    else pop(ref.current, t);
+    if (arriving && before < 0.86 && t >= 0.86) shake.power = Math.max(shake.power, POWER[kind] ?? 0);
   });
+  // The tree turns around its roots and the boulder around its middle.
+  const middle: [number, number, number] =
+    kind === "tree" ? [-ROOTS, 0, 0] : kind === "boulder" ? [0, -0.42, 0] : [0, 0, 0];
   return (
-    <group ref={ref} position={[at[0], at[1] + 0.06, at[2]]} dispose={null}>
-      <Inked geometry={obstacleModel(kind)} fine />
+    <group position={[x, y + 0.06, z]} dispose={null}>
+      <group position={kind === "tree" ? [ROOTS, 0, 0] : [0, 0, 0]}>
+        <group ref={ref}>
+          <group position={middle}>
+            <Inked geometry={obstacleModel(kind)} fine />
+          </group>
+        </group>
+      </group>
+      {arriving && POWER[kind] && <Dust delay={seconds * 0.86 * 1.25} size={1.25} />}
     </group>
   );
 }

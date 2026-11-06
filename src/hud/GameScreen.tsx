@@ -92,13 +92,11 @@ const farHouses = ({ nodes, routes: ways }: Choice) =>
 
 /** Moments that shake the table. */
 const isHeavy = (entry: LogEntry | undefined) =>
-  entry?.type === "infect" ||
-  entry?.type === "kill" ||
-  (entry?.type === "event" && ["earthquake", "boulder", "tree"].includes(entry.event));
+  entry?.type === "infect" || entry?.type === "kill" || (entry?.type === "event" && entry.event === "earthquake");
 
 /** Moments worth watching up close. */
-type Drama = "infect" | "kill" | "block" | "blocked" | "escape";
-const DRAMA: ReadonlySet<string> = new Set<Drama>(["infect", "kill", "block", "blocked", "escape"]);
+type Drama = "event" | "infect" | "kill" | "block" | "blocked" | "escape";
+const DRAMA: ReadonlySet<string> = new Set<Drama>(["event", "infect", "kill", "block", "blocked", "escape"]);
 const isDrama = (entry: LogEntry): entry is Extract<LogEntry, { player: string }> => DRAMA.has(entry.type);
 
 export function GameScreen({ session, onReady, onAgain, onLeave, controls, replay, setup, paths }: GameScreenProps) {

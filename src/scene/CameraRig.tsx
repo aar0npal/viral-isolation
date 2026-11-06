@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useImperativeHandle, useRef } from "react";
 import { Fog, MathUtils, Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { BOARD_SIZE, getNode, toWorld } from "../board/board";
+import { shake } from "./shake";
 import { useReducedMotion } from "../ui/useMedia";
 
 const MIN_DISTANCE = 7;
@@ -44,7 +45,6 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
 
   const wantedDistance = useRef<number | null>(null);
   const beforeOverview = useRef<number | null>(null);
-  const shake = useRef(0);
   /** Radians still to go. */
   const turnLeft = useRef(0);
   /** Narrow screens start further back, so a phone shows more than two nodes. */
@@ -69,8 +69,8 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
   );
 
   useEffect(() => {
-    if (jolt > 0 && !calm) shake.current = 1;
-  }, [jolt, calm]);
+    if (jolt > 0) shake.power = 1;
+  }, [jolt]);
 
   // Every game opens with a flight down to the first player.
   const flyIn = useEffectEvent(() => {
@@ -144,12 +144,13 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
     camera.position.x += x - rig.target.x;
     camera.position.z += z - rig.target.z;
     rig.target.set(x, rig.target.y, z);
-    if (shake.current > 0.01) {
+    if (calm) shake.power = 0;
+    if (shake.power > 0.01) {
       // Only the view turns. The controls keep their own position, so the shake leaves no drift.
-      shake.current = MathUtils.damp(shake.current, 0, 5, delta);
+      shake.power = MathUtils.damp(shake.power, 0, 5, delta);
       const time = clock.elapsedTime * 40;
-      camera.rotateZ(Math.sin(time) * 0.012 * shake.current);
-      camera.rotateX(Math.sin(time * 1.3) * 0.01 * shake.current);
+      camera.rotateZ(Math.sin(time) * 0.012 * shake.power);
+      camera.rotateX(Math.sin(time * 1.3) * 0.01 * shake.power);
     }
   });
 
