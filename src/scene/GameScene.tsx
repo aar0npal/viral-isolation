@@ -23,6 +23,7 @@ import { CameraRig } from "./CameraRig";
 import { Mist } from "./Mist";
 import { ObstaclePiece } from "./Obstacle";
 import { Piece } from "./Piece";
+import { Quake } from "./Quake";
 import { Ready } from "./Ready";
 import { Rolls } from "./Rolls";
 import { RouteTargets } from "./Route";
@@ -119,11 +120,13 @@ export function GameScene({
       <WindClock />
       <Lights rain={state.rain !== null} night={night} />
       <Suspense fallback={null}>
-        <Village />
-        <HouseNumbers searched={searched} />
-        {searched.map((house) => (
-          <Shutters key={house} house={house} />
-        ))}
+        <Quake state={state}>
+          <Village />
+          <HouseNumbers searched={searched} />
+          {searched.map((house) => (
+            <Shutters key={house} house={house} />
+          ))}
+        </Quake>
         <Ready onReady={onReady} />
       </Suspense>
       <Gate open={state.gateOpen} />
