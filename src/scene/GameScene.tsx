@@ -24,6 +24,7 @@ import { Mist } from "./Mist";
 import { ObstaclePiece } from "./Obstacle";
 import { Piece } from "./Piece";
 import { Quake } from "./Quake";
+import { Rats } from "./Rat";
 import { Ready } from "./Ready";
 import { Rolls } from "./Rolls";
 import { RouteTargets } from "./Route";
@@ -187,6 +188,7 @@ export function GameScene({
       <Birds />
       <Cat />
       <Bursts state={state} />
+      <Rats state={state} />
       <AutoQuality best={simple ? 1 : 1.75} />
       {state.rain !== null && <Rain />}
       <CameraShutter ref={shutter} />
