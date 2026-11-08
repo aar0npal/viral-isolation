@@ -42,6 +42,7 @@ import { PhotoMode } from "./PhotoMode";
 import { PlayerCard } from "./PlayerCard";
 import { Results } from "./Results";
 import { RollTotal } from "./RollTotal";
+import { SecretFound } from "./SecretFound";
 import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
 import { TurnStatus } from "./TurnStatus";
@@ -290,6 +291,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           loading === "no" &&
           lastTurn && <TurnCard key={lastTurn.id} player={me} view={view} />}
         {roll && !rolling && roll.id !== firstRoll && <RollTotal key={roll.id} roll={roll} view={view} />}
+        <SecretFound />
         <Notice notice={notice} connected={connected} />
 
         <footer className="bg-night/95 absolute inset-x-0 bottom-0 not-empty:border-t-2 border-black">

@@ -21,6 +21,8 @@ const settingsSchema = z.object({
   seenHints: z.array(z.string()).default([]),
   /** Whether the village cat knows this player. She gives her friends a hat. */
   petted: z.boolean().default(false),
+  /** The hidden things this player found, in order. */
+  secrets: z.array(z.string()).default([]),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -37,6 +39,7 @@ const DEFAULTS: Settings = {
   keys: {},
   seenHints: [],
   petted: false,
+  secrets: [],
 };
 
 /** Multiplies every pause a bot takes. */

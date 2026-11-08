@@ -116,6 +116,33 @@ export const SYNTH = {
       noise(m, { at, length: 0.22, gain: 0.05, freq: 1500, to: 1050, q: 5 });
     }
   },
+  squeak: (m) => {
+    tone(m, { freq: 900, to: 1500, length: 0.09, gain: 0.12, type: "square" });
+    tone(m, { at: 0.12, freq: 1500, to: 800, length: 0.16, gain: 0.12, type: "square" });
+  },
+  hoot: (m) => {
+    tone(m, { freq: 420, to: 380, length: 0.22, gain: 0.2 });
+    tone(m, { at: 0.34, freq: 430, to: 340, length: 0.55, gain: 0.22 });
+  },
+  ribbit: (m) => {
+    for (const at of [0, 0.2]) {
+      for (let i = 0; i < 5; i++)
+        tone(m, { at: at + i * 0.022, freq: 190 + i * 24, length: 0.03, gain: 0.16, type: "square" });
+    }
+  },
+  static: (m) => {
+    noise(m, { length: 0.5, gain: 0.12, freq: 3200, q: 0.4 });
+    tone(m, { at: 0.35, freq: 760, to: 640, length: 0.5, gain: 0.05, type: "sawtooth" });
+    noise(m, { at: 0.8, length: 0.6, gain: 0.12, freq: 2600, to: 3800, q: 0.4 });
+  },
+  groan: (m) => tone(m, { freq: 120, to: 78, length: 0.9, gain: 0.2, type: "sawtooth" }),
+  plink: (m) => {
+    tone(m, { freq: 1900, length: 0.5, gain: 0.12 });
+    tone(m, { at: 0.03, freq: 2850, length: 0.4, gain: 0.07 });
+    tone(m, { at: 0.45, freq: 300, to: 900, length: 0.09, gain: 0.14 });
+  },
+  plop: (m) => tone(m, { freq: 260, to: 880, length: 0.11, gain: 0.22 }),
+  pop: (m) => tone(m, { freq: 340, to: 760, length: 0.07, gain: 0.2, type: "triangle" }),
   door: (m) => {
     for (let i = 0; i < 7; i++) {
       tone(m, { at: i * 0.06, freq: vary(210 + i * 18, 0.05), length: 0.07, gain: 0.05, type: "sawtooth" });

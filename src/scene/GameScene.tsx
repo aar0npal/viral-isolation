@@ -29,6 +29,7 @@ import { Ready } from "./Ready";
 import { Rolls } from "./Rolls";
 import { RouteTargets } from "./Route";
 import { Scent } from "./Scent";
+import { Secrets } from "./Secrets";
 import { Sighting } from "./Sighting";
 import type { Shutter } from "./Shutter";
 import { CameraShutter } from "./Shutter";
@@ -188,6 +189,7 @@ export function GameScene({
       <Windows dark={searched} night={night} />
       <Birds />
       <Cat />
+      <Secrets />
       <Bursts state={state} />
       <Rats state={state} />
       <AutoQuality best={simple ? 1 : 1.75} />
