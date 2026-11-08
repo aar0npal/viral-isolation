@@ -9,6 +9,8 @@ export interface Hat {
   medal?: string;
   /** A hint for a hat that no medal opens. */
   secret?: string;
+  /** Who gives it away: the cat, or the village itself. */
+  gift?: "cat" | "village";
   build: (kit: Kit) => void;
 }
 
@@ -35,6 +37,7 @@ export const HATS: readonly Hat[] = [
   {
     id: "ears",
     name: "Cat ears",
+    gift: "cat",
     secret: "Somebody in the village has four legs and likes company.",
     build: (kit) => {
       kit.ring(0.29, 0.03, "#d9822b", { at: [0, 0.42, -0.02], turn: [0, 0, 0] }, 16);
@@ -42,6 +45,19 @@ export const HATS: readonly Hat[] = [
         kit.cone(0.13, 0.26, "#d9822b", { at: [side * 0.18, 0.72, -0.02], turn: [0, Math.PI / 4, side * -0.2] }, 4);
         kit.cone(0.07, 0.16, "#e58a9a", { at: [side * 0.18, 0.7, 0.05], turn: [0, Math.PI / 4, side * -0.2] }, 4);
       }
+    },
+  },
+  {
+    id: "duck",
+    name: "Rubber duck",
+    gift: "village",
+    secret: "Find everything that hides in the village.",
+    build: (kit) => {
+      kit.ball(0.27, "#e2c02c", { at: [0, 0.7, -0.03], size: [0.9, 0.72, 1.2] });
+      kit.ball(0.18, "#e2c02c", { at: [0, 0.99, 0.1] });
+      kit.cone(0.08, 0.16, "#d9702b", { at: [0, 0.97, 0.31], turn: [Math.PI / 2, 0, 0] }, 5);
+      kit.cone(0.11, 0.18, "#e2c02c", { at: [0, 0.8, -0.35], turn: [-0.9, 0, 0] }, 4);
+      for (const side of [-1, 1]) kit.ball(0.03, "#0b0a0f", { at: [side * 0.09, 1.04, 0.25] }, 0);
     },
   },
   {

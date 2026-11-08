@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { ArchivedGame } from "../session/archive";
 import { loadArchive, toggleKept } from "../session/archive";
+import { SECRETS } from "../scene/hidden";
 import { MEDALS } from "../session/medals";
 import type { Tally } from "../session/record";
 import { loadRecord, tally } from "../session/record";
@@ -12,6 +13,7 @@ import { Icon } from "../ui/Icon";
 import { Medal } from "../ui/Medal";
 import { PageHeader } from "../ui/PageHeader";
 import { portraitSrc } from "../ui/Portrait";
+import { getSettings } from "../ui/settings";
 import { ShareReplay } from "../ui/ShareReplay";
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -22,6 +24,7 @@ const SHOWN = 30;
 export default function Games() {
   const [games, setGames] = useState(loadArchive);
   const [record] = useState(loadRecord);
+  const { secrets } = getSettings();
   const timesEarned = (id: string) => record.filter((game) => game.medals.includes(id)).length;
   return (
     <main className="animate-page mx-auto grid max-w-3xl gap-5 px-4 py-6">
@@ -72,6 +75,33 @@ export default function Games() {
           {MEDALS.map((medal) => (
             <li key={medal.id}>
               <Medal medal={medal} earned={timesEarned(medal.id) > 0} count={timesEarned(medal.id)} />
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="grid gap-3">
+        <h2 className="text-3xl font-bold">
+          Secrets{" "}
+          <span className="text-bone/75 text-2xl tabular-nums">
+            {secrets.length} of {SECRETS.length}
+          </span>
+        </h2>
+        <p className="text-bone/75 max-w-prose text-lg">
+          Tap around the village while you play. Whoever finds them all wears a duck.
+        </p>
+        <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          {SECRETS.map(({ id, name, hint }) => (
+            <li key={id} className="flex items-start gap-3">
+              <span
+                aria-hidden
+                className={`grid size-10 shrink-0 place-items-center rounded-full border-2 border-black text-xl font-bold ${secrets.includes(id) ? "bg-event text-white" : "bg-ink text-fog"}`}
+              >
+                {secrets.includes(id) ? <Icon name="check" className="size-6" /> : "?"}
+              </span>
+              <span>
+                <strong className="block text-xl leading-tight">{secrets.includes(id) ? name : "Not found yet"}</strong>
+                <span className="text-bone/75 block leading-tight">{hint}</span>
+              </span>
             </li>
           ))}
         </ul>
