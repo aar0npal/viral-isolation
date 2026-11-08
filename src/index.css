@@ -72,6 +72,49 @@
   }
 }
 
+/* Pages change like cards on a table: the old one drops back, the new one slides over it. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page-out) {
+  animation: page-drop 120ms ease-in both;
+}
+::view-transition-new(.page-in) {
+  animation: page-slide 280ms 70ms var(--ease-out) both;
+}
+::view-transition-new(.page-back) {
+  animation: page-return 280ms 70ms var(--ease-out) both;
+}
+::view-transition-new(.page-open) {
+  animation: page-open 460ms var(--ease-out) both;
+}
+@keyframes page-drop {
+  to {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+@keyframes page-slide {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+}
+@keyframes page-return {
+  from {
+    transform: scale(1.04);
+    opacity: 0;
+  }
+}
+@keyframes page-open {
+  from {
+    clip-path: circle(0 at 50% 50%);
+  }
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
+}
+
 @page {
   margin: 10mm;
 }
@@ -89,12 +132,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
   *,
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+:root[data-less-motion]::view-transition-old(*),
+:root[data-less-motion]::view-transition-new(*) {
+  animation-duration: 0.01ms !important;
 }
 
 :root[data-less-motion] {
@@ -124,7 +174,6 @@
 
   /* Pages and cards arrive. */
   --animate-fade: fade 260ms 120ms var(--ease-out) backwards;
-  --animate-page: rise 320ms var(--ease-out) backwards;
   --animate-deal: deal 520ms var(--ease-out) backwards;
   --animate-crawl: crawl 1300ms ease-in-out infinite;
   /* The title lands like a stamp, then the menu slides in one row at a time. */

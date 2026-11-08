@@ -6,17 +6,19 @@ interface LoadingProps {
   /** Shown under the progress bar, like who is about to play. */
   children?: ReactNode;
   label?: string;
+  /** Covers what is behind it from the first frame on. */
+  solid?: boolean;
   /** Fades the screen out. `onGone` follows when it can be removed. */
   done?: boolean;
   onGone?: () => void;
 }
 
 /** Covers the screen while a page or the village loads, and teaches one thing meanwhile. */
-export function Loading({ label = "Loading", done = false, onGone, children }: LoadingProps) {
+export function Loading({ label = "Loading", solid = false, done = false, onGone, children }: LoadingProps) {
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]!);
   return (
     <div
-      className={`bg-ink fixed inset-0 z-30 grid place-items-center p-6 transition-opacity duration-500 ease-out ${done ? "pointer-events-none opacity-0" : "animate-fade"}`}
+      className={`bg-ink fixed inset-0 z-30 grid place-items-center p-6 transition-opacity duration-500 ease-out ${done ? "pointer-events-none opacity-0" : solid ? "" : "animate-fade"}`}
       aria-hidden={done}
       onTransitionEnd={onGone}
     >

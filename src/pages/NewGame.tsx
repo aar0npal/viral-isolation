@@ -112,7 +112,7 @@ export default function NewGame() {
   };
 
   return (
-    <main className="animate-page short:grid-cols-2 grid min-h-dvh grid-rows-[minmax(16rem,1fr)_auto] wide:grid-cols-[1fr_28rem] wide:grid-rows-1 short:grid-rows-1">
+    <main className="short:grid-cols-2 grid min-h-dvh grid-rows-[minmax(16rem,1fr)_auto] wide:grid-cols-[1fr_28rem] wide:grid-rows-1 short:grid-rows-1">
       <section
         aria-label="Character"
         className={`relative isolate overflow-hidden transition-colors duration-500 ${seat.role === "viral" ? "bg-[#1d2a1b]" : "bg-[#1c2230]"}`}

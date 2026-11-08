@@ -64,7 +64,7 @@ const EVENT_TABLES: { title: string; rows: readonly { id: EventId; chance: numbe
 
 export default function Rules() {
   return (
-    <main className="animate-page mx-auto max-w-5xl px-4 py-6">
+    <main className="mx-auto max-w-5xl px-4 py-6">
       <PageHeader title="How to play" />
       <Lookup />
       <nav aria-label="Rules" className="sticky top-0 z-10 -mx-4 my-4 scrollbar-none overflow-x-auto bg-ink px-4 py-2">

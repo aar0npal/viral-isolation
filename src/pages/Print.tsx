@@ -36,7 +36,7 @@ export default function Print() {
     setChosen(chosen.includes(part) ? chosen.filter((other) => other !== part) : [...chosen, part]);
   return (
     <main className="mx-auto grid max-w-4xl gap-5 px-4 py-6 print:block print:max-w-none print:p-0">
-      <div className="animate-page grid gap-4 print:hidden">
+      <div className="grid gap-4 print:hidden">
         <PageHeader title="Print the pieces" />
         <p className="max-w-prose text-xl">
           Lost a card? Print the deck, cut along the lines and keep playing. Cards are 63 by 88 millimetres, so they fit

@@ -35,7 +35,7 @@ export default function Daily() {
   const days = dailyStreak(record, today);
 
   return (
-    <main className="animate-page mx-auto grid max-w-3xl content-start gap-6 px-4 py-6">
+    <main className="mx-auto grid max-w-3xl content-start gap-6 px-4 py-6">
       <PageHeader title="Daily game" />
       <section className="bg-night shadow-ink grid gap-5 rounded-lg border-2 border-black p-5 sm:grid-cols-[auto_1fr] sm:p-7">
         <img

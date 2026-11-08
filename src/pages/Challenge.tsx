@@ -25,7 +25,7 @@ function Invitation({ challenge }: { challenge: ChallengeInfo }) {
   const hunting = me?.role === "viral";
   const result = hunting ? (won ? "overran the village" : "let them get away") : won ? "escaped" : "never got out";
   return (
-    <main className="animate-page mx-auto grid max-w-2xl content-start gap-6 px-4 py-6">
+    <main className="mx-auto grid max-w-2xl content-start gap-6 px-4 py-6">
       <PageHeader title="Challenge" />
       <section className="bg-night shadow-ink grid justify-items-center gap-5 rounded-lg border-2 border-black p-6 text-center">
         <ul className="flex flex-wrap justify-center gap-2">

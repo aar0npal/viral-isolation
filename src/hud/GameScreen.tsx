@@ -214,7 +214,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         />
       )}
       {loading !== "no" && (
-        <Loading label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")}>
+        <Loading solid label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")}>
           <LineUp view={view} />
         </Loading>
       )}

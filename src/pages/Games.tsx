@@ -27,7 +27,7 @@ export default function Games() {
   const { secrets } = getSettings();
   const timesEarned = (id: string) => record.filter((game) => game.medals.includes(id)).length;
   return (
-    <main className="animate-page mx-auto grid max-w-3xl gap-5 px-4 py-6">
+    <main className="mx-auto grid max-w-3xl gap-5 px-4 py-6">
       <PageHeader title="Your games" />
       {games.length === 0 ? (
         <div className="grid justify-items-start gap-4">

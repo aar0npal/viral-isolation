@@ -49,7 +49,7 @@ export default function Companion() {
   };
 
   return (
-    <main className="animate-page mx-auto grid max-w-4xl gap-5 px-4 py-6">
+    <main className="mx-auto grid max-w-4xl gap-5 px-4 py-6">
       <PageHeader title="Table companion">
         {game && (
           <div className="flex gap-2">
