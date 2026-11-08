@@ -32,6 +32,7 @@ import { Scent } from "./Scent";
 import { Sighting } from "./Sighting";
 import type { Shutter } from "./Shutter";
 import { CameraShutter } from "./Shutter";
+import { Splashes } from "./Splashes";
 import { Targets } from "./Targets";
 import { Trail } from "./Trail";
 import { WindClock } from "./WindClock";
@@ -191,6 +192,7 @@ export function GameScene({
       <Rats state={state} />
       <AutoQuality best={simple ? 1 : 1.75} />
       {state.rain !== null && <Rain />}
+      {state.rain !== null && !simple && <Splashes />}
       <CameraShutter ref={shutter} />
       <CameraRig ref={moves} focus={focus} recenter={recenter} overview={overview} begun={begun} jolt={jolt} />
     </Canvas>
