@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { clickSounds } from "./audio/clicks";
 import "./index.css";
+import { loadPagesEarly } from "./pages/pages";
 import { workOffline } from "./offline";
 import { listenToGamepads } from "./ui/gamepad";
 import { catchInstallOffer } from "./ui/install";
@@ -17,6 +18,7 @@ clickSounds();
 listenToGamepads();
 applySettings();
 workOffline();
+loadPagesEarly();
 
 createRoot(root).render(
   <StrictMode>

@@ -31,3 +31,17 @@ export const NotFound = lazy(() => import("./NotFound"));
 
 /** The first part of a path, which picks the page. Home is "". */
 export const pageOf = (path: string) => path.split("/")[1] ?? "";
+
+/** Fetches a page as soon as somebody reaches for its link, so it opens at once. */
+export function loadPagesEarly() {
+  for (const event of ["pointerover", "pointerdown", "focusin"])
+    document.addEventListener(event, reach, { passive: true });
+}
+
+function reach({ target }: Event) {
+  const link = target instanceof Element ? target.closest("a") : null;
+  if (!link || link.origin !== location.origin) return;
+  const page = pageOf(link.pathname);
+  // A failure shows when the page opens, with a way out.
+  if (page in LOADERS) LOADERS[page as keyof typeof LOADERS]().catch(() => {});
+}
