@@ -17,12 +17,14 @@ import {
 } from "./pages/pages";
 import { CrashScreen } from "./ui/CrashScreen";
 import { Loading } from "./ui/Loading";
+import { useArrival } from "./ui/useArrival";
 
 /** How a page comes in. Pages with the village open like an eye. */
 const ENTRANCES: Record<string, string> = { "": "page-back", play: "page-open", replay: "page-open" };
 
 export function App() {
   const page = pageOf(useLocation().pathname);
+  useArrival();
   return (
     <CrashScreen>
       <Suspense fallback={<Loading />}>
