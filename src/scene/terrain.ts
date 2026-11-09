@@ -82,12 +82,50 @@ export const WATER_LEVEL = -0.16;
 
 const PIT = { x: 530, y: 830, rx: 82, ry: 145, depth: 1.8 };
 
-function distanceToSegment(px: number, py: number, [ax, ay]: Point, [bx, by]: Point): [distance: number, t: number] {
+interface Segment {
+  a: Point;
+  b: Point;
+}
+
+/** Board pixels between a spot and the nearest point of a segment. */
+function distanceToSegment(px: number, py: number, { a, b }: Segment) {
+  const t = along(px, py, a, b);
+  const dx = px - a[0] - (b[0] - a[0]) * t;
+  const dy = py - a[1] - (b[1] - a[1]) * t;
+  // Math.hypot guards against overflow, and costs ten times as much.
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** Where on the segment that nearest point is: 0 at `a`, 1 at `b`. */
+function along(px: number, py: number, [ax, ay]: Point, [bx, by]: Point) {
   const dx = bx - ax;
   const dy = by - ay;
-  const t = clamp01(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1));
-  return [Math.hypot(px - ax - dx * t, py - ay - dy * t), t];
+  return clamp01(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1));
 }
+
+/** A box around some points. Most of the board is far from most shapes, so this spares nearly all the work. */
+const boxAround = (points: readonly Point[], reach: number) => ({
+  left: Math.min(...points.map(([x]) => x)) - reach,
+  right: Math.max(...points.map(([x]) => x)) + reach,
+  top: Math.min(...points.map(([, y]) => y)) - reach,
+  bottom: Math.max(...points.map(([, y]) => y)) + reach,
+});
+const holds = ({ left, right, top, bottom }: ReturnType<typeof boxAround>, x: number, y: number) =>
+  x > left && x < right && y > top && y < bottom;
+
+const segments = (points: readonly Point[]): Segment[] => points.slice(1).map((b, i) => ({ a: points[i]!, b }));
+
+const HILLS = PLATEAUS.map(({ top, band }) => ({
+  top,
+  band,
+  sides: segments([...top, top[0]!]),
+  box: boxAround(top, band),
+}));
+const REACHES = segments(RIVER).map(({ a, b }) => ({
+  a,
+  b,
+  box: boxAround([a, b], RIVER_HALF_WIDTH * 1.15),
+}));
 
 function insidePolygon(px: number, py: number, polygon: Point[]) {
   let inside = false;
@@ -99,46 +137,55 @@ function insidePolygon(px: number, py: number, polygon: Point[]) {
   return inside;
 }
 
-function distanceToPolygon(px: number, py: number, polygon: Point[]) {
-  if (insidePolygon(px, py, polygon)) return 0;
-  return Math.min(
-    ...polygon.map((point, i) => distanceToSegment(px, py, point, polygon[(i + 1) % polygon.length]!)[0]),
-  );
+function nearest(px: number, py: number, sides: readonly Segment[]) {
+  let least = Infinity;
+  for (const side of sides) least = Math.min(least, distanceToSegment(px, py, side));
+  return least;
 }
 
 /** Paths that hang in the air instead of lying on the ground. The wall walk starts on the cliff, at w1. */
 const RAISED = new Set(["d7", "d8", "r2", "r3", "exit"]);
 const isRaised = (id: string) => RAISED.has(id) || /^w[2-9]$/.test(id);
 
+/** A path levels the ground this far around it. */
+const PATH_REACH = 60;
+
 const GROUND_PATHS = EDGES.filter((edge) => edge.kind === "path" && !isRaised(edge.from) && !isRaised(edge.to)).map(
-  (edge) => ({ a: getNode(edge.from), b: getNode(edge.to) }),
+  (edge) => {
+    const [from, to] = [getNode(edge.from), getNode(edge.to)];
+    const a: Point = [from.x, from.y];
+    const b: Point = [to.x, to.y];
+    return { a, b, low: from.z, high: to.z, box: boxAround([a, b], PATH_REACH) };
+  },
 );
 
 /** Ground height at a board pixel. Paths always win, so pieces never float or sink. */
 export function heightAt(x: number, y: number): number {
   let height = 0;
-  for (const { top, band } of PLATEAUS) {
-    const away = distanceToPolygon(x, y, top) / band;
+  for (const { top, band, sides, box } of HILLS) {
+    if (!holds(box, x, y)) continue;
+    const away = insidePolygon(x, y, top) ? 0 : nearest(x, y, sides) / band;
     if (away < 1) height = Math.max(height, PLATEAU_HEIGHT * (1 - smooth(away)));
   }
 
   let river = Infinity;
-  for (let i = 1; i < RIVER.length; i++) river = Math.min(river, distanceToSegment(x, y, RIVER[i - 1]!, RIVER[i]!)[0]);
+  for (const reach of REACHES) if (holds(reach.box, x, y)) river = Math.min(river, distanceToSegment(x, y, reach));
   height -= 0.55 * (1 - smooth(clamp01((river - RIVER_HALF_WIDTH * 0.55) / (RIVER_HALF_WIDTH * 0.6))));
 
   const pit = Math.hypot((x - PIT.x) / PIT.rx, (y - PIT.y) / PIT.ry);
   height -= PIT.depth * (1 - smooth(clamp01((pit - 0.75) / 0.3)));
 
-  let nearest = Infinity;
+  let away = Infinity;
   let pathHeight = 0;
-  for (const { a, b } of GROUND_PATHS) {
-    const [distance, t] = distanceToSegment(x, y, [a.x, a.y], [b.x, b.y]);
-    if (distance < nearest) {
-      nearest = distance;
-      pathHeight = a.z + (b.z - a.z) * t;
+  for (const path of GROUND_PATHS) {
+    if (!holds(path.box, x, y)) continue;
+    const distance = distanceToSegment(x, y, path);
+    if (distance < away) {
+      away = distance;
+      pathHeight = path.low + (path.high - path.low) * along(x, y, path.a, path.b);
     }
   }
-  const pull = 1 - smooth(clamp01((nearest - 26) / 34));
+  const pull = 1 - smooth(clamp01((away - 26) / (PATH_REACH - 26)));
   return height + (pathHeight - height) * pull;
 }
 
