@@ -37,6 +37,10 @@ const wobble = (x: number, y: number, z: number, salt: number) => {
   return (n - Math.floor(n)) * 2 - 1;
 };
 
+/** One number for each spot on a millimetre grid, up to 32 units from the origin. Far cheaper than text. */
+const spotAt = (x: number, y: number, z: number) =>
+  ((Math.round(x * 1e3) + 32768) * 65536 + Math.round(y * 1e3) + 32768) * 65536 + Math.round(z * 1e3) + 32768;
+
 /**
  * Builds a low-poly model out of coloured primitives and merges it into one geometry.
  * All the game's models are made this way, so a whole village costs two draw calls.
@@ -138,17 +142,18 @@ export class Kit {
 
     // Outlines need normals averaged across faces, or the black hull cracks open at corners.
     const normal = geometry.getAttribute("normal");
-    const shared = new Map<string, Vector3>();
-    const keyAt = (i: number) =>
-      `${position.getX(i).toFixed(3)},${position.getY(i).toFixed(3)},${position.getZ(i).toFixed(3)}`;
-    for (let i = 0; i < position.count; i++) {
-      const sum = shared.get(keyAt(i)) ?? new Vector3();
-      shared.set(keyAt(i), sum.add(point.fromBufferAttribute(normal, i)));
-    }
+    const sums = new Map<number, Vector3>();
+    const corners = Array.from({ length: position.count }, (_, i) => {
+      const spot = spotAt(position.getX(i), position.getY(i), position.getZ(i));
+      let sum = sums.get(spot);
+      if (!sum) sums.set(spot, (sum = new Vector3()));
+      return sum.add(point.fromBufferAttribute(normal, i));
+    });
+    for (const sum of sums.values()) sum.normalize();
 
     const color = this.#paint(new Color(hex));
     for (let i = 0; i < position.count; i++) {
-      const smooth = shared.get(keyAt(i))!.clone().normalize();
+      const smooth = corners[i]!;
       this.#positions.push(position.getX(i), position.getY(i), position.getZ(i));
       this.#normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
       this.#colors.push(color.r, color.g, color.b);
