@@ -9,6 +9,7 @@ import type { Act } from "./acts";
 import { ACT_SECONDS, pose } from "./acts";
 import { Figure } from "./Figure";
 import { bands } from "./toon";
+import { Release } from "./Release";
 
 interface Performer {
   role: Player["role"];
@@ -73,6 +74,7 @@ export default function CharacterStage({ role, look, hat }: Performer) {
         onCreated={({ camera }) => camera.lookAt(0, 0.66, 0)}
         aria-hidden
       >
+        <Release />
         <hemisphereLight args={["#aebcf0", "#4a3038", 1.9]} />
         <directionalLight position={[-3, 5, 4]} intensity={2.4} color="#ffe9cf" />
         <Turntable key={`${role}-${look}-${hat}`} role={role} look={look} hat={hat} drag={drag} />

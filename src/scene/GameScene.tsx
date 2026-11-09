@@ -39,6 +39,7 @@ import { Trail } from "./Trail";
 import { WindClock } from "./WindClock";
 import { Windows } from "./Windows";
 import { Gate, HouseNumbers, Shutters, Village } from "./Village";
+import { Release } from "./Release";
 
 export interface Choice {
   from: NodeId;
@@ -118,6 +119,7 @@ export function GameScene({
       dpr={simple ? 1 : [1, 1.75]}
       camera={{ position: [0, 17, 15], fov: 38, near: 0.5, far: 200 }}
     >
+      <Release />
       <color attach="background" args={["#0b0a0f"]} />
       <fog attach="fog" args={["#0b0a0f", 34, 80]} />
       <WindClock />

@@ -11,6 +11,7 @@ import { Cat } from "./Cat";
 import { Figure } from "./Figure";
 import { Ready } from "./Ready";
 import { Gate, Village } from "./Village";
+import { Release } from "./Release";
 
 /** A small standoff in the town square: node, who stands there, and where they look. */
 const CAST = [
@@ -43,6 +44,7 @@ export default function Diorama({ onReady }: { onReady: () => void }) {
       dpr={simple ? 1 : [1, 1.5]}
       camera={{ position: [0, 9, 15], fov: 40, near: 0.5, far: 120 }}
     >
+      <Release />
       <color attach="background" args={["#0b0a0f"]} />
       <fog attach="fog" args={["#0b0a0f", 18, 46]} />
       <Lights rain={false} night={0.35} />
