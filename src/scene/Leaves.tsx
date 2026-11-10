@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import {
   DoubleSide,
   Float32BufferAttribute,
@@ -8,11 +7,12 @@ import {
 } from "three";
 import { BOARD_SIZE } from "../board/board";
 import { wind } from "./wind";
+import { once } from "./once";
 
 const COUNT = 90;
 
 /** One folded leaf, copied for every seed. */
-function buildLeaves() {
+const buildLeaves = once(() => {
   const geometry = new InstancedBufferGeometry();
   geometry.setAttribute(
     "position",
@@ -26,7 +26,7 @@ function buildLeaves() {
   geometry.setAttribute("seed", new InstancedBufferAttribute(new Float32Array(seeds.flat()), 4));
   geometry.instanceCount = COUNT;
   return geometry;
-}
+});
 
 /** Leaves blow over the village and sink to the ground. All of it happens on the graphics card. */
 const material = new ShaderMaterial({
@@ -65,6 +65,6 @@ const material = new ShaderMaterial({
 });
 
 export function Leaves() {
-  const geometry = useMemo(() => buildLeaves(), []);
+  const geometry = buildLeaves();
   return <mesh geometry={geometry} material={material} frustumCulled={false} />;
 }

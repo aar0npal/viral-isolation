@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, PlaneGeometry } from "three";
 import { BOARD_SIZE, EDGES, getNode, toWorld } from "../board/board";
+import { once } from "./once";
 
 type Point = readonly [number, number];
 
@@ -196,7 +197,7 @@ export const onGround = (x: number, y: number, lift = 0): [number, number, numbe
 const DETAIL = 200;
 
 /** The painted board, pushed up into real cliffs, a river bed and a pit. */
-export function buildTerrain() {
+export const buildTerrain = once(() => {
   const geometry = new PlaneGeometry(BOARD_SIZE, BOARD_SIZE, DETAIL, DETAIL).rotateX(-Math.PI / 2);
   const position = geometry.getAttribute("position");
   const scale = 1600 / BOARD_SIZE;
@@ -205,12 +206,12 @@ export function buildTerrain() {
   }
   geometry.computeVertexNormals();
   return geometry;
-}
+});
 
 export const FLOOR = -2.1;
 
 /** Earth walls from the edge of the board down to the floor, so the diorama has no gaps. */
-export function buildSkirt() {
+export const buildSkirt = once(() => {
   const steps = 160;
   const half = BOARD_SIZE / 2;
   const scale = BOARD_SIZE / 1600;
@@ -238,4 +239,4 @@ export function buildSkirt() {
   geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
   geometry.computeVertexNormals();
   return geometry;
-}
+});

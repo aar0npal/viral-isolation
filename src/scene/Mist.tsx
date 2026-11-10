@@ -1,8 +1,9 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import type { Group } from "three";
 import { CanvasTexture, MathUtils, Sprite } from "three";
 import { BOARD_SIZE } from "../board/board";
+import { once } from "./once";
 
 /** Where each bank starts, how wide it is, and how fast it drifts. Low ground first. */
 const BANKS = [
@@ -18,7 +19,7 @@ const BANKS = [
 const EDGE = BOARD_SIZE / 2;
 const THICKEST = 0.2;
 
-function softCloud() {
+const softCloud = once(() => {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
   const pen = canvas.getContext("2d")!;
@@ -29,12 +30,12 @@ function softCloud() {
   pen.fillStyle = fade;
   pen.fillRect(0, 0, 64, 64);
   return new CanvasTexture(canvas);
-}
+});
 
 /** Banks of mist that roll in as the night gets late. */
 export function Mist({ night }: { night: number }) {
   const group = useRef<Group>(null);
-  const cloud = useMemo(() => softCloud(), []);
+  const cloud = softCloud();
   useFrame(({ clock }) => {
     group.current?.children.forEach((bank, i) => {
       if (!(bank instanceof Sprite)) return;

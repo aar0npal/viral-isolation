@@ -5,6 +5,7 @@ import { model } from "./kit";
 import type { Prop } from "./props";
 import * as props from "./props";
 import { onGround } from "./terrain";
+import { once } from "./once";
 
 type Spot = [prop: Prop, x: number, y: number, turn?: number, size?: number];
 
@@ -161,7 +162,7 @@ function inlay(kit: Kit, kind: keyof typeof NODE_COLORS, at: readonly [number, n
 }
 
 /** Wooden discs on every node, slightly proud of the ground. */
-export const buildDiscs = () =>
+export const buildDiscs = once(() =>
   model((kit) => {
     for (const node of NODES) {
       if (node.kind === "house") continue;
@@ -170,14 +171,16 @@ export const buildDiscs = () =>
       inlay(kit, node.kind, [x, y + 0.085, z]);
       kit.tube(0.59, 0.6, 0.08, "#050407", { at: [x, y + 0.01, z] }, 20);
     }
-  });
+  }),
+);
 
-export const buildHouses = () =>
+export const buildHouses = once(() =>
   model((kit) => {
     for (const node of NODES.filter((n) => n.kind === "house")) {
       put(kit, props.house, toWorld(node), houseTurn(node.id) === Math.PI ? 0 : houseTurn(node.id));
     }
-  });
+  }),
+);
 
 /** Shutters over the windows of one house, added once nobody expects anything inside. */
 export const buildShutters = (id: string) =>
@@ -192,13 +195,14 @@ export const buildShutters = (id: string) =>
     });
   });
 
-export const buildScenery = () =>
+export const buildScenery = once(() =>
   model((kit) => {
     for (const [prop, x, y, turn, size] of [...SCENERY, ...HATCHES]) put(kit, prop, onGround(x, y), turn, size);
     for (const node of NODES.filter((n) => n.kind === "house")) {
       put(kit, props.lantern, onGround(node.x - 48, node.y + 30), 0, 0.85);
     }
-  });
+  }),
+);
 
 /** Runs a row of stones between two board points. */
 function stoneRow(kit: Kit, from: [number, number], to: [number, number], height: number, width: number, base = 0) {
@@ -234,7 +238,7 @@ const TOWN_WALL: [number, number][][] = [
 ];
 
 /** The raised walkway survivors take to the exit, with the locked gate, plus the old town wall. */
-export const buildWalls = () =>
+export const buildWalls = once(() =>
   model((kit) => {
     for (const line of TOWN_WALL) {
       for (let i = 1; i < line.length; i++) stoneRow(kit, line[i - 1]!, line[i]!, 0.75, 0.36);
@@ -266,19 +270,21 @@ export const buildWalls = () =>
     }
     const [bx, , bz] = toWorld({ x: 1498, y: 543, z: 0 });
     kit.box(0.24, 0.2, 1.2, props.PALETTE.stoneLight, { at: [bx, top + 1.62, bz], rough: 0.02 });
-  });
+  }),
+);
 
-export const buildGate = () =>
+export const buildGate = once(() =>
   model((kit) => {
     for (let i = -3; i <= 3; i++) kit.box(0.07, 1.3, 0.07, props.PALETTE.metalDark, { at: [0, 0.65, i * 0.14] });
     for (const y of [0.25, 1.05]) kit.box(0.09, 0.09, 0.95, props.PALETTE.metal, { at: [0, y, 0] });
     kit.box(0.14, 0.22, 0.2, props.PALETTE.blood, { at: [0, 0.65, 0] });
-  });
+  }),
+);
 
 export const GATE_AT = toWorld({ x: 1498, y: 543, z: 1.44 });
 
 /** Bridge over the river and the wooden stairs by the north-east cliff. */
-export const buildDecks = () =>
+export const buildDecks = once(() =>
   model((kit) => {
     const deck = (from: string, to: string, count: number, reach = 0) => {
       const [a, b] = [toWorld(getNode(from)), toWorld(getNode(to))];
@@ -316,7 +322,8 @@ export const buildDecks = () =>
       const [px, , pz] = toWorld({ x, y, z: 0 });
       kit.tube(0.1, 0.12, 0.9, props.PALETTE.woodDark, { at: [px, 0.1, pz] });
     }
-  });
+  }),
+);
 
 function spanLadder(kit: Kit, { from, to }: BoardEdge) {
   const [a, b] = [toWorld(getNode(from)), toWorld(getNode(to))];
@@ -342,10 +349,10 @@ export const MOORINGS = [
   { at: toWorld({ x: 62, y: 928, z: -0.12 }), turn: 0.45 },
 ];
 
-export const buildBoat = () => model((kit) => kit.group({ size: 1.05 }, () => props.boat(kit)));
+export const buildBoat = once(() => model((kit) => kit.group({ size: 1.05 }, () => props.boat(kit))));
 
 /** Ladders and ropes: the shortcuts printed on the board. */
-export const buildShortcuts = () =>
+export const buildShortcuts = once(() =>
   model((kit) => {
     for (const edge of SHORTCUTS) {
       if (edge.kind === "ladder") spanLadder(kit, edge);
@@ -371,7 +378,8 @@ export const buildShortcuts = () =>
       }
     }
     put(kit, props.gondola, toWorld({ x: 322, y: 292, z: 1.05 }), -0.85, 0.85);
-  });
+  }),
+);
 
 /** Distance from each decoration to its nearest node, in board pixels. */
 export const sceneryClearance = () =>

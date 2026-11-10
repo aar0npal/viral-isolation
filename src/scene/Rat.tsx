@@ -1,15 +1,16 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Group } from "three";
 import { getNode, toWorld } from "../board/board";
 import type { GameState } from "../engine";
 import { model } from "./kit";
 import { Inked } from "./toon";
+import { once } from "./once";
 
 const FUR = "#8b8088";
 const SECONDS = 1.5;
 
-const buildRat = () =>
+const buildRat = once(() =>
   model((kit) => {
     kit.ball(0.15, FUR, { at: [0, 0.14, 0], size: [0.8, 0.75, 1.5], rough: 0.01 });
     kit.cone(0.09, 0.2, FUR, { at: [0, 0.15, 0.27], turn: [Math.PI / 2, 0, 0] }, 6);
@@ -19,11 +20,12 @@ const buildRat = () =>
       kit.ball(0.018, "#0b0a0f", { at: [x * 0.7, 0.19, 0.3] }, 0);
     }
     kit.beam([0, 0.1, -0.2], [0.06, 0.08, -0.6], 0.022, "#e58a9a", 5, 0.4);
-  });
+  }),
+);
 
 /** Runs a loop around the Viral and ends up in its pocket. */
 function Runner({ at }: { at: readonly [number, number, number] }) {
-  const geometry = useMemo(() => buildRat(), []);
+  const geometry = buildRat();
   const ref = useRef<Group>(null);
   const age = useRef(0);
   useFrame((_, delta) => {

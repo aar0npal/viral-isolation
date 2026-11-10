@@ -1,11 +1,12 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import type { Group, Mesh } from "three";
 import { toWorld } from "../board/board";
 import { useReducedMotion } from "../ui/useMedia";
 import { model } from "./kit";
 import { WATER_LEVEL } from "./terrain";
 import { Inked } from "./toon";
+import { once } from "./once";
 
 /** Open water, away from the bridge and the boats. */
 const SPOTS = [
@@ -18,16 +19,17 @@ const SPOTS = [
 const EVERY = 11;
 const LEAP = 1.1;
 
-const buildFish = () =>
+const buildFish = once(() =>
   model((kit) => {
     kit.ball(0.13, "#5fb3b0", { size: [1.9, 0.9, 0.6] });
     kit.cone(0.11, 0.18, "#3d8a88", { at: [-0.29, 0, 0], turn: [0, 0, -Math.PI / 2] }, 4);
     kit.ball(0.02, "#0b0a0f", { at: [0.17, 0.03, 0.06] }, 0);
-  });
+  }),
+);
 
 /** Now and then a fish jumps, each time somewhere else. */
 export function Fish() {
-  const geometry = useMemo(() => buildFish(), []);
+  const geometry = buildFish();
   const fish = useRef<Group>(null);
   const splash = useRef<Mesh>(null);
   const calm = useReducedMotion();

@@ -23,9 +23,10 @@ import {
   GATE_AT,
   MOORINGS,
 } from "./layout";
+import { once } from "./once";
 
 function Ground() {
-  const geometry = useMemo(() => buildTerrain(), []);
+  const geometry = buildTerrain();
   const map = useTexture("/board.webp", (texture) => {
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = 8;
@@ -38,7 +39,7 @@ function Ground() {
 }
 
 /** Dark, worn boards for the table everything stands on. */
-function plankTexture() {
+const plankTexture = once(() => {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
   const pen = canvas.getContext("2d")!;
@@ -67,12 +68,12 @@ function plankTexture() {
   texture.repeat.set(9, 9);
   texture.anisotropy = 8;
   return texture;
-}
+});
 
 /** A slab under the board, so it reads as a table-top diorama. */
 function Base() {
-  const skirt = useMemo(() => buildSkirt(), []);
-  const planks = useMemo(() => plankTexture(), []);
+  const skirt = buildSkirt();
+  const planks = plankTexture();
   return (
     <>
       <mesh geometry={skirt}>
@@ -92,7 +93,7 @@ function Base() {
 
 /** Moored boats that rock on the water. */
 function Boats() {
-  const geometry = useMemo(() => buildBoat(), []);
+  const geometry = buildBoat();
   const group = useRef<Group>(null);
   useFrame(({ clock }) => {
     group.current?.children.forEach((boat, i) => {
@@ -157,7 +158,7 @@ export function Shutters({ house }: { house: number }) {
 
 /** The exit gate slides up once somebody unlocks it. */
 export function Gate({ open }: { open: boolean }) {
-  const geometry = useMemo(() => buildGate(), []);
+  const geometry = buildGate();
   const ref = useRef<Group>(null);
   useFrame((_, delta) => {
     if (!ref.current) return;
@@ -188,17 +189,6 @@ function Beacon(props: ThreeElements["mesh"]) {
 
 /** Everything that never changes during a game. */
 export function Village() {
-  const models = useMemo(
-    () => ({
-      discs: buildDiscs(),
-      houses: buildHouses(),
-      scenery: buildScenery(),
-      walls: buildWalls(),
-      decks: buildDecks(),
-      shortcuts: buildShortcuts(),
-    }),
-    [],
-  );
   return (
     <>
       <Ground />
@@ -207,13 +197,13 @@ export function Village() {
       <Smoke />
       <Boats />
       <Fish />
-      <mesh geometry={models.discs} material={toon} receiveShadow />
+      <mesh geometry={buildDiscs()} material={toon} receiveShadow />
       <Beacon position={BEACON_AT} />
-      <Inked geometry={models.houses} />
-      <Inked geometry={models.scenery} />
-      <Inked geometry={models.walls} />
-      <Inked geometry={models.decks} fine />
-      <Inked geometry={models.shortcuts} fine />
+      <Inked geometry={buildHouses()} />
+      <Inked geometry={buildScenery()} />
+      <Inked geometry={buildWalls()} />
+      <Inked geometry={buildDecks()} fine />
+      <Inked geometry={buildShortcuts()} fine />
     </>
   );
 }

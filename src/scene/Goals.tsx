@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import type { Group, Mesh } from "three";
 import { AdditiveBlending, DoubleSide } from "three";
 import type { NodeId } from "../board/board";
@@ -8,17 +8,19 @@ import type { GameView } from "../engine";
 import { isActive, isSurvivor, survivors } from "../engine";
 import { model } from "./kit";
 import { Inked } from "./toon";
+import { once } from "./once";
 
-const buildCard = () =>
+const buildCard = once(() =>
   model((kit) => {
     kit.box(0.62, 0.4, 0.05, "#d8cf3a");
     kit.box(0.62, 0.09, 0.06, "#2d2a38", { at: [0, 0.09, 0] });
     kit.box(0.16, 0.12, 0.06, "#c4161c", { at: [-0.16, -0.09, 0] });
-  });
+  }),
+);
 
 /** A keycard turning above a house whose secret is out. */
 function Keycard({ node }: { node: NodeId }) {
-  const geometry = useMemo(() => buildCard(), []);
+  const geometry = buildCard();
   const ref = useRef<Group>(null);
   const [x, y, z] = toWorld(getNode(node));
   useFrame(({ clock }) => {

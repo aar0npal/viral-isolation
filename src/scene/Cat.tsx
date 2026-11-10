@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Group } from "three";
 import { Vector3 } from "three";
 import { sfx } from "../audio/audio";
@@ -9,10 +9,11 @@ import { changeSettings } from "../ui/settings";
 import { model } from "./kit";
 import { Speech } from "./Speech";
 import { Inked } from "./toon";
+import { once } from "./once";
 
 const FUR = "#d9822b";
 
-const buildBody = () =>
+const buildBody = once(() =>
   model((kit) => {
     kit.ball(0.17, FUR, { at: [0, 0.24, -0.04], size: [0.8, 0.85, 1.45], rough: 0.01 });
     for (const [x, z] of [
@@ -29,9 +30,10 @@ const buildBody = () =>
     }
     kit.ball(0.02, "#e58a9a", { at: [0, 0.4, 0.34] }, 0);
     kit.box(0.05, 0.05, 0.05, "#c4161c", { at: [0, 0.31, 0.24] });
-  });
+  }),
+);
 
-const buildTail = () => model((kit) => kit.beam([0, 0, 0], [0, 0.34, -0.16], 0.03, FUR, 5, 0.7));
+const buildTail = once(() => model((kit) => kit.beam([0, 0, 0], [0, 0.34, -0.16], 0.03, FUR, 5, 0.7)));
 
 /** She walks beside the nodes, out of everybody's way. */
 const beside = (node: NodeId) => {
@@ -44,8 +46,8 @@ const STROLL = 1.5;
 
 /** The village cat. She wanders where she likes, takes no part in the game, and can be petted. */
 export function Cat() {
-  const body = useMemo(() => buildBody(), []);
-  const tail = useMemo(() => buildTail(), []);
+  const body = buildBody();
+  const tail = buildTail();
   const [pets, setPets] = useState(0);
   const root = useRef<Group>(null);
   const tailEnd = useRef<Group>(null);

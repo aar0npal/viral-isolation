@@ -1,11 +1,11 @@
-import { useMemo } from "react";
 import { InstancedBufferAttribute, InstancedBufferGeometry, RingGeometry, ShaderMaterial } from "three";
 import { onGround } from "./terrain";
 import { wind } from "./wind";
+import { once } from "./once";
 
 const COUNT = 220;
 
-function buildRings() {
+const buildRings = once(() => {
   const ring = new RingGeometry(0.78, 1, 12);
   const geometry = new InstancedBufferGeometry();
   geometry.index = ring.index;
@@ -17,7 +17,7 @@ function buildRings() {
   geometry.setAttribute("spot", new InstancedBufferAttribute(new Float32Array(spots.flat()), 4));
   geometry.instanceCount = COUNT;
   return geometry;
-}
+});
 
 /** Rings where the drops land. */
 const material = new ShaderMaterial({
@@ -47,6 +47,6 @@ const material = new ShaderMaterial({
 });
 
 export function Splashes() {
-  const geometry = useMemo(() => buildRings(), []);
+  const geometry = buildRings();
   return <mesh geometry={geometry} material={material} frustumCulled={false} />;
 }

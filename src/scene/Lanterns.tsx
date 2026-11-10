@@ -1,9 +1,10 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import type { InstancedMesh, MeshBasicMaterial } from "three";
 import { AdditiveBlending, CanvasTexture, MathUtils, Matrix4 } from "three";
 import { NODES } from "../board/board";
 import { onGround } from "./terrain";
+import { once } from "./once";
 
 const POOL = 1.5;
 /** A flat pool of light under the lantern of every house. They hang a little to the right of the post. */
@@ -12,7 +13,7 @@ const POOLS = NODES.filter((node) => node.kind === "house").map(({ x, y }) => {
   return new Matrix4().makeRotationX(-Math.PI / 2).setPosition(px + 0.2, py + 0.07, pz + 0.1);
 });
 
-function glowTexture() {
+const glowTexture = once(() => {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
   const pen = canvas.getContext("2d")!;
@@ -26,12 +27,12 @@ function glowTexture() {
   pen.fillStyle = glow;
   pen.fillRect(0, 0, 64, 64);
   return new CanvasTexture(canvas);
-}
+});
 
 /** Lantern light on the ground. It grows with the night, and one draw call covers the village. */
 export function Lanterns({ night }: { night: number }) {
   const material = useRef<MeshBasicMaterial>(null);
-  const map = useMemo(() => glowTexture(), []);
+  const map = glowTexture();
   useFrame(({ clock }, delta) => {
     if (!material.current) return;
     const flicker = Math.sin(clock.elapsedTime * 7) * 0.02 + Math.sin(clock.elapsedTime * 2.3) * 0.03;

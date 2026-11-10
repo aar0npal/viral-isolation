@@ -1,15 +1,15 @@
-import { useMemo } from "react";
 import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, ShaderMaterial, Vector3 } from "three";
 import { BOARD_SIZE, toWorld } from "../board/board";
 import { RIVER, WATER_LEVEL } from "./terrain";
 import { wind } from "./wind";
+import { once } from "./once";
 
 const PIECES = 48;
 /** A little wider than the bed. The banks cut the water off where they rise out of it. */
 const HALF_WIDTH = 1.5;
 
 /** A ribbon along the river. `uv` holds the way across and the distance downstream. */
-function buildWater() {
+const buildWater = once(() => {
   const course = new CatmullRomCurve3(RIVER.map(([x, y]) => new Vector3(...toWorld({ x, y, z: WATER_LEVEL }))));
   const length = course.getLength();
   const [points, uvs, faces]: number[][] = [[], [], []];
@@ -27,7 +27,7 @@ function buildWater() {
   geometry.setAttribute("uv", new Float32BufferAttribute(uvs!, 2));
   geometry.setIndex(faces!);
   return geometry;
-}
+});
 
 /** Streaks of light that run with the stream and bend around each other. The middle runs faster than the banks. */
 const water = new ShaderMaterial({
@@ -72,6 +72,6 @@ const water = new ShaderMaterial({
 
 /** The stream itself. One draw call, and no work for the processor. */
 export function River() {
-  const geometry = useMemo(() => buildWater(), []);
+  const geometry = buildWater();
   return <mesh geometry={geometry} material={water} renderOrder={1} />;
 }
