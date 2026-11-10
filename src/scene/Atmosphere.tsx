@@ -1,81 +1,57 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-import type { BufferAttribute, DirectionalLight, HemisphereLight, LineSegments, Points } from "three";
-import { Color, MathUtils } from "three";
+import type { DirectionalLight, HemisphereLight, WebGLProgramParametersWithUniforms } from "three";
+import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, MathUtils, PointsMaterial } from "three";
 import { sfx } from "../audio/audio";
 import { BOARD_SIZE } from "../board/board";
 import { useReducedMotion } from "../ui/useMedia";
+import { once } from "./once";
+import { wind } from "./wind";
 
 const HALF = BOARD_SIZE / 2;
 const DROPS = 900;
-
-/** Scatter is decided once when the module loads, so rendering stays pure. */
-const dropPositions = new Float32Array(DROPS * 6);
-for (let i = 0; i < DROPS; i++) {
-  const [x, y, z] = [(Math.random() - 0.5) * BOARD_SIZE, Math.random() * 12, (Math.random() - 0.5) * BOARD_SIZE];
-  dropPositions.set([x, y, z, x - 0.06, y + 0.55, z], i * 6);
-}
-
-/** Rain streaks. One buffer, updated in place, so React never re-renders for it. */
-export function Rain() {
-  const ref = useRef<LineSegments>(null);
-
-  useFrame((_, delta) => {
-    const attribute = ref.current?.geometry.getAttribute("position") as BufferAttribute | undefined;
-    if (!attribute) return;
-    const data = attribute.array as Float32Array;
-    const fall = Math.min(delta, 0.05) * 15;
-    for (let i = 0; i < DROPS; i++) {
-      const top = i * 6;
-      const reset = data[top + 1]! - fall < -0.3 ? 12 : 0;
-      data[top + 1]! += reset - fall;
-      data[top + 4]! += reset - fall;
-    }
-    attribute.needsUpdate = true;
-  });
-
-  return (
-    <lineSegments ref={ref} frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[dropPositions, 3]} />
-      </bufferGeometry>
-      <lineBasicMaterial color="#9fc4cf" transparent opacity={0.42} />
-    </lineSegments>
-  );
-}
-
 const MOTES = 70;
-const moteHomes = Array.from({ length: MOTES }, () => ({
-  x: (Math.random() - 0.5) * BOARD_SIZE * 0.95,
-  y: 0.8 + Math.random() * 2.4,
-  z: (Math.random() - 0.5) * BOARD_SIZE * 0.95,
-  phase: Math.random() * 6,
-}));
-const motePositions = new Float32Array(moteHomes.flatMap(({ x, y, z }) => [x, y, z]));
+
+/** Moves points on the graphics card. The browser uploads them once and never touches them again. */
+const drift = (attributes: string, move: string) => (shader: WebGLProgramParametersWithUniforms) => {
+  shader.uniforms.wind = wind;
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", `#include <common>\nuniform float wind;\n${attributes}`)
+    .replace("#include <begin_vertex>", `#include <begin_vertex>\n${move}`);
+};
+
+const scattered = (reach: number) => (Math.random() - 0.5) * BOARD_SIZE * reach;
+
+const buildRain = once(() => {
+  const drops = Array.from({ length: DROPS }, () => [scattered(1), Math.random() * 12.3, scattered(1)]);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(drops.flatMap((at) => [...at, ...at])), 3));
+  geometry.setAttribute("tip", new BufferAttribute(new Float32Array(drops.flatMap(() => [0, 1])), 1));
+  return geometry;
+});
+const streaks = new LineBasicMaterial({ color: "#9fc4cf", transparent: true, opacity: 0.42 });
+streaks.onBeforeCompile = drift(
+  "attribute float tip;",
+  "transformed.y = mod(position.y - wind * 15.0, 12.3) - 0.3;\ntransformed += tip * vec3(-0.06, 0.55, 0.0);",
+);
+
+export const Rain = () => <lineSegments geometry={buildRain()} material={streaks} frustumCulled={false} />;
+
+const buildMotes = once(() => {
+  const homes = Array.from({ length: MOTES }, () => [scattered(0.95), 0.8 + Math.random() * 2.4, scattered(0.95)]);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(homes.flat()), 3));
+  geometry.setAttribute("phase", new BufferAttribute(new Float32Array(homes.map(() => Math.random() * 6)), 1));
+  return geometry;
+});
+const glow = new PointsMaterial({ color: "#ffd97a", size: 0.09, transparent: true, opacity: 0.85, depthWrite: false });
+glow.onBeforeCompile = drift(
+  "attribute float phase;",
+  "float t = wind * 0.35 + phase;\ntransformed += vec3(sin(t) * 0.8, sin(t * 1.7) * 0.35, cos(t * 0.8) * 0.8);",
+);
 
 /** Fireflies near the forest, embers near the town. */
-export function Motes() {
-  const ref = useRef<Points>(null);
-
-  useFrame(({ clock }) => {
-    const attribute = ref.current?.geometry.getAttribute("position") as BufferAttribute | undefined;
-    if (!attribute) return;
-    moteHomes.forEach(({ x, y, z, phase }, i) => {
-      const t = clock.elapsedTime * 0.35 + phase;
-      attribute.setXYZ(i, x + Math.sin(t) * 0.8, y + Math.sin(t * 1.7) * 0.35, z + Math.cos(t * 0.8) * 0.8);
-    });
-    attribute.needsUpdate = true;
-  });
-
-  return (
-    <points ref={ref} frustumCulled={false}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[motePositions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial color="#ffd97a" size={0.09} transparent opacity={0.85} depthWrite={false} />
-    </points>
-  );
-}
+export const Motes = () => <points geometry={buildMotes()} material={glow} frustumCulled={false} />;
 
 const scratch = new Color();
 const DUSK = { sky: new Color("#a9a3d8"), sun: new Color("#ffdcb0") };
