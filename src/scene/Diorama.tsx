@@ -9,6 +9,7 @@ import { Lights, Motes } from "./Atmosphere";
 import { Birds } from "./Birds";
 import { Cat } from "./Cat";
 import { Figure } from "./Figure";
+import { CALM_FPS, Pace } from "./Pace";
 import { Ready } from "./Ready";
 import { Windows } from "./Windows";
 import { WindClock } from "./WindClock";
@@ -45,6 +46,7 @@ export default function Diorama({ onReady }: { onReady: () => void }) {
   return (
     <Canvas
       key={String(simple)}
+      frameloop="demand"
       shadows={simple ? false : "percentage"}
       dpr={simple ? 1 : [1, 1.5]}
       camera={{ position: [0, 9, 15], fov: 40, near: 0.5, far: 120 }}
@@ -73,7 +75,8 @@ export default function Diorama({ onReady }: { onReady: () => void }) {
       <Windows dark={NOBODY} night={0.7} />
       <Birds />
       <Cat />
-      <AutoQuality best={simple ? 1 : 1.5} />
+      <AutoQuality best={simple ? 1 : 1.5} fps={CALM_FPS} />
+      <Pace fps={CALM_FPS} />
       <DriftingCamera still={still} />
     </Canvas>
   );

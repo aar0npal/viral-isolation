@@ -39,6 +39,7 @@ import { Trail } from "./Trail";
 import { WindClock } from "./WindClock";
 import { Windows } from "./Windows";
 import { Gate, HouseNumbers, Shutters, Village } from "./Village";
+import { CALM_FPS, Pace } from "./Pace";
 import { Release } from "./Release";
 
 export interface Choice {
@@ -115,6 +116,7 @@ export function GameScene({
     <Canvas
       // Shadows are baked into the materials, so a change needs a new canvas.
       key={String(simple)}
+      frameloop={simple ? "demand" : "always"}
       shadows={simple ? false : "percentage"}
       dpr={simple ? 1 : [1, 1.75]}
       camera={{ position: [0, 17, 15], fov: 38, near: 0.5, far: 200 }}
@@ -194,7 +196,8 @@ export function GameScene({
       <Secrets />
       <Bursts state={state} />
       <Rats state={state} />
-      <AutoQuality best={simple ? 1 : 1.75} />
+      {simple ? <AutoQuality best={1} fps={CALM_FPS} /> : <AutoQuality best={1.75} />}
+      {simple && <Pace fps={CALM_FPS} />}
       {state.rain !== null && <Rain />}
       {state.rain !== null && !simple && <Splashes />}
       <CameraShutter ref={shutter} />
