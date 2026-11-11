@@ -12,6 +12,7 @@ import { Dialog } from "../ui/Dialog";
 import type { IconName } from "../ui/Icon";
 import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
+import { useIdle } from "../ui/useIdle";
 
 const Diorama = lazy(() => import("../scene/Diorama"));
 
@@ -35,6 +36,7 @@ const tile =
 
 export default function Home() {
   const [lit, setLit] = useState(false);
+  const settled = useIdle();
   const [settings, setSettings] = useState(false);
   const [dailyWaits] = useState(() => !dailyResult(loadRecord(), dayOf(new Date())));
   const [saved] = useState(loadGame);
@@ -58,9 +60,7 @@ export default function Home() {
         aria-hidden
         className={`absolute inset-0 -z-10 transition-opacity duration-1000 ${lit ? "opacity-100" : "opacity-0"}`}
       >
-        <Suspense fallback={null}>
-          <Diorama onReady={() => setLit(true)} />
-        </Suspense>
+        <Suspense fallback={null}>{settled && <Diorama onReady={() => setLit(true)} />}</Suspense>
       </div>
       <div className="from-ink via-ink/75 pointer-events-none absolute inset-0 -z-10 bg-linear-to-t to-transparent to-75% landscape:bg-linear-to-r" />
 
