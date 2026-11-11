@@ -10,7 +10,10 @@ import { Birds } from "./Birds";
 import { Cat } from "./Cat";
 import { Figure } from "./Figure";
 import { Ready } from "./Ready";
+import { Windows } from "./Windows";
+import { WindClock } from "./WindClock";
 import { Gate, Village } from "./Village";
+import { Leaves } from "./Leaves";
 import { Release } from "./Release";
 
 /** A small standoff in the town square: node, who stands there, and where they look. */
@@ -20,6 +23,8 @@ const CAST = [
   { node: "p2", role: "survivor", look: 7, turn: -0.4 },
   { node: "g6", role: "survivor", look: 4, turn: 0.8 },
 ] as const;
+
+const NOBODY: readonly number[] = [];
 
 /** Drifts slowly from side to side above the town. */
 function DriftingCamera({ still }: { still: boolean }) {
@@ -61,8 +66,11 @@ export default function Diorama({ onReady }: { onReady: () => void }) {
           </group>
         );
       })}
+      <WindClock />
       <Motes />
+      {!simple && <Leaves />}
       <Lanterns night={0.7} />
+      <Windows dark={NOBODY} night={0.7} />
       <Birds />
       <Cat />
       <AutoQuality best={simple ? 1 : 1.5} />
