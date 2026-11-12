@@ -6,6 +6,7 @@ import type { Group, Mesh } from "three";
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { BOARD_SIZE, NODES, toWorld } from "../board/board";
 import { Fish } from "./Fish";
+import { Flags } from "./Flags";
 import { River } from "./River";
 import { Smoke } from "./Smoke";
 import { bands, Inked, toon } from "./toon";
@@ -195,6 +196,7 @@ export function Village() {
       <Base />
       <River />
       <Smoke />
+      <Flags />
       <Boats />
       <Fish />
       <mesh geometry={buildDiscs()} material={toon} receiveShadow />
