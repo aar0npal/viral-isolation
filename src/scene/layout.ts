@@ -4,7 +4,7 @@ import type { Kit } from "./kit";
 import { model } from "./kit";
 import type { Prop } from "./props";
 import * as props from "./props";
-import { onGround } from "./terrain";
+import { onGround, RIVER } from "./terrain";
 import { once } from "./once";
 
 type Spot = [prop: Prop, x: number, y: number, turn?: number, size?: number];
@@ -122,7 +122,24 @@ const SWAY = new Map<Prop, number>([
   [props.blueBush, 0.14],
   [props.autumnBush, 0.16],
   [props.planter, 0.2],
+  [props.reeds, 0.3],
 ]);
+
+/** Both banks of the river, wherever nobody has to walk. */
+const REEDS: Spot[] = RIVER.slice(1)
+  .flatMap(([bx, by], i) => {
+    const [ax, ay] = RIVER[i]!;
+    const length = Math.hypot(bx - ax, by - ay);
+    return Array.from({ length: Math.round(length / 34) }, (_, step): Spot => {
+      const t = (step + 0.5) / Math.round(length / 34);
+      // Uneven steps from the middle, on one bank and then the other.
+      const away = (step % 2 ? 1 : -1) * (56 + ((step * 7) % 5) * 5);
+      const x = ax + (bx - ax) * t - ((by - ay) / length) * away;
+      const y = ay + (by - ay) * t + ((bx - ax) / length) * away;
+      return [props.reeds, x, y, step, 0.8 + ((step * 3) % 4) * 0.12];
+    });
+  })
+  .filter(([, x, y]) => x > 10 && y < 1590 && NODES.every((node) => Math.hypot(node.x - x, node.y - y) > 42));
 
 /** Tunnels, boats and the pump house of the gondola. */
 const HATCHES: Spot[] = [
@@ -201,7 +218,8 @@ export const buildShutters = (id: string) =>
 
 export const buildScenery = once(() =>
   model((kit) => {
-    for (const [prop, x, y, turn, size] of [...SCENERY, ...HATCHES]) put(kit, prop, onGround(x, y), turn, size);
+    for (const [prop, x, y, turn, size] of [...SCENERY, ...HATCHES, ...REEDS])
+      put(kit, prop, onGround(x, y), turn, size);
     for (const node of NODES.filter((n) => n.kind === "house")) {
       put(kit, props.lantern, onGround(node.x - 48, node.y + 30), 0, 0.85);
     }

@@ -316,6 +316,15 @@ export const campfire: Prop = (kit) => {
   }
 };
 
+export const reeds: Prop = (kit) => {
+  for (let i = 0; i < 7; i++) {
+    const [x, z] = [Math.cos(i * 2.4) * 0.07 * Math.sqrt(i + 1), Math.sin(i * 2.4) * 0.07 * Math.sqrt(i + 1)];
+    const height = 0.5 + ((i * 5) % 7) * 0.05;
+    kit.beam([x, 0, z], [x * 1.5, height, z * 1.5], 0.022, i % 2 ? C.leaf : C.leafDark, 4, 0.6);
+    if (i % 2) kit.tube(0.035, 0.035, 0.15, C.wood, { at: [x * 1.55, height, z * 1.55] }, 5);
+  }
+};
+
 export const signpost: Prop = (kit) => {
   kit.box(0.08, 0.9, 0.08, C.wood, { at: [0, 0.45, 0] });
   kit.box(0.6, 0.18, 0.05, C.woodLight, { at: [0.12, 0.78, 0.04], turn: [0, 0.2, 0.05] });
