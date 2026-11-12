@@ -297,6 +297,25 @@ export const lantern: Prop = (kit) => {
   kit.cone(0.15, 0.1, C.metalDark, { at: [0.24, 1.15, 0] }, 4);
 };
 
+/** Stones, crossed logs and two seats. The scene adds the flames. */
+export const campfire: Prop = (kit) => {
+  for (let i = 0; i < 9; i++) {
+    const angle = (i / 9) * Math.PI * 2;
+    const at = [Math.cos(angle) * 0.4, 0.06, Math.sin(angle) * 0.4] as const;
+    kit.ball(0.12, i % 2 ? C.stone : C.stoneDark, { at, rough: 0.03 }, 0);
+  }
+  for (const angle of [0.2, 2.3, 4.4]) {
+    const [x, z] = [Math.cos(angle) * 0.26, Math.sin(angle) * 0.26];
+    kit.beam([x, 0.03, z], [-x * 0.3, 0.32, -z * 0.3], 0.055, C.bark, 5);
+  }
+  for (const [x, z, turn] of [
+    [-0.95, 0.25, 0.3],
+    [0.6, -0.8, 1.9],
+  ] as const) {
+    kit.tube(0.15, 0.15, 0.85, C.wood, { at: [x, 0.14, z], turn: [Math.PI / 2, 0, turn], rough: 0.015 }, 8);
+  }
+};
+
 export const signpost: Prop = (kit) => {
   kit.box(0.08, 0.9, 0.08, C.wood, { at: [0, 0.45, 0] });
   kit.box(0.6, 0.18, 0.05, C.woodLight, { at: [0.12, 0.78, 0.04], turn: [0, 0.2, 0.05] });

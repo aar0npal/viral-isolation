@@ -86,6 +86,7 @@ const SCENERY: Spot[] = [
   [props.rubble, 470, 1235, 0, 1.25],
   [props.rubble, 520, 1285, 1, 0.5],
   [props.rock, 715, 1300, 0, 0.7],
+  [props.campfire, 955, 1280, 0, 1.1],
   [props.crate, 703, 1145, 0.3, 0.55],
   [props.crate, 730, 1178, 0.9, 0.7],
   [props.rock, 617, 1395, 0.6, 1.5],
@@ -109,6 +110,9 @@ const SCENERY: Spot[] = [
   [props.rock, 415, 1395, 0, 0.35],
   [props.deadTree, 215, 1240, 3, 0.7],
 ];
+
+/** A clearing in the south where somebody keeps a fire going. */
+export const CAMPFIRE = onGround(955, 1280);
 
 /** What the wind can move, and how easily. */
 const SWAY = new Map<Prop, number>([

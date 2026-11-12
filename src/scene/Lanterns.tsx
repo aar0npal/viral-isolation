@@ -13,7 +13,8 @@ const POOLS = NODES.filter((node) => node.kind === "house").map(({ x, y }) => {
   return new Matrix4().makeRotationX(-Math.PI / 2).setPosition(px + 0.2, py + 0.07, pz + 0.1);
 });
 
-const glowTexture = once(() => {
+/** A soft round light, for anything that shines on the ground. */
+export const glowTexture = once(() => {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
   const pen = canvas.getContext("2d")!;
