@@ -1,4 +1,3 @@
-import { useTexture } from "@react-three/drei";
 import type { ThreeElements } from "@react-three/fiber";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -8,10 +7,11 @@ import { BOARD_SIZE, NODES, toWorld } from "../board/board";
 import { Fish } from "./Fish";
 import { Campfire } from "./Campfire";
 import { Flags } from "./Flags";
+import { Ground } from "./Ground";
 import { River } from "./River";
 import { Smoke } from "./Smoke";
 import { bands, Inked, toon } from "./toon";
-import { buildSkirt, buildTerrain, FLOOR } from "./terrain";
+import { buildSkirt, FLOOR } from "./terrain";
 import {
   buildBoat,
   buildDecks,
@@ -26,19 +26,6 @@ import {
   MOORINGS,
 } from "./layout";
 import { once } from "./once";
-
-function Ground() {
-  const geometry = buildTerrain();
-  const map = useTexture("/board.webp", (texture) => {
-    texture.colorSpace = SRGBColorSpace;
-    texture.anisotropy = 8;
-  });
-  return (
-    <mesh geometry={geometry} receiveShadow>
-      <meshToonMaterial map={map} gradientMap={bands} />
-    </mesh>
-  );
-}
 
 /** Dark, worn boards for the table everything stands on. */
 const plankTexture = once(() => {
