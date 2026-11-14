@@ -12,6 +12,7 @@ import { AutoQuality } from "./AutoQuality";
 import type { BadgeKind } from "./Badge";
 import { Bursts } from "./Bursts";
 import { Leaves } from "./Leaves";
+import { Puddles } from "./Ground";
 import { Lanterns } from "./Lanterns";
 import { Fireworks } from "./Fireworks";
 import { Grave } from "./Grave";
@@ -198,6 +199,7 @@ export function GameScene({
       <Rats state={state} />
       {simple ? <AutoQuality best={1} fps={CALM_FPS} /> : <AutoQuality best={1.75} />}
       {simple && <Pace fps={CALM_FPS} />}
+      <Puddles rain={state.rain !== null} />
       {state.rain !== null && <Rain />}
       {state.rain !== null && !simple && <Splashes />}
       <CameraShutter ref={shutter} />
