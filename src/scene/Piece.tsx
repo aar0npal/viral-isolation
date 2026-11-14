@@ -13,6 +13,7 @@ import { Figure } from "./Figure";
 import type { Hop, Vehicle } from "./hops";
 import { hopBetween, shuffle } from "./hops";
 import { Ride } from "./Ride";
+import { Torch } from "./Torch";
 import { NameTag } from "./NameTag";
 import { Speech } from "./Speech";
 import { useSettings } from "../ui/settings";
@@ -32,6 +33,8 @@ interface PieceProps {
   slot: number;
   crowd: number;
   active: boolean;
+  /** 0 is dusk, 1 is midnight. */
+  night: number;
   /** What floats over them during their turn. */
   badge: BadgeKind | null;
   /** What just happened to them. The id restarts the act when it repeats. */
@@ -40,7 +43,7 @@ interface PieceProps {
   says: { id: number; text: string } | null;
 }
 
-export function Piece({ player, slot, crowd, active, badge, acts, says }: PieceProps) {
+export function Piece({ player, slot, crowd, active, night, badge, acts, says }: PieceProps) {
   const { nameTags } = useSettings();
   const infected = player.role === "survivor" && player.infected;
   const root = useRef<Group>(null);
@@ -134,6 +137,7 @@ export function Piece({ player, slot, crowd, active, badge, acts, says }: PieceP
       <group ref={body}>
         <Figure role={player.role} look={player.look} hat={player.hat} infected={infected} stride={stride} />
       </group>
+      {player.role === "survivor" && !infected && night > 0.4 && <Torch night={Math.min(1, night)} />}
       {ride && <Ride vehicle={ride} />}
       {active && !ride && (
         <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>

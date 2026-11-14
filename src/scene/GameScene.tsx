@@ -149,6 +149,7 @@ export function GameScene({
             slot={crowd.indexOf(player)}
             crowd={crowd.length}
             active={player.id === activeId}
+            night={night}
             badge={player.id === activeId ? badge : null}
             acts={acts.findLast((other) => other.who === player.id) ?? null}
             says={speech?.who === player.id ? speech : null}
