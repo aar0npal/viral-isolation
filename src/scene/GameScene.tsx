@@ -12,6 +12,7 @@ import { AutoQuality } from "./AutoQuality";
 import type { BadgeKind } from "./Badge";
 import { Bats } from "./Bats";
 import { Bursts } from "./Bursts";
+import { Doors } from "./Doors";
 import { Leaves } from "./Leaves";
 import { Puddles } from "./Ground";
 import { Lanterns } from "./Lanterns";
@@ -198,6 +199,7 @@ export function GameScene({
       <Cat />
       <Secrets />
       <Bursts state={state} />
+      <Doors state={state} />
       <Rats state={state} />
       {simple ? <AutoQuality best={1} fps={CALM_FPS} /> : <AutoQuality best={1.75} />}
       {simple && <Pace fps={CALM_FPS} />}
