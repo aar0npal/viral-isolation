@@ -10,6 +10,7 @@ import { Lights, Motes, Rain } from "./Atmosphere";
 
 import { AutoQuality } from "./AutoQuality";
 import type { BadgeKind } from "./Badge";
+import { Bats } from "./Bats";
 import { Bursts } from "./Bursts";
 import { Leaves } from "./Leaves";
 import { Puddles } from "./Ground";
@@ -190,6 +191,7 @@ export function GameScene({
       {!simple && <Motes />}
       {!simple && <Leaves />}
       {!simple && night > 0.4 && <Mist night={night - 0.3} />}
+      {!simple && night > 0.4 && <Bats />}
       <Lanterns night={night} />
       <Windows dark={searched} night={night} />
       <Birds />
