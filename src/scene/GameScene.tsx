@@ -13,6 +13,7 @@ import type { BadgeKind } from "./Badge";
 import { Bats } from "./Bats";
 import { Bursts } from "./Bursts";
 import { Doors } from "./Doors";
+import { Ears } from "./Ears";
 import { Leaves } from "./Leaves";
 import { Puddles } from "./Ground";
 import { Lanterns } from "./Lanterns";
@@ -199,6 +200,7 @@ export function GameScene({
       <Birds />
       <Cat />
       <Secrets />
+      <Ears />
       <Bursts state={state} />
       <Doors state={state} />
       <Rats state={state} />
