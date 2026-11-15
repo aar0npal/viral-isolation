@@ -200,7 +200,7 @@ export function GameScene({
       <Birds />
       <Cat />
       <Secrets />
-      <Ears />
+      <Ears night={state.rain === null ? night : 0} />
       <Bursts state={state} />
       <Doors state={state} />
       <Rats state={state} />

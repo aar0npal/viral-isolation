@@ -17,7 +17,7 @@ const EARSHOT = 21;
 const EVERY = 0.3;
 
 /** Listens from where the camera is, a few times a second. */
-export function Ears() {
+export function Ears({ night }: { night: number }) {
   const camera = useThree((state) => state.camera);
   const wait = useRef(0);
   useEffect(() => {
@@ -29,7 +29,7 @@ export function Ears() {
     if (wait.current > 0) return;
     wait.current = EVERY;
     const away = Math.min(...STREAM.map((point) => point.distanceTo(camera.position)));
-    hear({ river: MathUtils.clamp(1 - (away - 8) / (EARSHOT - 8), 0, 1) ** 1.5 });
+    hear({ river: MathUtils.clamp(1 - (away - 8) / (EARSHOT - 8), 0, 1) ** 1.5, night: MathUtils.clamp(night, 0, 1) });
   });
   return null;
 }
