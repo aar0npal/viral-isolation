@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 
 interface DialogProps {
@@ -29,6 +29,9 @@ export function Dialog({ title, onClose, children, wide = false }: DialogProps) 
         event.preventDefault();
         leave();
       }}
+      onPointerDown={(event) => {
+        if (event.target === ref.current && !holds(ref.current, event)) leave();
+      }}
       onAnimationEnd={(event) => {
         if (leaving && event.target === ref.current) onClose();
       }}
@@ -50,4 +53,10 @@ export function Dialog({ title, onClose, children, wide = false }: DialogProps) 
       {children}
     </dialog>
   );
+}
+
+/** The dark area around a dialog belongs to the dialog too, so only its box tells the two apart. */
+function holds(dialog: HTMLDialogElement, { clientX: x, clientY: y }: PointerEvent) {
+  const { left, right, top, bottom } = dialog.getBoundingClientRect();
+  return x >= left && x <= right && y >= top && y <= bottom;
 }
