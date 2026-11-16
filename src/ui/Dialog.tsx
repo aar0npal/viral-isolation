@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface DialogProps {
   title: string;
@@ -14,6 +14,8 @@ interface DialogProps {
  */
 export function Dialog({ title, onClose, children, wide = false }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [leaving, setLeaving] = useState(false);
+  const leave = () => setLeaving(true);
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
@@ -25,15 +27,18 @@ export function Dialog({ title, onClose, children, wide = false }: DialogProps) 
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        leave();
       }}
-      className={`bg-night text-bone shadow-ink m-auto max-h-[88dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-2 border-black p-5 backdrop:bg-black/70 ${wide ? "max-w-3xl" : "max-w-md"}`}
+      onAnimationEnd={(event) => {
+        if (leaving && event.target === ref.current) onClose();
+      }}
+      className={`bg-night text-bone shadow-ink m-auto max-h-[88dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-2 border-black p-5 backdrop:bg-black/70 backdrop:transition-opacity ${leaving ? "animate-sink backdrop:opacity-0" : "animate-panel backdrop:animate-fade"} ${wide ? "max-w-3xl" : "max-w-md"}`}
     >
       <div className="mb-3 flex items-start justify-between gap-4">
         <h2 className="text-3xl font-bold">{title}</h2>
         <button
           type="button"
-          onClick={onClose}
+          onClick={leave}
           aria-label="Close"
           className="hover:bg-slate -mt-1 -mr-2 grid size-11 place-items-center rounded-md text-2xl"
         >
