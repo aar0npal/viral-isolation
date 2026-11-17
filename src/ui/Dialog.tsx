@@ -1,6 +1,8 @@
 import type { PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 
+import { countDialog } from "./useDialogOpen";
+
 interface DialogProps {
   title: string;
   onClose: () => void;
@@ -21,6 +23,7 @@ export function Dialog({ title, onClose, children, wide = false }: DialogProps) 
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
+  useEffect(countDialog, []);
   return (
     <dialog
       ref={ref}

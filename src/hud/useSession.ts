@@ -5,6 +5,7 @@ import type { GameView, LogEntry } from "../engine";
 import { survivors, viral } from "../engine";
 import type { Session } from "../session/session";
 import { buzz, getSettings } from "../ui/settings";
+import { useDialogOpen } from "../ui/useDialogOpen";
 import { readingTime } from "./reading";
 
 export const useSnapshot = (session: Session) => useSyncExternalStore(session.subscribe, session.getSnapshot);
@@ -76,8 +77,9 @@ export function useStory(session: Session) {
     return () => clearTimeout(timer);
   }, [current]);
 
-  // Nobody can read two things at once, so the bots wait for the reader.
-  const reading = current !== undefined;
+  // Nobody can read two things at once, so the bots wait for the reader, and for whoever is in a menu.
+  const covered = useDialogOpen();
+  const reading = current !== undefined || covered;
   useEffect(() => {
     session.hold?.(reading);
   }, [session, reading]);
