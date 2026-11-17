@@ -182,6 +182,7 @@
 
   --animate-note: note 14s var(--ease-out) both;
   /* Dialogs leave faster than they come. */
+  --animate-sheet: sheet 300ms var(--ease-out) backwards;
   --animate-sink: sink 130ms ease-in both;
   --animate-grow: grow 420ms var(--ease-out) backwards;
 
@@ -198,6 +199,11 @@
     100% {
       opacity: 0;
       visibility: hidden;
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
     }
   }
   @keyframes sink {

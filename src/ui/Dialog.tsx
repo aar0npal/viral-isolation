@@ -35,8 +35,9 @@ export function Dialog({ title, onClose, children, wide = false }: DialogProps) 
       onAnimationEnd={(event) => {
         if (leaving && event.target === ref.current) onClose();
       }}
-      className={`bg-night text-bone shadow-ink m-auto max-h-[88dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-2 border-black p-5 backdrop:bg-black/70 backdrop:transition-opacity ${leaving ? "animate-sink backdrop:opacity-0" : "animate-panel backdrop:animate-fade"} ${wide ? "max-w-3xl" : "max-w-md"}`}
+      className={`bg-night text-bone shadow-ink m-auto max-h-[88dvh] w-[calc(100%-2rem)] max-sm:mb-0 max-sm:w-full max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto rounded-lg border-2 border-black p-5 backdrop:bg-black/70 backdrop:transition-opacity ${leaving ? "animate-sink backdrop:opacity-0" : "max-sm:animate-sheet sm:animate-panel backdrop:animate-fade"} ${wide ? "max-w-3xl" : "max-w-md max-sm:max-w-none"}`}
     >
+      <span aria-hidden className="bg-fog/60 mx-auto -mt-2 mb-2 block h-1.5 w-12 rounded-full sm:hidden" />
       <div className="mb-3 flex items-start justify-between gap-4">
         <h2 className="text-3xl font-bold">{title}</h2>
         <button
