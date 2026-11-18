@@ -1,5 +1,6 @@
 import type { GameView, Player } from "../engine";
 import { actors, isActive, isSurvivor } from "../engine";
+import type { IconName } from "../ui/Icon";
 import { Icon } from "../ui/Icon";
 import { Portrait } from "../ui/Portrait";
 
@@ -11,6 +12,16 @@ function status(player: Player) {
   return null;
 }
 
+/** What a phone shows on a portrait, where there is no room for words. */
+function sign(player: Player): { icon: IconName; tone: string } | null {
+  if (!isSurvivor(player)) return null;
+  if (player.escaped) return { icon: "check", tone: "bg-gate text-black" };
+  if (player.dead) return { icon: "skull", tone: "bg-blood text-white" };
+  if (player.infected) return { icon: "dna", tone: "bg-virus text-black" };
+  if (player.keycards > 0) return { icon: "card", tone: "bg-gate text-black" };
+  return null;
+}
+
 export function TurnBar({ view, onFocus }: { view: GameView; onFocus: (player: Player) => void }) {
   const acting = actors(view);
   return (
@@ -18,6 +29,7 @@ export function TurnBar({ view, onFocus }: { view: GameView; onFocus: (player: P
       {view.order.map((id) => {
         const player = view.players[id]!;
         const note = status(player);
+        const mark = sign(player);
         const isActing = acting.includes(id);
         return (
           <li key={id}>
@@ -26,10 +38,17 @@ export function TurnBar({ view, onFocus }: { view: GameView; onFocus: (player: P
               onClick={() => onFocus(player)}
               disabled={!isActive(player)}
               aria-current={isActing ? "step" : undefined}
-              className={`shadow-ink flex h-full items-center gap-2 rounded-md border-2 p-1 text-left transition-colors sm:pr-3 ${isActing ? "border-gate bg-slate" : "bg-night border-black"} ${isActive(player) ? "" : "opacity-60"}`}
+              className={`shadow-ink relative flex h-full items-center gap-2 rounded-md border-2 p-1 text-left transition-colors sm:pr-3 ${isActing ? "border-gate bg-slate" : "bg-night border-black"} ${isActive(player) ? "" : "opacity-60"}`}
             >
               <Portrait player={player} className="size-10 sm:size-11" />
-              <span className="hidden leading-tight sm:block">
+              {mark && (
+                <span
+                  className={`absolute -right-1.5 -bottom-1.5 grid size-6 place-items-center rounded-full border-2 border-black sm:hidden ${mark.tone}`}
+                >
+                  <Icon name={mark.icon} className="size-3.5" />
+                </span>
+              )}
+              <span className="leading-tight max-sm:sr-only">
                 <span className="block max-w-28 truncate font-semibold">
                   {player.name}
                   {id === view.viewer && <span className="text-fog"> (you)</span>}
