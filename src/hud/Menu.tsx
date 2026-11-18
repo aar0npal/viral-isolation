@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { useVolume } from "../audio/audio";
 import { Button, buttonClass } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
@@ -18,6 +19,8 @@ const row = "min-h-13 justify-start px-4";
 export function Menu({ code, onPhoto, onLeave }: MenuProps) {
   const [open, setOpen] = useState<"menu" | "settings" | "keys" | null>(null);
   const close = () => setOpen(null);
+  const [volume, setVolume] = useVolume();
+  useShortcut("mute", () => setVolume({ muted: !volume.muted }));
   useShortcut("keys", () => setOpen("keys"));
   return (
     <>

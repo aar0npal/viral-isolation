@@ -32,6 +32,7 @@ export const SHORTCUTS = shortcuts({
   centre: { name: "Find your character", key: "V" },
   board: { name: "Show the whole board", key: "M" },
   log: { name: "Open the game log", key: "L" },
+  mute: { name: "Turn the sound off or on", key: "N" },
   keys: { name: "Show the keys", key: "?" },
 } satisfies Record<Way, Shortcut> & Record<string, Shortcut>);
 export type ShortcutName = keyof typeof SHORTCUTS;
