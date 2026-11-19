@@ -1,12 +1,13 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { lazy, Suspense, useState } from "react";
 import { useVolume } from "../audio/audio";
-import { Button, buttonClass } from "../ui/Button";
+import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { useShortcut } from "../ui/useShortcut";
 import { SettingsForm } from "./SettingsForm";
 import { Shortcuts } from "./Shortcuts";
+
+const RuleBook = lazy(() => import("../ui/RuleBook").then((module) => ({ default: module.RuleBook })));
 
 interface MenuProps {
   code?: string | undefined;
@@ -17,7 +18,7 @@ interface MenuProps {
 const row = "min-h-13 justify-start px-4";
 
 export function Menu({ code, onPhoto, onLeave }: MenuProps) {
-  const [open, setOpen] = useState<"menu" | "settings" | "keys" | null>(null);
+  const [open, setOpen] = useState<"menu" | "settings" | "keys" | "rules" | null>(null);
   const close = () => setOpen(null);
   const [volume, setVolume] = useVolume();
   useShortcut("mute", () => setVolume({ muted: !volume.muted }));
@@ -52,10 +53,10 @@ export function Menu({ code, onPhoto, onLeave }: MenuProps) {
               <Icon name="keyboard" />
               Keys
             </Button>
-            <Link to="/rules" target="_blank" className={buttonClass("ghost", row)}>
+            <Button className={row} onClick={() => setOpen("rules")}>
               <Icon name="book" />
               Read the rules
-            </Link>
+            </Button>
             <Button variant="danger" className={row} onClick={onLeave}>
               <Icon name="back" />
               Leave game
@@ -64,6 +65,13 @@ export function Menu({ code, onPhoto, onLeave }: MenuProps) {
         </Dialog>
       )}
       {open === "keys" && <Shortcuts onClose={close} />}
+      {open === "rules" && (
+        <Dialog wide title="How to play" onClose={() => setOpen("menu")}>
+          <Suspense fallback={null}>
+            <RuleBook />
+          </Suspense>
+        </Dialog>
+      )}
       {open === "settings" && (
         <Dialog title="Settings" onClose={() => setOpen("menu")}>
           <SettingsForm />
