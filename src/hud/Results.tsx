@@ -13,6 +13,7 @@ import { ShareChallenge } from "../ui/ShareChallenge";
 import { Portrait } from "../ui/Portrait";
 import { savePicture } from "../ui/savePicture";
 import { drawPoster } from "./poster";
+import { awards } from "./awards";
 import { Timeline } from "./Timeline";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
@@ -116,6 +117,7 @@ export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps)
             </div>
           </li>
         </ul>
+        <Awards view={view} />
         <Timeline view={view} />
         <Button
           onClick={async () => {
@@ -147,5 +149,30 @@ export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps)
         </div>
       </div>
     </section>
+  );
+}
+
+function Awards({ view }: { view: GameView }) {
+  const won = awards(view);
+  if (won.length === 0) return null;
+  return (
+    <ul aria-label="Awards" className="grid grid-cols-2 gap-2">
+      {won.map(({ title, icon, who, reason }, i) => (
+        <li
+          key={title}
+          className="animate-stamp bg-ink flex items-center gap-2.5 rounded-md border-2 border-black p-2"
+          style={{ animationDelay: `${700 + i * 120}ms` }}
+        >
+          <span className="bg-gate grid size-9 shrink-0 place-items-center rounded-full border-2 border-black text-black">
+            <Icon name={icon} className="size-5" />
+          </span>
+          <span className="min-w-0 leading-tight">
+            <strong className="block truncate text-lg leading-tight">{title}</strong>
+            <span className="block truncate">{view.players[who]!.name}</span>
+            <span className="text-bone/75 block text-base leading-tight">{reason}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
