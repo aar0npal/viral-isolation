@@ -37,13 +37,15 @@ interface PieceProps {
   night: number;
   /** What floats over them during their turn. */
   badge: BadgeKind | null;
+  /** Somebody wants to know who this is. Null while a click means a step. */
+  onInspect: (() => void) | null;
   /** What just happened to them. The id restarts the act when it repeats. */
   acts: { id: number; act: Act } | null;
   /** What they are saying. The id restarts the balloon when the words repeat. */
   says: { id: number; text: string } | null;
 }
 
-export function Piece({ player, slot, crowd, active, night, badge, acts, says }: PieceProps) {
+export function Piece({ player, slot, crowd, active, night, badge, onInspect, acts, says }: PieceProps) {
   const { nameTags } = useSettings();
   const infected = player.role === "survivor" && player.infected;
   const root = useRef<Group>(null);
@@ -131,6 +133,21 @@ export function Piece({ player, slot, crowd, active, night, badge, acts, says }:
       dispose={null}
       onUpdate={(group) => void (group.userData.placed ??= group.position.copy(start) && true)}
     >
+      {onInspect && (
+        <mesh
+          position={[0, 0.75, 0]}
+          onClick={(event) => {
+            event.stopPropagation();
+            // The end of a drag is no click.
+            if (event.delta < 6) onInspect();
+          }}
+          onPointerOver={() => void (document.body.style.cursor = "pointer")}
+          onPointerOut={() => void (document.body.style.cursor = "")}
+        >
+          <cylinderGeometry args={[0.5, 0.5, 1.5, 8]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      )}
       {says && <Speech key={says.id} text={says.text} />}
       {badge && <Badge kind={badge} lift={says !== null} />}
       {nameTags && !says && !badge && <NameTag name={player.name} role={player.role} />}

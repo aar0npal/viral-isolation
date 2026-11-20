@@ -58,6 +58,8 @@ interface GameSceneProps {
   state: GameView;
   /** Nodes the player may click right now. */
   choice: Choice | null;
+  /** Somebody clicked a character. */
+  onInspect: (player: Player) => void;
   onPick: (node: NodeId) => void;
   focus: NodeId | null;
   recenter: number;
@@ -84,6 +86,7 @@ export function GameScene({
   state,
   choice,
   onPick,
+  onInspect,
   focus,
   recenter,
   overview,
@@ -151,6 +154,7 @@ export function GameScene({
             crowd={crowd.length}
             active={player.id === activeId}
             night={night}
+            onInspect={choice ? null : () => onInspect(player)}
             badge={player.id === activeId ? badge : null}
             acts={acts.findLast((other) => other.who === player.id) ?? null}
             says={speech?.who === player.id ? speech : null}

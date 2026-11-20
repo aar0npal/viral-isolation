@@ -154,6 +154,11 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
     else if (view.phase.kind === "push") send({ type: "push", to: node });
     else send({ type: "spit", node });
   };
+  const inspect = (player: Player) => {
+    setInspected(inspected === player.id ? null : player.id);
+    setLooking(player.pos);
+    setRecenter((n) => n + 1);
+  };
   const viewer = view.viewer ? view.players[view.viewer]! : null;
   const threat = viewer && isSurvivor(viewer) && !viewer.infected ? viralStepsTo(view, viewer.pos) : null;
   const risk = threat !== null && viewer && !view.viralHidden ? chanceOfVisit(view, viewer.pos) : 0;
@@ -182,6 +187,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           state={view}
           choice={choice}
           onPick={pick}
+          onInspect={inspect}
           focus={focus}
           recenter={recenter}
           overview={overview}
@@ -224,14 +230,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
       <div className={photo ? "hidden" : "contents"}>
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
           <div className="pointer-events-auto grid gap-2">
-            <TurnBar
-              view={view}
-              onFocus={(player) => {
-                setInspected(inspected === player.id ? null : player.id);
-                setLooking(player.pos);
-                setRecenter((n) => n + 1);
-              }}
-            />
+            <TurnBar view={view} onFocus={inspect} />
             <p className="flex max-w-64 flex-wrap items-center gap-x-3 text-xl leading-tight font-bold sm:max-w-none drop-shadow-[0_2px_0_#000]">
               Round {view.round}
               {threat !== null && !mustPass && view.phase.kind !== "over" && (
