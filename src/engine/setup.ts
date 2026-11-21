@@ -16,6 +16,7 @@ export interface Seat {
 export const MIN_SURVIVORS = 2;
 export const MAX_SURVIVORS = 4;
 const TOTAL_ITEMS = 50;
+const SCARCE_ITEMS = 28;
 const HOUSE_CAPACITY = 4;
 
 /** Round when every keycard location is read out, by number of survivors. */
@@ -32,9 +33,9 @@ export const freshFlags = (): TurnFlags => ({
 });
 
 /** Every house starts with at least one item, and never more than four. */
-export function stockHouses(rng: RngHolder): number[] {
+export function stockHouses(rng: RngHolder, total = TOTAL_ITEMS): number[] {
   const houses = Array<number>(HOUSE_COUNT).fill(1);
-  for (let left = TOTAL_ITEMS - HOUSE_COUNT; left > 0; left--) {
+  for (let left = total - HOUSE_COUNT; left > 0; left--) {
     const open = houses.flatMap((count, i) => (count < HOUSE_CAPACITY ? [i] : []));
     houses[open[randomInt(rng, 0, open.length - 1)]!]!++;
   }
@@ -104,7 +105,7 @@ export function createGame(seats: readonly Seat[], seed: number, rules: HouseRul
     ),
     viral.id,
   ];
-  const houses = stockHouses(rng);
+  const houses = stockHouses(rng, rules.scarce ? SCARCE_ITEMS : TOTAL_ITEMS);
   const deck = shuffle(rng, buildDeck());
 
   const log: LogEntry[] = [{ id: 1, round: 1, type: "round" }];

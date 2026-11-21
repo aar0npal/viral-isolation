@@ -264,7 +264,7 @@ export default function NewGame() {
           />
         )}
 
-        <details className="group" open={Boolean(rules.dark || rules.known || rules.calm)}>
+        <details className="group" open={Object.values(rules).some(Boolean)}>
           <summary className="text-bone/75 hover:text-bone flex min-h-11 cursor-pointer list-none items-center gap-2 text-lg font-semibold [&::-webkit-details-marker]:hidden">
             <Icon name="back" className="size-5 rotate-180 transition-transform group-open:-rotate-90" />
             House rules
@@ -283,6 +283,11 @@ export default function NewGame() {
             label="Nothing happens on purple nodes"
             value={rules.calm ?? false}
             onChange={(calm) => setRules({ ...rules, calm })}
+          />
+          <Check
+            label="Houses hold fewer cards"
+            value={rules.scarce ?? false}
+            onChange={(scarce) => setRules({ ...rules, scarce })}
           />
         </details>
 

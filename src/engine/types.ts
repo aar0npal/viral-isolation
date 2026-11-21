@@ -102,6 +102,8 @@ export interface HouseRules {
   calm?: boolean | undefined;
   /** Healthy survivors only see the Viral when it is close. */
   dark?: boolean | undefined;
+  /** Most houses hold a single card. */
+  scarce?: boolean | undefined;
 }
 
 export interface GameState {

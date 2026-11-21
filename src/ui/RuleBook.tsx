@@ -227,6 +227,9 @@ export function RuleBook() {
             <li>
               <strong>Quiet nodes:</strong> nothing happens on purple nodes.
             </li>
+            <li>
+              <strong>Empty shelves:</strong> 28 cards are hidden in the village instead of 50.
+            </li>
           </Points>
         </Section>
       </div>
