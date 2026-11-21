@@ -16,7 +16,7 @@ export function RoundCard({ view }: { view: GameView }) {
     <div
       key={entry.id}
       aria-hidden
-      className="animate-balloon pointer-events-none absolute inset-x-0 top-[22%] flex justify-center"
+      className="animate-balloon pointer-events-none absolute inset-x-0 top-[22%] flex max-sm:top-[40%] justify-center"
     >
       <div className="bg-night/90 shadow-ink grid justify-items-center rounded-lg border-2 border-black px-6 pt-1 pb-2">
         <Sky late={Math.min(1, (entry.round - 1) / MIDNIGHT)} />
