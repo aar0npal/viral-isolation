@@ -230,6 +230,9 @@ export function RuleBook() {
             <li>
               <strong>Empty shelves:</strong> 28 cards are hidden in the village instead of 50.
             </li>
+            <li>
+              <strong>Fast mutation:</strong> the Viral gains {POINTS_PER_TURN * 2} points each turn.
+            </li>
           </Points>
         </Section>
       </div>

@@ -156,7 +156,7 @@ export function passTurn(draft: GameState) {
   } while (!isActive(currentPlayer(draft)));
 
   const next = currentPlayer(draft);
-  if (isViral(next)) next.points += POINTS_PER_TURN;
+  if (isViral(next)) next.points += POINTS_PER_TURN * (draft.rules.fierce ? 2 : 1);
   restartTurn(draft);
 }
 

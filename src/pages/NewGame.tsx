@@ -289,6 +289,11 @@ export default function NewGame() {
             value={rules.scarce ?? false}
             onChange={(scarce) => setRules({ ...rules, scarce })}
           />
+          <Check
+            label="The Viral mutates twice as fast"
+            value={rules.fierce ?? false}
+            onChange={(fierce) => setRules({ ...rules, fierce })}
+          />
         </details>
 
         <div className="flex gap-2">

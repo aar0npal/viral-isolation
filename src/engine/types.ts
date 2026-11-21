@@ -104,6 +104,8 @@ export interface HouseRules {
   dark?: boolean | undefined;
   /** Most houses hold a single card. */
   scarce?: boolean | undefined;
+  /** The Viral gains twice the points each turn. */
+  fierce?: boolean | undefined;
 }
 
 export interface GameState {

@@ -16,6 +16,7 @@ export const setupSchema = z.object({
       calm: z.boolean().optional(),
       dark: z.boolean().optional(),
       scarce: z.boolean().optional(),
+      fierce: z.boolean().optional(),
     })
     .optional(),
   /** The day, if this is a daily game. */
