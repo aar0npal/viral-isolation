@@ -16,6 +16,8 @@ const recordSchema = z.array(
     medals: z.array(z.string()).default([]),
     /** The day, if this was a daily game. */
     daily: z.string().optional(),
+    /** The part of the story it told. */
+    chapter: z.string().optional(),
   }),
 );
 export type GameRecord = z.infer<typeof recordSchema>;
@@ -29,11 +31,11 @@ export function outcome(view: GameView): boolean | null {
   return me.role === "viral" ? view.phase.winner === "viral" : me.escaped;
 }
 
-export function remember(view: GameView, daily?: string) {
+export function remember(view: GameView, { daily, chapter }: Pick<GameRecord[number], "daily" | "chapter"> = {}) {
   const won = outcome(view);
   if (won === null) return;
   const { role, look } = view.players[view.viewer!]!;
-  const game = { role, look, won, rounds: view.round, medals: medalsFor(view), daily };
+  const game = { role, look, won, rounds: view.round, medals: medalsFor(view), daily, chapter };
   writeStored(KEY, [...loadRecord(), game].slice(-LIMIT));
 }
 

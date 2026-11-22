@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { RuleError } from "../engine";
 import { GameScreen } from "../hud/GameScreen";
-import type { Move } from "../session/local";
 import { LocalSession } from "../session/local";
 import type { Setup } from "../session/save";
 import { PACE, useSettings } from "../ui/settings";
@@ -11,7 +10,9 @@ import { archive } from "../session/archive";
 import { forgetGame, loadGame, saveGame, setupSchema } from "../session/save";
 
 /** Picks the game up where it stopped, or starts it over if the rules have changed since. */
-function resume(setup: Setup, moves: readonly Move[]) {
+function resume(setup: Setup) {
+  const saved = loadGame();
+  const moves = saved?.seed === setup.seed ? saved.moves : [];
   try {
     return new LocalSession({ ...setup, moves });
   } catch (error) {
@@ -20,9 +21,9 @@ function resume(setup: Setup, moves: readonly Move[]) {
   }
 }
 
-function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
+function LocalGame({ setup }: { setup: Setup }) {
   const navigate = useNavigate();
-  const [session] = useState(() => resume(setup, moves));
+  const [session] = useState(() => resume(setup));
   const [ready, setReady] = useState(false);
   const [replay, setReplay] = useState<string>();
 
@@ -31,7 +32,7 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
       session.subscribe(() => {
         const { view } = session.getSnapshot();
         if (view?.phase.kind !== "over") return saveGame(setup, session.moves, view?.round ?? 1);
-        remember(view, setup.daily);
+        remember(view, setup);
         const { winner } = view.phase;
         const { at } = archive(setup, session.moves, { winner, rounds: view.round });
         setReplay(`/replay/${at}`);
@@ -51,8 +52,10 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
 
   const start = useCallback(() => setReady(true), []);
   const again = () => {
-    // A rematch is a new village, so it is no longer the daily game.
-    const next: Setup = { ...setup, daily: undefined, seed: (setup.seed * 31 + 7) >>> 0 };
+    // A chapter starts over just as it was. Any other rematch is a new village, so no longer the daily game.
+    const next: Setup = setup.chapter
+      ? { ...setup }
+      : { ...setup, daily: undefined, seed: (setup.seed * 31 + 7) >>> 0 };
     void navigate("/play", { replace: true, state: next });
   };
   return (
@@ -68,10 +71,11 @@ function LocalGame({ setup, moves }: { setup: Setup; moves: readonly Move[] }) {
 }
 
 export default function Play() {
-  const { state } = useLocation();
+  const { state, key } = useLocation();
   const [saved] = useState(loadGame);
   const chosen = setupSchema.safeParse(state);
   const setup = chosen.success ? chosen.data : saved;
   if (!setup) return <Navigate to="/new" replace />;
-  return <LocalGame key={setup.seed} setup={setup} moves={saved?.seed === setup.seed ? saved.moves : []} />;
+  // Every visit is a new game, even in a village somebody has just left.
+  return <LocalGame key={key} setup={setup} />;
 }

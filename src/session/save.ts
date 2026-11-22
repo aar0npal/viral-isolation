@@ -19,6 +19,8 @@ export const setupSchema = z.object({
       fierce: z.boolean().optional(),
     })
     .optional(),
+  /** The part of the story this game tells. */
+  chapter: z.string().optional(),
   /** The day, if this is a daily game. */
   daily: z.string().optional(),
   seats: z.array(

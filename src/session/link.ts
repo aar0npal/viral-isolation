@@ -13,7 +13,7 @@ export const packGame = ({ seats, seed, level, rules, moves }: SavedGame) => pac
 export const unpackGame = (packed: string) => unpack(packed, savedSchema);
 
 const challengeSchema = setupSchema
-  .omit({ daily: true })
+  .omit({ daily: true, chapter: true })
   .extend({
     /** The sender's name and how it went for them. */
     from: z.string().max(40),
