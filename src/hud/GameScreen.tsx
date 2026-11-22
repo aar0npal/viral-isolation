@@ -19,6 +19,7 @@ import { GameScene } from "../scene/GameScene";
 import type { CameraMoves } from "../scene/CameraRig";
 import type { Shutter } from "../scene/Shutter";
 import type { Setup } from "../session/save";
+import { CHAPTERS, findChapter } from "../session/story";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -222,6 +223,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
       )}
       {loading !== "no" && (
         <Loading solid label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")}>
+          {setup?.chapter && <ChapterCard id={setup.chapter} />}
           <LineUp view={view} />
         </Loading>
       )}
@@ -362,6 +364,20 @@ function LineUp({ view }: { view: GameView }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Reminds you where the story stands while the village loads. */
+function ChapterCard({ id }: { id: string }) {
+  const chapter = findChapter(id);
+  return (
+    chapter && (
+      <div className="animate-rise">
+        <h1 className="font-title text-gate text-4xl leading-none">
+          {CHAPTERS.indexOf(chapter) + 1}. {chapter.title}
+        </h1>
+      </div>
+    )
   );
 }
 

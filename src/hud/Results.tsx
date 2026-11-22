@@ -14,6 +14,7 @@ import { Portrait } from "../ui/Portrait";
 import { savePicture } from "../ui/savePicture";
 import { drawPoster } from "./poster";
 import { awards } from "./awards";
+import { ChapterResult } from "./ChapterResult";
 import { Timeline } from "./Timeline";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
@@ -74,6 +75,7 @@ export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps)
             </span>
           )}
         </p>
+        {setup?.chapter && <ChapterResult id={setup.chapter} />}
         {medals.length > 0 && (
           <ul aria-label="Medals" className="grid gap-2">
             {MEDALS.filter((medal) => medals.includes(medal.id)).map((medal, i) => (
