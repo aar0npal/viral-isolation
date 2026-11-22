@@ -23,6 +23,7 @@ interface MenuLink {
 }
 
 const LINKS: MenuLink[] = [
+  { to: "/story", icon: "moon", label: "Story" },
   { to: "/daily", icon: "calendar", label: "Daily game" },
   { to: "/games", icon: "film", label: "Your games" },
   { to: "/companion", icon: "board", label: "I have the board" },
@@ -117,7 +118,7 @@ export default function Home() {
                 </Link>
               </li>
             ))}
-            <li className="col-span-2">
+            <li>
               <button
                 type="button"
                 onClick={() => setSettings(true)}

@@ -13,6 +13,7 @@ import {
   Print,
   Replay,
   Rules,
+  Story,
   Watch,
 } from "./pages/pages";
 import { CrashScreen } from "./ui/CrashScreen";
@@ -34,6 +35,7 @@ export function App() {
             <Route path="new" element={<NewGame />} />
             <Route path="play" element={<Play />} />
             <Route path="daily" element={<Daily />} />
+            <Route path="story" element={<Story />} />
             <Route path="games" element={<Games />} />
             <Route path="watch" element={<Watch />} />
             <Route path="challenge" element={<Challenge />} />
