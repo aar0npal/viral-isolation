@@ -251,7 +251,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
               </div>
             )}
             {inspected && (
-              <PlayerCard player={view.players[inspected]!} view={view} onClose={() => setInspected(null)} />
+              <div className="max-sm:mt-13">
+                <PlayerCard player={view.players[inspected]!} view={view} onClose={() => setInspected(null)} />
+              </div>
             )}
           </div>
           <div className="pointer-events-auto flex gap-2 max-sm:flex-col-reverse">
