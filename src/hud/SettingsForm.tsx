@@ -15,8 +15,20 @@ const TABS = { sound: "Sound", play: "Play", look: "Look" };
 
 export function SettingsForm() {
   const [volume, setVolume] = useVolume();
-  const { speed, vibrate, captions, autoRoll, nameTags, textSize, dice, graphics, lessMotion, leftHanded, seenHints } =
-    useSettings();
+  const {
+    speed,
+    vibrate,
+    captions,
+    autoRoll,
+    nameTags,
+    textSize,
+    dice,
+    graphics,
+    lessMotion,
+    leftHanded,
+    contrast,
+    seenHints,
+  } = useSettings();
   const install = useInstall();
   const [tab, setTab] = useState<keyof typeof TABS>("sound");
   return (
@@ -128,6 +140,7 @@ export function SettingsForm() {
           <div className="flex justify-center">
             <Dice id={Object.keys(DICE).indexOf(dice)} dice={[6, 5, 3]} />
           </div>
+          <Check label="High contrast" value={contrast} onChange={(on) => changeSettings({ contrast: on })} />
           <Check label="Less motion" value={lessMotion} onChange={(on) => changeSettings({ lessMotion: on })} />
           {document.fullscreenEnabled && (
             <Button onClick={() => void toggleFullscreen()}>

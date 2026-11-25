@@ -115,6 +115,21 @@
   }
 }
 
+:root[data-contrast] {
+  --color-ink: #000;
+  --color-night: #000;
+  --color-slate: #221f2c;
+  --color-moss: #14301a;
+  --color-fog: #c4d0cb;
+  --color-bone: #fff;
+  --color-virus: #7be35f;
+  --color-gate: #ffef3d;
+
+  .border-black {
+    border-color: #a8a3b8;
+  }
+}
+
 @page {
   margin: 10mm;
 }
