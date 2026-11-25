@@ -53,6 +53,25 @@ glow.onBeforeCompile = drift(
 /** Fireflies near the forest, embers near the town. */
 export const Motes = () => <points geometry={buildMotes()} material={glow} frustumCulled={false} />;
 
+const FLAKES = 700;
+const buildSnow = once(() => {
+  const homes = Array.from({ length: FLAKES }, () => [scattered(1.1), Math.random() * 11, scattered(1.1)]);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(homes.flat()), 3));
+  geometry.setAttribute("phase", new BufferAttribute(new Float32Array(homes.map(() => Math.random() * 6)), 1));
+  return geometry;
+});
+const flakes = new PointsMaterial({ color: "#f2f6ff", size: 0.13, transparent: true, opacity: 0.9, depthWrite: false });
+flakes.onBeforeCompile = drift(
+  "attribute float phase;",
+  `transformed.y = mod(position.y - wind * (0.7 + phase * 0.08), 11.0) - 0.3;
+   transformed.x += sin(wind * 0.9 + phase) * 0.35;
+   transformed.z += cos(wind * 0.7 + phase * 2.0) * 0.35;`,
+);
+
+/** Slow flakes that swing on their way down. */
+export const Snow = () => <points geometry={buildSnow()} material={flakes} frustumCulled={false} />;
+
 const scratch = new Color();
 const DUSK = { sky: new Color("#a9a3d8"), sun: new Color("#ffdcb0") };
 const MIDNIGHT = { sky: new Color("#6f8fe0"), sun: new Color("#a9c4ff") };

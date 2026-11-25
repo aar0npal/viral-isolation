@@ -5,12 +5,13 @@ import type { WebGLProgramParametersWithUniforms } from "three";
 import { MathUtils, SRGBColorSpace } from "three";
 import { buildTerrain } from "./terrain";
 import { bands } from "./toon";
-import { wetness, wind } from "./wind";
+import { snow, wetness, wind } from "./wind";
 
 /** Clouds pass over the painted board on the graphics card, as one soft shadow that drifts with the wind. */
 function weather(shader: WebGLProgramParametersWithUniforms) {
   shader.uniforms.wind = wind;
   shader.uniforms.wetness = wetness;
+  shader.uniforms.snow = snow;
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nvarying vec2 spot;")
     .replace("#include <begin_vertex>", "#include <begin_vertex>\nspot = position.xz;");
@@ -19,6 +20,9 @@ function weather(shader: WebGLProgramParametersWithUniforms) {
     `#include <map_fragment>
        float cloud = smoothstep(0.5, 0.62, patches(spot * 0.13 - vec2(wind * 0.055, wind * 0.02)));
        diffuseColor.rgb *= 1.0 - cloud * 0.24;
+       // Snow lies in drifts, and leaves the paths showing.
+       float drift = smoothstep(0.38, 0.6, patches(spot * 0.5) * 0.65 + patches(spot * 1.9) * 0.35);
+       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.7, 0.82), drift * snow * 0.5);
        // Mud darkens. Puddles collect in the same hollows every time, and shrink as they dry.
        float hollow = patches(spot * 0.75) * 0.7 + patches(spot * 2.3) * 0.3;
        float puddle = step(0.94 - wetness * 0.25, hollow);
@@ -32,6 +36,7 @@ const SKY = /* glsl */ `
   varying vec2 spot;
   uniform float wind;
   uniform float wetness;
+  uniform float snow;
   float grain(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float patches(vec2 p) {
     vec2 i = floor(p), f = fract(p);

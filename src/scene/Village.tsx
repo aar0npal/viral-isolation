@@ -1,6 +1,6 @@
 import type { ThreeElements } from "@react-three/fiber";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group, Mesh } from "three";
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { BOARD_SIZE, NODES, toWorld } from "../board/board";
@@ -9,6 +9,10 @@ import { Campfire } from "./Campfire";
 import { Flags } from "./Flags";
 import { Ground } from "./Ground";
 import { River } from "./River";
+import { seasonOn } from "./season";
+import { snow } from "./wind";
+import { dayOf } from "../session/daily";
+import { Snow } from "./Atmosphere";
 import { Smoke } from "./Smoke";
 import { bands, Inked, toon } from "./toon";
 import { buildSkirt, FLOOR } from "./terrain";
@@ -178,8 +182,11 @@ function Beacon(props: ThreeElements["mesh"]) {
 
 /** Everything that never changes during a game. */
 export function Village() {
+  const [season] = useState(() => seasonOn(dayOf(new Date())));
+  useLayoutEffect(() => void (snow.value = Number(season === "winter")), [season]);
   return (
     <>
+      {season === "winter" && <Snow />}
       <Ground />
       <Base />
       <River />
@@ -190,9 +197,9 @@ export function Village() {
       <Fish />
       <mesh geometry={buildDiscs()} material={toon} receiveShadow />
       <Beacon position={BEACON_AT} />
-      <Inked geometry={buildHouses()} />
-      <Inked geometry={buildScenery()} />
-      <Inked geometry={buildWalls()} />
+      <Inked geometry={buildHouses()} outside />
+      <Inked geometry={buildScenery()} outside />
+      <Inked geometry={buildWalls()} outside />
       <Inked geometry={buildDecks()} fine />
       <Inked geometry={buildShortcuts()} fine />
     </>
