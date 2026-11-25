@@ -15,7 +15,7 @@ const TABS = { sound: "Sound", play: "Play", look: "Look" };
 
 export function SettingsForm() {
   const [volume, setVolume] = useVolume();
-  const { speed, vibrate, captions, autoRoll, nameTags, textSize, dice, graphics, lessMotion, seenHints } =
+  const { speed, vibrate, captions, autoRoll, nameTags, textSize, dice, graphics, lessMotion, leftHanded, seenHints } =
     useSettings();
   const install = useInstall();
   const [tab, setTab] = useState<keyof typeof TABS>("sound");
@@ -79,6 +79,11 @@ export function SettingsForm() {
             onChange={(on) => changeSettings({ autoRoll: on })}
           />
           <Check label="Show names on the board" value={nameTags} onChange={(on) => changeSettings({ nameTags: on })} />
+          <Check
+            label="Play with my left hand"
+            value={leftHanded}
+            onChange={(on) => changeSettings({ leftHanded: on })}
+          />
           {seenHints.length > 0 && (
             <Button onClick={() => changeSettings({ seenHints: [] })}>Show the hints again</Button>
           )}

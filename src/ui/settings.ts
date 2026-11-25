@@ -14,6 +14,8 @@ const settingsSchema = z.object({
   dice: z.enum(["bone", "blood", "slime", "ink"]).default("bone"),
   /** Simple graphics save the battery. */
   graphics: z.enum(["full", "simple"]).default("full"),
+  /** Puts the camera and the main buttons under the left thumb. */
+  leftHanded: z.boolean().default(false),
   /** On top of what the device asks for. */
   lessMotion: z.boolean().default(false),
   /** The keys a player chose over the usual ones, by shortcut name. */
@@ -35,6 +37,7 @@ const DEFAULTS: Settings = {
   textSize: "normal",
   dice: "bone",
   graphics: "full",
+  leftHanded: false,
   lessMotion: false,
   keys: {},
   seenHints: [],

@@ -122,7 +122,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
   const [showLog, setShowLog] = useState(false);
   /** The person last known to hold the device, when several share it. */
   const [holder, setHolder] = useState<string | null>(null);
-  const { captions } = useSettings();
+  const { captions, leftHanded } = useSettings();
   useWakeLock();
   useShortcut("board", () => setOverview(!overview));
   useShortcut("log", () => setShowLog(!showLog));
@@ -302,7 +302,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <footer className="bg-night/95 absolute inset-x-0 bottom-0 not-empty:border-t-2 border-black">
           {overview && !banner && <Legend />}
           {!showLog && (
-            <div className="absolute right-2 bottom-full mb-2 short:hidden sm:right-3 sm:mb-3">
+            <div
+              className={`absolute bottom-full mb-2 short:hidden sm:mb-3 ${leftHanded ? "left-2 sm:left-3" : "right-2 sm:right-3"}`}
+            >
               <ViewControls
                 camera={moves}
                 onCentre={() => {
@@ -320,7 +322,9 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
           {me && !mustPass && !banner && !overview && <Coach view={view} me={me} />}
           {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
           {(controls || me || session.canFinish) && (
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div
+              className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${leftHanded ? "flex-row-reverse" : ""}`}
+            >
               {controls ??
                 (me ? (
                   mustPass ? (
