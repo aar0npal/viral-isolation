@@ -124,7 +124,7 @@ export default function NewGame() {
               <img src={portraitSrc(seat.role, seat.look)} alt="" className="mx-auto h-full max-h-60 object-contain" />
             }
           >
-            <CharacterStage role={seat.role} look={seat.look} hat={seat.hat} />
+            <CharacterStage role={seat.role} look={seat.look} hat={seat.hat} onFlick={turn} />
           </Suspense>
         </div>
         {([-1, 1] as const).map((by) => (

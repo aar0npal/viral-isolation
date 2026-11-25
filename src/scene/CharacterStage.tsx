@@ -60,14 +60,32 @@ function Turntable({ role, look, hat, drag }: Performer & { drag: RefObject<numb
   );
 }
 
+/** A flick is this quick, and at least this long in pixels. Anything slower turns the character. */
+const FLICK = { ms: 260, px: 48 };
+
+interface StageProps extends Performer {
+  /** A quick swipe: 1 asks for the next character, -1 for the one before. */
+  onFlick?: (by: 1 | -1) => void;
+}
+
 /** One big character on a board node. Drag sideways to look around them. */
-export default function CharacterStage({ role, look, hat }: Performer) {
+export default function CharacterStage({ role, look, hat, onFlick }: StageProps) {
   const drag = useRef(0);
+  const start = useRef({ x: 0, at: 0 });
+  const settle = ({ clientX, timeStamp }: PointerEvent) => {
+    const way = clientX - start.current.x;
+    if (timeStamp - start.current.at < FLICK.ms && Math.abs(way) > FLICK.px) onFlick?.(way < 0 ? 1 : -1);
+  };
   const turn = (event: PointerEvent) => {
     if (event.buttons > 0) drag.current += event.movementX * 0.012;
   };
   return (
-    <div className="size-full cursor-grab touch-pan-y active:cursor-grabbing" onPointerMove={turn}>
+    <div
+      className="size-full cursor-grab touch-pan-y active:cursor-grabbing"
+      onPointerDown={({ clientX, timeStamp }) => (start.current = { x: clientX, at: timeStamp })}
+      onPointerMove={turn}
+      onPointerUp={settle}
+    >
       <Canvas
         dpr={[1, 2]}
         camera={{ position: [0, 1.35, 5.3], fov: 26 }}
