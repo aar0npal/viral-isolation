@@ -4,11 +4,15 @@ import { survivors, viral } from "../engine";
 import { HATS } from "../scene/hats";
 import { MEDALS, medalsFor } from "../session/medals";
 import type { Setup } from "../session/save";
+import { points, standing } from "../session/rank";
+import type { GameRecord } from "../session/record";
 import { loadRecord, outcome, streak } from "../session/record";
 import { Link } from "react-router";
 import { Button, buttonClass } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Medal } from "../ui/Medal";
+import { RankBar } from "../ui/RankBar";
+import { getSettings } from "../ui/settings";
 import { ShareChallenge } from "../ui/ShareChallenge";
 import { Portrait } from "../ui/Portrait";
 import { savePicture } from "../ui/savePicture";
@@ -20,6 +24,8 @@ import { Timeline } from "./Timeline";
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
 
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const rank = (record: GameRecord) => standing(points(record, getSettings().secrets.length));
+
 const row = "animate-slide flex items-center gap-3 rounded-md border-2 border-black p-2 pr-4";
 
 interface ResultsProps {
@@ -75,6 +81,7 @@ export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps)
             </span>
           )}
         </p>
+        {won !== null && <RankBar standing={rank(record)} before={rank(record.slice(0, -1))} />}
         {setup?.chapter && <ChapterResult id={setup.chapter} />}
         {medals.length > 0 && (
           <ul aria-label="Medals" className="grid gap-2">

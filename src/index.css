@@ -199,6 +199,7 @@
   /* Dialogs leave faster than they come. */
   --animate-sheet: sheet 300ms var(--ease-out) backwards;
   --animate-sink: sink 130ms ease-in both;
+  --animate-fill: fill 900ms 500ms var(--ease-out) backwards;
   --animate-grow: grow 420ms var(--ease-out) backwards;
 
   @keyframes note {
@@ -225,6 +226,11 @@
     to {
       transform: translateY(16px) scale(0.98);
       opacity: 0;
+    }
+  }
+  @keyframes fill {
+    from {
+      transform: scaleX(var(--from));
     }
   }
   @keyframes grow {

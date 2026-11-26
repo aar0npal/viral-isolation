@@ -6,6 +6,7 @@ import { SECRETS } from "../scene/hidden";
 import { MEDALS } from "../session/medals";
 import type { Tally } from "../session/record";
 import { loadRecord, tally } from "../session/record";
+import { points, standing } from "../session/rank";
 import { Backup } from "../ui/Backup";
 import { Button, buttonClass } from "../ui/Button";
 import { Form } from "../ui/Form";
@@ -14,6 +15,7 @@ import { Medal } from "../ui/Medal";
 import { PageHeader } from "../ui/PageHeader";
 import { portraitSrc } from "../ui/Portrait";
 import { getSettings } from "../ui/settings";
+import { RankBar } from "../ui/RankBar";
 import { ShareReplay } from "../ui/ShareReplay";
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -63,6 +65,7 @@ export default function Games() {
       )}
       <section className="grid gap-3">
         <h2 className="text-3xl font-bold">Record</h2>
+        <RankBar standing={standing(points(record, secrets.length))} />
         <div className="grid gap-3 sm:grid-cols-2">
           <Score title="As a survivor" score={tally(record, "survivor")} className="bg-slate" />
           <Score title="As the Viral" score={tally(record, "viral")} className="bg-moss" />
