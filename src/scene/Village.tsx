@@ -8,6 +8,7 @@ import { Fish } from "./Fish";
 import { Campfire } from "./Campfire";
 import { Flags } from "./Flags";
 import { Ground } from "./Ground";
+import { Pumpkins } from "./Pumpkins";
 import { River } from "./River";
 import { seasonOn } from "./season";
 import { snow } from "./wind";
@@ -187,6 +188,7 @@ export function Village() {
   return (
     <>
       {season === "winter" && <Snow />}
+      {season === "pumpkins" && <Pumpkins />}
       <Ground />
       <Base />
       <River />
