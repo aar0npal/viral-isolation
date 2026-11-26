@@ -233,7 +233,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
           <div className="pointer-events-auto grid gap-2">
             <TurnBar view={view} onFocus={inspect} />
-            <p className="flex max-w-64 flex-wrap items-center gap-x-3 text-xl leading-tight font-bold sm:max-w-none drop-shadow-[0_2px_0_#000]">
+            <p className="flex max-w-[calc(100vw-4.5rem)] flex-wrap items-center gap-x-3 text-xl leading-tight font-bold sm:max-w-none drop-shadow-[0_2px_0_#000]">
               Round {view.round}
               {threat !== null && !mustPass && view.phase.kind !== "over" && (
                 <span className={threat <= 7 ? "text-[#ff8a86]" : "text-bone/75"}>
