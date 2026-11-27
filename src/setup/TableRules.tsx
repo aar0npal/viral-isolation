@@ -1,0 +1,49 @@
+import type { BotLevel, HouseRules } from "../engine";
+import { SIGHT } from "../engine";
+import { Check } from "../ui/Check";
+import { Icon } from "../ui/Icon";
+import { Segmented } from "../ui/Segmented";
+
+const HOUSE_RULES: Record<keyof HouseRules, string> = {
+  dark: `Darkness: you see the Viral only within ${SIGHT} steps`,
+  known: "Everybody knows where the keycards are",
+  calm: "Nothing happens on purple nodes",
+  scarce: "Houses hold fewer cards",
+  fierce: "The Viral mutates twice as fast",
+};
+const RULES = Object.entries(HOUSE_RULES) as [keyof HouseRules, string][];
+
+/** The rules in force, in words. */
+export const rulesInForce = (rules: HouseRules) => RULES.flatMap(([rule, label]) => (rules[rule] ? [label] : []));
+
+export function HouseRulesForm({ rules, onChange }: { rules: HouseRules; onChange: (rules: HouseRules) => void }) {
+  return (
+    <details className="group" open={Object.values(rules).some(Boolean)}>
+      <summary className="text-bone/75 hover:text-bone flex min-h-11 cursor-pointer list-none items-center gap-2 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+        <Icon name="back" className="size-5 rotate-180 transition-transform group-open:-rotate-90" />
+        House rules
+      </summary>
+      {RULES.map(([rule, label]) => (
+        <Check
+          key={rule}
+          label={label}
+          value={rules[rule] ?? false}
+          onChange={(on) => onChange({ ...rules, [rule]: on })}
+        />
+      ))}
+    </details>
+  );
+}
+
+export const BotLevels = ({ level, onChange }: { level: BotLevel; onChange: (level: BotLevel) => void }) => (
+  <Segmented
+    label="Bots play"
+    value={level}
+    options={[
+      { value: "relaxed", label: "Relaxed" },
+      { value: "sharp", label: "Sharp" },
+      { value: "ruthless", label: "Ruthless" },
+    ]}
+    onChange={onChange}
+  />
+);
