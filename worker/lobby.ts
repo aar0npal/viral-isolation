@@ -1,4 +1,4 @@
-import type { Seat } from "../src/engine";
+import type { BotLevel, HouseRules, Seat } from "../src/engine";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../src/engine";
 import type { ClientMessage, LobbyState } from "../src/session/protocol";
 import { LOOKS, NAME_LENGTH } from "../src/session/protocol";
@@ -14,6 +14,8 @@ export interface Lobby {
   code: string;
   host: string | null;
   seats: RoomSeat[];
+  rules: HouseRules;
+  level: BotLevel;
 }
 
 export class LobbyError extends Error {
@@ -22,7 +24,7 @@ export class LobbyError extends Error {
 
 const BOT_NAMES = ["Rook", "Moth", "Cinder", "Wren", "Bramble", "Flint"];
 
-export const createLobby = (code: string): Lobby => ({ code, host: null, seats: [] });
+export const createLobby = (code: string): Lobby => ({ code, host: null, seats: [], rules: {}, level: "sharp" });
 
 const count = (lobby: Lobby, role: Seat["role"]) => lobby.seats.filter((seat) => seat.role === role).length;
 
@@ -100,7 +102,15 @@ export function pick(lobby: Lobby, by: string, change: Extract<ClientMessage, { 
     if (owner) owner.look = seat.look;
     seat.look = change.look;
   }
+  if (change.hat !== undefined) seat.hat = change.hat ?? undefined;
   if (change.name) seat.name = uniqueName(lobby, change.name, seat.id);
+}
+
+/** Changes how the table plays. */
+export function setTable(lobby: Lobby, by: string, { rules, level }: Extract<ClientMessage, { type: "table" }>) {
+  requireHost(lobby, by);
+  if (rules) lobby.rules = rules;
+  if (level) lobby.level = level;
 }
 
 function changeRole(lobby: Lobby, seat: RoomSeat, role: Seat["role"]) {
@@ -137,7 +147,7 @@ export function seatsToStart(lobby: Lobby, by: string): Seat[] {
   if (count(lobby, "survivor") < MIN_SURVIVORS) {
     throw new LobbyError(`You need at least ${MIN_SURVIVORS} survivors. Add bots to fill seats.`);
   }
-  return lobby.seats.map(({ id, name, role, look, bot }) => ({ id, name, role, look, bot }));
+  return lobby.seats.map(({ token: _, ...seat }) => seat);
 }
 
 /** What everyone in the room may see. Tokens never leave the server except to their owner. */
@@ -145,12 +155,7 @@ export const publicLobby = (lobby: Lobby, started: boolean, isConnected: (id: st
   code: lobby.code,
   host: lobby.host,
   started,
-  seats: lobby.seats.map(({ id, name, role, look, bot }) => ({
-    id,
-    name,
-    role,
-    look,
-    bot,
-    connected: bot || isConnected(id),
-  })),
+  rules: lobby.rules,
+  level: lobby.level,
+  seats: lobby.seats.map(({ token: _, ...seat }) => ({ ...seat, connected: seat.bot || isConnected(seat.id) })),
 });

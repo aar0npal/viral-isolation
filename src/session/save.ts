@@ -2,7 +2,7 @@ import * as z from "zod";
 import { BOT_LEVELS } from "../engine";
 import { readStored, writeStored } from "../ui/storage";
 import type { Move } from "./local";
-import { actionSchema } from "./protocol";
+import { actionSchema, rulesSchema } from "./protocol";
 
 const KEY = "viral-isolation:game";
 
@@ -10,15 +10,7 @@ export const setupSchema = z.object({
   seed: z.number(),
   level: z.enum(BOT_LEVELS),
   /** What this table plays differently. */
-  rules: z
-    .object({
-      known: z.boolean().optional(),
-      calm: z.boolean().optional(),
-      dark: z.boolean().optional(),
-      scarce: z.boolean().optional(),
-      fierce: z.boolean().optional(),
-    })
-    .optional(),
+  rules: rulesSchema.optional(),
   /** The part of the story this game tells. */
   chapter: z.string().optional(),
   /** The day, if this is a daily game. */

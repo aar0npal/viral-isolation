@@ -1,6 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { createGame } from "../src/engine";
-import { addBot, addPerson, createLobby, pick, publicLobby, removeBot, removePerson, seatsToStart } from "./lobby";
+import {
+  addBot,
+  addPerson,
+  createLobby,
+  pick,
+  publicLobby,
+  removeBot,
+  removePerson,
+  seatsToStart,
+  setTable,
+} from "./lobby";
 
 const room = (...names: string[]) => {
   const lobby = createLobby("ABCD");
@@ -68,5 +78,29 @@ describe("lobby", () => {
 
   test("tokens never appear in what others see", () => {
     expect(JSON.stringify(publicLobby(room("ann"), false, () => true))).not.toContain("token");
+  });
+
+  test("hats go on and come off, and nobody sees a token", () => {
+    const lobby = room("ann");
+    pick(lobby, "ann", { type: "pick", hat: "cap" });
+    expect(publicLobby(lobby, false, () => true).seats[0]).toEqual({
+      id: "ann",
+      name: "ann",
+      role: "survivor",
+      look: 1,
+      hat: "cap",
+      bot: false,
+      connected: true,
+    });
+    pick(lobby, "ann", { type: "pick", hat: null });
+    expect(lobby.seats[0]!.hat).toBeUndefined();
+  });
+
+  test("only the host changes the house rules", () => {
+    const lobby = room("ann", "ben");
+    expect(() => setTable(lobby, "ben", { type: "table", rules: { dark: true } })).toThrow("host");
+    setTable(lobby, "ann", { type: "table", rules: { dark: true } });
+    setTable(lobby, "ann", { type: "table", level: "ruthless" });
+    expect(lobby).toMatchObject({ rules: { dark: true }, level: "ruthless" });
   });
 });

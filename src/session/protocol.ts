@@ -1,6 +1,6 @@
 import * as z from "zod";
-import type { Action, GameView, PlayerId } from "../engine";
-import { ITEM_IDS, SKILL_IDS } from "../engine";
+import type { Action, BotLevel, GameView, HouseRules, LogEntry, PlayerId } from "../engine";
+import { BOT_LEVELS, ITEM_IDS, SKILL_IDS } from "../engine";
 
 /** No 0/O or 1/I, so a code survives being read out loud. */
 export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -38,6 +38,14 @@ export const actionSchema: z.ZodType<Action> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("discard"), item }),
 ]);
 
+export const rulesSchema = z.object({
+  known: z.boolean().optional(),
+  calm: z.boolean().optional(),
+  dark: z.boolean().optional(),
+  scarce: z.boolean().optional(),
+  fierce: z.boolean().optional(),
+});
+
 const role = z.enum(["survivor", "viral"]);
 const look = z.number().int().min(1).max(LOOKS.survivor);
 const name = z.string().trim().min(1).max(NAME_LENGTH);
@@ -52,9 +60,13 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     name: name.optional(),
     role: role.optional(),
     look: look.optional(),
+    /** Null takes the hat off. */
+    hat: z.string().max(20).nullable().optional(),
   }),
   z.object({ type: z.literal("add-bot") }),
   z.object({ type: z.literal("remove-bot"), seat: id }),
+  /** Host only: how this table plays. */
+  z.object({ type: z.literal("table"), rules: rulesSchema.optional(), level: z.enum(BOT_LEVELS).optional() }),
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("action"), action: actionSchema }),
   z.object({ type: z.literal("rematch") }),
@@ -68,6 +80,7 @@ export interface LobbySeat {
   name: string;
   role: "survivor" | "viral";
   look: number;
+  hat?: string | undefined;
   bot: boolean;
   connected: boolean;
 }
@@ -77,10 +90,13 @@ export interface LobbyState {
   host: PlayerId | null;
   seats: LobbySeat[];
   started: boolean;
+  rules: HouseRules;
+  level: BotLevel;
 }
 
 export type ServerMessage =
   | { type: "welcome"; seat: PlayerId; token: string }
   | { type: "lobby"; lobby: LobbyState }
-  | { type: "view"; view: GameView; acting: PlayerId | null }
+  /** `log` holds only what is new since the last view on this connection. */
+  | { type: "view"; view: Omit<GameView, "log">; log: LogEntry[]; acting: PlayerId | null }
   | { type: "notice"; text: string };
