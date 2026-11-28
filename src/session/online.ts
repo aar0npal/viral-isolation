@@ -1,0 +1,177 @@
+import type { Action, LogEntry, PlayerId } from "../engine";
+import type { ClientMessage, LobbyState, ServerMessage } from "./protocol";
+import { CLOSE, PING, PONG } from "./protocol";
+import type { Session } from "./session";
+import { SnapshotStore } from "./session";
+
+export interface LobbySnapshot {
+  /** Null until the server answers. */
+  lobby: LobbyState | null;
+  /** Your seat id. */
+  me: PlayerId | null;
+  /** Why the room ended for you (missing, full, left). Null while it is open. */
+  closed: string | null;
+}
+
+const RETRY_MS = { first: 500, max: 10_000 };
+const PING_EVERY_MS = 25_000;
+const FINAL_CODES: readonly number[] = Object.values(CLOSE);
+
+const tokenKey = (code: string) => `viral-isolation:seat:${code}`;
+
+/** Asks the server for a new room and returns its code. */
+export async function createRoom(): Promise<string> {
+  const response = await fetch("/api/rooms", { method: "POST" }).catch(() => null);
+  if (response?.status === 429) throw new Error("Too many new rooms. Wait a minute, then try again.");
+  if (!response?.ok) throw new Error("Could not reach the server. Check your connection and try again.");
+  return ((await response.json()) as { code: string }).code;
+}
+
+/** A seat in an online room. Before the game starts, use `getLobby` and the lobby methods. */
+export class OnlineSession implements Session {
+  readonly mode = "online";
+  readonly code: string;
+  #name: string;
+  #store = new SnapshotStore();
+  #lobby: LobbySnapshot = { lobby: null, me: null, closed: null };
+  #lobbyListeners = new Set<() => void>();
+  #socket: WebSocket | null = null;
+  #retryIn = RETRY_MS.first;
+  #retryTimer: ReturnType<typeof setTimeout> | undefined;
+  #pingTimer: ReturnType<typeof setInterval> | undefined;
+  #heard = true;
+  /** The story so far. The server sends each entry once per connection. */
+  #log: LogEntry[] = [];
+  #done = false;
+
+  constructor(code: string, name: string) {
+    this.code = code.toUpperCase();
+    this.#name = name;
+    this.#store.update({ connected: false });
+  }
+
+  open() {
+    this.#done = false;
+    this.#connect();
+  }
+
+  subscribe = this.#store.subscribe;
+  getSnapshot = this.#store.getSnapshot;
+
+  subscribeLobby = (listener: () => void) => {
+    this.#lobbyListeners.add(listener);
+    return () => void this.#lobbyListeners.delete(listener);
+  };
+  getLobby = () => this.#lobby;
+
+  send(action: Action) {
+    this.#post({ type: "action", action });
+  }
+  pick(change: Omit<Extract<ClientMessage, { type: "pick" }>, "type">) {
+    this.#post({ type: "pick", ...change });
+  }
+  setTable(change: Omit<Extract<ClientMessage, { type: "table" }>, "type">) {
+    this.#post({ type: "table", ...change });
+  }
+  addBot() {
+    this.#post({ type: "add-bot" });
+  }
+  removeBot(seat: PlayerId) {
+    this.#post({ type: "remove-bot", seat });
+  }
+  start() {
+    this.#post({ type: "start" });
+  }
+  /** Host only, after a game ends: everyone returns to the lobby. */
+  rematch() {
+    this.#post({ type: "rematch" });
+  }
+
+  /** Gives up the seat for good. */
+  leave() {
+    if (this.#socket?.readyState === WebSocket.OPEN) this.#post({ type: "leave" });
+    sessionStorage.removeItem(tokenKey(this.code));
+    this.close();
+  }
+
+  /** Disconnects but keeps the seat, so this tab can come back to it. */
+  close() {
+    this.#done = true;
+    clearTimeout(this.#retryTimer);
+    clearInterval(this.#pingTimer);
+    this.#socket?.close(1000);
+    this.#socket = null;
+  }
+
+  #post(message: ClientMessage) {
+    if (this.#socket?.readyState === WebSocket.OPEN) this.#socket.send(JSON.stringify(message));
+    else this.#store.update({ notice: { text: "Reconnecting. Try again in a moment." } });
+  }
+
+  #connect() {
+    const { protocol, host } = window.location;
+    const socket = new WebSocket(`${protocol === "https:" ? "wss" : "ws"}://${host}/api/rooms/${this.code}/ws`);
+    this.#socket = socket;
+
+    socket.addEventListener("open", () => {
+      const token = sessionStorage.getItem(tokenKey(this.code)) ?? undefined;
+      this.#post({ type: "join", name: this.#name, token });
+      this.#heard = true;
+      this.#pingTimer = setInterval(() => {
+        // No answer to the last ping means the line is dead even if the browser has not noticed.
+        if (!this.#heard) return this.#lost(socket);
+        this.#heard = false;
+        socket.send(PING);
+      }, PING_EVERY_MS);
+    });
+    socket.addEventListener("message", ({ data }) => {
+      this.#heard = true;
+      if (this.#socket === socket && data !== PONG) this.#receive(JSON.parse(data as string) as ServerMessage);
+    });
+    socket.addEventListener("close", ({ code, reason }) => {
+      if (this.#socket !== socket) return;
+      if (!FINAL_CODES.includes(code)) return this.#lost(socket);
+      if (code !== CLOSE.replaced) sessionStorage.removeItem(tokenKey(this.code));
+      this.close();
+      this.#store.update({ connected: false, acting: null });
+      this.#updateLobby({ closed: reason || "The room closed." });
+    });
+  }
+
+  #lost(socket: WebSocket) {
+    clearInterval(this.#pingTimer);
+    this.#socket = null;
+    socket.close();
+    this.#store.update({ connected: false, acting: null });
+    if (this.#done) return;
+    this.#retryTimer = setTimeout(() => this.#connect(), this.#retryIn);
+    this.#retryIn = Math.min(this.#retryIn * 2, RETRY_MS.max);
+  }
+
+  #receive(message: ServerMessage) {
+    switch (message.type) {
+      case "welcome":
+        sessionStorage.setItem(tokenKey(this.code), message.token);
+        this.#retryIn = RETRY_MS.first;
+        this.#log = [];
+        this.#store.update({ connected: true });
+        return this.#updateLobby({ me: message.seat });
+      case "lobby":
+        if (!message.lobby.started) {
+          this.#log = [];
+          this.#store.update({ view: null, acting: null });
+        }
+        return this.#updateLobby({ lobby: message.lobby });
+      case "view":
+        this.#log = [...this.#log, ...message.log];
+        return this.#store.update({ view: { ...message.view, log: this.#log }, acting: message.acting });
+      case "notice":
+        return this.#store.update({ notice: { text: message.text } });
+    }
+  }
+
+  #updateLobby(patch: Partial<LobbySnapshot>) {
+    this.#lobby = { ...this.#lobby, ...patch };
+    for (const listener of this.#lobbyListeners) listener();
+  }
+}
