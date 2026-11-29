@@ -233,7 +233,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
           <div className="pointer-events-auto grid gap-2">
             <TurnBar view={view} onFocus={inspect} />
-            <p className="flex max-w-[calc(100vw-4.5rem)] flex-wrap items-center gap-x-3 text-xl leading-tight font-bold sm:max-w-none drop-shadow-[0_2px_0_#000]">
+            <p className="bg-night/85 flex w-fit max-w-[calc(100vw-4.5rem)] rounded-md px-2 py-0.5 flex-wrap items-center gap-x-3 text-xl leading-tight font-bold sm:max-w-none">
               Round {view.round}
               {threat !== null && !mustPass && view.phase.kind !== "over" && (
                 <span className={threat <= 7 ? "text-[#ff8a86]" : "text-bone/75"}>
@@ -246,12 +246,12 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
               {view.gateOpen && <span className="text-gate">Gate open</span>}
             </p>
             {!inspected && !showLog && loading === "no" && (
-              <div className="max-sm:mt-13">
+              <div className="max-sm:mt-15">
                 <Feed view={view} onOpen={() => setShowLog(true)} />
               </div>
             )}
             {inspected && (
-              <div className="max-sm:mt-13">
+              <div className="max-sm:mt-15">
                 <PlayerCard player={view.players[inspected]!} view={view} onClose={() => setInspected(null)} />
               </div>
             )}
@@ -279,7 +279,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         </header>
 
         {loading === "no" && view.phase.kind !== "over" && (
-          <div className="pointer-events-none absolute inset-x-0 top-27 flex justify-center px-3 sm:top-3 sm:max-lg:top-25">
+          <div className="pointer-events-none absolute inset-x-0 top-28 flex justify-center px-3 sm:top-3 sm:max-lg:top-25">
             {!mustPass && <TurnStatus view={view} me={me} shared={shared} />}
           </div>
         )}
