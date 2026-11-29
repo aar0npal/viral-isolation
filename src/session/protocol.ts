@@ -9,7 +9,7 @@ export const ROOM_CODE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
 
 export const MAX_MESSAGE_LENGTH = 2048;
 export const NAME_LENGTH = 16;
-export const LOOKS = { survivor: 8, viral: 2 } as const;
+export const LOOKS = { survivor: 8, viral: 5 } as const;
 
 /** WebSocket close codes after which reconnecting is pointless. */
 export const CLOSE = { replaced: 4001, refused: 4003, notFound: 4004, left: 4005 } as const;

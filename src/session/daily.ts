@@ -1,6 +1,7 @@
 import type { Seat } from "../engine";
 import { random, randomInt, shuffle } from "../engine/rng";
 import type { GameRecord } from "./record";
+import { LOOKS as LOOK_COUNT } from "./protocol";
 import type { Setup } from "./save";
 
 const NAMES = ["Mara", "Theo", "Ines", "Cole", "Vera", "Otto", "Lida", "Bram"];
@@ -48,7 +49,7 @@ export function dailySetup(day: string): Setup {
     id: "viral",
     name: "The Viral",
     role: "viral",
-    look: randomInt(rng, 1, 8),
+    look: randomInt(rng, 1, LOOK_COUNT.viral),
     bot: !hunting,
   };
   return { seats: [...survivors, viral], seed: randomInt(rng, 1, 2 ** 31), level: "sharp", daily: day };

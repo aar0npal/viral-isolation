@@ -290,6 +290,77 @@ export const VIRAL_LOOKS: readonly Look[] = [
       kit.box(0.12, 0.09, 0.03, "#8f1a1c", { at: [-0.16, 0.1, 0.16] });
     },
   },
+  {
+    title: "The Butcher",
+    about: "Always said he knew what was in the sausages. He was wrong.",
+    skin: "#6d8a4c",
+    top: "#6b2b2b",
+    sleeve: "#6b2b2b",
+    legs: "#2e3038",
+    shoes: "#1f1c20",
+    brow: "#2b2016",
+    wide: 1.4,
+    head: (kit) => {
+      kit.ball(HEAD * 1.04, "#6d8a4c", { at: [0, 0.36, -0.03], rough: 0.015 });
+      wounds(kit);
+      kit.box(0.24, 0.07, 0.07, "#2b2016", { at: [0, 0.17, 0.25], rough: 0.015 });
+      for (const x of [-0.12, 0.12]) kit.box(0.06, 0.13, 0.06, "#2b2016", { at: [x, 0.12, 0.23], rough: 0.015 });
+      kit.box(0.12, 0.04, 0.04, "#3a0d10", { at: [0, 0.11, 0.26] });
+    },
+    torso: (kit) => {
+      kit.box(0.3, 0.46, 0.05, "#d8d0c0", { at: [0, 0.1, 0.17], rough: 0.015 });
+      kit.box(0.46, 0.05, 0.36, "#8a7f70", { at: [0, 0.12, 0] });
+      kit.box(0.14, 0.16, 0.03, "#8f1a1c", { at: [0.05, 0.16, 0.2], rough: 0.03 });
+      kit.box(0.07, 0.07, 0.03, "#a3232b", { at: [-0.08, 0.02, 0.2], rough: 0.02 });
+    },
+  },
+  {
+    title: "The Bride",
+    about: "The wedding was on Saturday. She is still waiting for the toast.",
+    skin: "#7fa27c",
+    top: "#e4dfe6",
+    sleeve: "#e4dfe6",
+    legs: "#d5cfd8",
+    shoes: "#b9b2be",
+    brow: "#4a3a4a",
+    wide: 0.95,
+    head: (kit) => {
+      cap(kit, "#2f2733", 0.04);
+      fringe(kit, "#2f2733", -0.3);
+      kit.ball(HEAD * 1.25, "#eceaf2", { at: [0, 0.3, -0.13], size: [1.08, 1, 0.75], rough: 0.03 });
+      kit.box(0.56, 0.42, 0.06, "#eceaf2", { at: [0, -0.02, -0.27], turn: [0.12, 0, 0], rough: 0.03 });
+      for (const x of [-0.16, -0.05, 0.06, 0.17]) kit.ball(0.05, "#c7566b", { at: [x, 0.52, 0.12], rough: 0.01 }, 0);
+      kit.ball(0.045, "#a3232b", { at: [0.15, 0.2, 0.21], size: [1, 1, 0.5] }, 0);
+    },
+    torso: (kit) => {
+      kit.cone(0.34, 0.42, "#e4dfe6", { at: [0, -0.08, 0], rough: 0.02 }, 12);
+      kit.ring(0.2, 0.025, "#c7566b", { at: [0, 0.12, 0], turn: [Math.PI / 2, 0, 0] }, 14);
+      kit.box(0.1, 0.1, 0.03, "#8f1a1c", { at: [-0.07, 0.26, 0.15], rough: 0.02 });
+    },
+  },
+  {
+    title: "The Postman",
+    about: "Neither snow nor rain nor death. Your parcel is still out for delivery.",
+    skin: "#5f8f7c",
+    top: "#2f4f86",
+    sleeve: "#2f4f86",
+    legs: "#27324f",
+    shoes: "#1c1a20",
+    brow: "#33424a",
+    head: (kit) => {
+      kit.ball(HEAD * 1.08, "#2f4f86", { at: [0, 0.42, -0.02], size: [1.08, 0.6, 1.08] });
+      kit.box(0.4, 0.035, 0.2, "#17203a", { at: [0, 0.4, 0.27], turn: [0.2, 0, 0] });
+      kit.box(0.1, 0.09, 0.03, "#d8b13a", { at: [0, 0.48, 0.27] });
+      kit.ball(0.05, "#a3232b", { at: [-0.17, 0.3, 0.19], size: [1, 1, 0.5] }, 0);
+      kit.box(0.16, 0.06, 0.04, "#3a0d10", { at: [0, 0.13, 0.25] });
+    },
+    torso: (kit) => {
+      kit.box(0.05, 0.56, 0.36, "#6b4a2c", { at: [0, 0.16, 0], turn: [0, 0, -0.62] });
+      kit.box(0.16, 0.22, 0.26, "#7d5735", { at: [0.25, 0.0, 0.02] });
+      kit.box(0.02, 0.13, 0.16, "#ece6d8", { at: [0.26, 0.13, 0.02], turn: [0.3, 0, 0] });
+      for (const y of [0.1, 0.2, 0.3]) kit.ball(0.018, "#d8b13a", { at: [0, y, 0.175] }, 0);
+    },
+  },
 ];
 
 function face(kit: Kit, look: Look, sick: boolean) {
