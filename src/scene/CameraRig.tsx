@@ -14,6 +14,8 @@ const PORTRAIT_ROOM = 1.45;
 const FOOTER_ROOM = 1.2;
 /** How far from the centre the camera may look. */
 const EDGE = BOARD_SIZE / 2 + 1;
+/** The camera stops this far inside the edge, so the screen shows the village and not the table. */
+const INSET = 3;
 const UP = new Vector3(0, 1, 0);
 
 /** What buttons and keys can do to the camera. */
@@ -101,10 +103,14 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
     const rig = controls.current;
     if (!focus || !rig) return;
     const below = rig.object.position.clone().sub(rig.target).setY(0).setLength(FOOTER_ROOM);
-    goal.current = (overview ? new Vector3() : new Vector3(...toWorld(getNode(focus)))).add(below);
+    const [x, y, z] = toWorld(getNode(focus));
+    const inside = (at: number, room: number) => MathUtils.clamp(at, room - BOARD_SIZE / 2, BOARD_SIZE / 2 - room);
+    // A phone is narrow, so sideways it has to follow closer.
+    const spot = new Vector3(inside(x, portrait ? INSET / 2 : INSET), y, inside(z, INSET));
+    goal.current = (overview ? new Vector3() : spot).add(below);
     // `recenter` is a signal: bumping it glides back to the same node.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
-  }, [focus, recenter, overview]);
+  }, [focus, recenter, overview, portrait]);
 
   useFrame(({ camera, clock, scene }, delta) => {
     const rig = controls.current;
