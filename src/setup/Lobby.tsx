@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from "react";
+import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
+import { useSnapshot } from "../hud/useSession";
+import { sfx } from "../audio/audio";
+import { describeLook } from "../scene/people";
+import type { OnlineSession } from "../session/online";
+import type { LobbySeat, LobbyState } from "../session/protocol";
+import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
+import { portraitSrc } from "../ui/Portrait";
+import { Segmented } from "../ui/Segmented";
+import { share } from "../ui/share";
+import { useTitle } from "../ui/useTitle";
+import { Showcase } from "./Showcase";
+import { BotLevels, HouseRulesForm, rulesInForce } from "./TableRules";
+import { Wardrobe } from "./Wardrobe";
+
+interface LobbyProps {
+  session: OnlineSession;
+  lobby: LobbyState;
+  me: string;
+  onLeave: () => void;
+}
+
+/** What still stands between this table and a game. */
+function missing({ seats }: LobbyState): string | null {
+  if (!seats.some((seat) => seat.role === "viral")) return "Somebody has to be the Viral. Add a bot or switch sides.";
+  if (seats.length <= MIN_SURVIVORS) return `You need ${MIN_SURVIVORS} survivors. Add a bot or invite a friend.`;
+  return null;
+}
+
+/** Everybody dresses up and picks a side. The host sets the rules and starts. */
+export function Lobby({ session, lobby, me, onLeave }: LobbyProps) {
+  useTitle(`Room ${lobby.code}`);
+  const { notice } = useSnapshot(session);
+  const seat = lobby.seats.find((other) => other.id === me);
+  const isHost = lobby.host === me;
+  const problem = missing(lobby);
+  const people = lobby.seats.filter((other) => !other.bot).length;
+  useDoorbell(people);
+  if (!seat) return null;
+
+  return (
+    <main className="short:grid-cols-2 grid min-h-dvh grid-rows-[minmax(13rem,1fr)_auto] wide:h-dvh wide:grid-cols-[1fr_30rem] wide:grid-rows-1 short:grid-rows-1">
+      <Showcase seat={seat} onLook={(look) => session.pick({ look })}>
+        <Button className="absolute top-2 left-2" onClick={onLeave}>
+          <Icon name="back" />
+          Leave
+        </Button>
+      </Showcase>
+
+      <div className="bg-night grid content-end gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 wide:[align-content:safe_center] wide:gap-4 wide:overflow-y-auto short:max-h-dvh short:content-start short:overflow-y-auto">
+        <Invitation code={lobby.code} />
+        <ul className="grid gap-1.5" aria-label="Players">
+          {lobby.seats.map((other) => (
+            <SeatRow
+              key={other.id}
+              seat={other}
+              mine={other.id === me}
+              host={other.id === lobby.host}
+              onRemove={isHost && other.bot ? () => session.removeBot(other.id) : null}
+            />
+          ))}
+          {isHost && lobby.seats.length <= MAX_SURVIVORS && (
+            <li>
+              <button
+                type="button"
+                onClick={() => session.addBot()}
+                className="text-fog hover:text-bone border-slate flex min-h-12 w-full items-center justify-center gap-2 rounded-md border-2 border-dashed text-lg font-semibold"
+              >
+                <Icon name="bot" className="size-5" />
+                Add a bot
+              </button>
+            </li>
+          )}
+        </ul>
+        <Segmented
+          label="Your side"
+          value={seat.role}
+          options={[
+            { value: "survivor", label: "Survivor", icon: "person" },
+            { value: "viral", label: "The Viral", icon: "dna" },
+          ]}
+          onChange={(role) => session.pick({ role })}
+        />
+        <Wardrobe
+          seat={seat}
+          onLook={(look) => session.pick({ look })}
+          onHat={(hat) => session.pick({ hat: hat ?? null })}
+        />
+        {isHost ? (
+          <>
+            {people < lobby.seats.length && (
+              <BotLevels level={lobby.level} onChange={(level) => session.setTable({ level })} />
+            )}
+            <HouseRulesForm rules={lobby.rules} onChange={(rules) => session.setTable({ rules })} />
+            <Button
+              variant="primary"
+              className="min-h-14 text-2xl"
+              disabled={problem !== null}
+              onClick={() => session.start()}
+            >
+              <Icon name="play" />
+              Start game
+            </Button>
+          </>
+        ) : (
+          <TableRules lobby={lobby} />
+        )}
+        <output className="text-bone/80 min-h-6 leading-tight">{notice?.text ?? (isHost && problem)}</output>
+      </div>
+    </main>
+  );
+}
+
+/** Rings when somebody comes in. */
+function useDoorbell(people: number) {
+  const before = useRef(people);
+  useEffect(() => {
+    if (people > before.current) sfx.play("card");
+    before.current = people;
+  }, [people]);
+}
+
+function Invitation({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  const invite = async () => setCopied(await share("Come and play Viral Isolation with me.", window.location.href));
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <p>
+        <span className="text-bone/75 block leading-none">Room code</span>
+        <strong className="text-gate block text-5xl leading-none tracking-[0.12em]">{code}</strong>
+      </p>
+      <Button onClick={() => void invite()}>
+        <Icon name={copied ? "check" : "share"} />
+        {copied ? "Link copied" : "Invite"}
+      </Button>
+    </div>
+  );
+}
+
+interface SeatRowProps {
+  seat: LobbySeat;
+  mine: boolean;
+  host: boolean;
+  onRemove: (() => void) | null;
+}
+
+function SeatRow({ seat, mine, host, onRemove }: SeatRowProps) {
+  const status = seat.bot ? "Bot" : !seat.connected ? "Lost the line" : host ? "Host" : "Ready";
+  return (
+    <li
+      className={`animate-slide flex items-center gap-3 rounded-md border-2 px-2 py-1 ${mine ? "border-gate" : "border-black"} ${seat.role === "viral" ? "bg-moss" : "bg-slate"} ${seat.connected ? "" : "opacity-60"}`}
+    >
+      <img key={seat.look} src={portraitSrc(seat.role, seat.look)} alt="" className="animate-stamp size-11" />
+      <p className="min-w-0 grow leading-tight">
+        <strong className="block truncate text-xl leading-tight">
+          {seat.name}
+          {mine && <span className="text-bone/70 font-medium"> (you)</span>}
+        </strong>
+        <span className="text-bone/75 text-base">{describeLook(seat.role, seat.look).title}</span>
+      </p>
+      <span className="text-bone/75 text-base">{status}</span>
+      {onRemove && (
+        <button
+          type="button"
+          aria-label={`Remove ${seat.name}`}
+          onClick={onRemove}
+          className="hover:bg-ink grid size-11 place-items-center rounded-md"
+        >
+          <Icon name="close" className="size-5" />
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** For guests: what the host has chosen. */
+function TableRules({ lobby }: { lobby: LobbyState }) {
+  const rules = rulesInForce(lobby.rules);
+  return (
+    <div className="bg-ink rounded-md border-2 border-black p-3">
+      <p className="text-xl font-semibold">Waiting for the host to start…</p>
+      {rules.length > 0 && (
+        <ul className="text-bone/75 mt-1 leading-tight">
+          {rules.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

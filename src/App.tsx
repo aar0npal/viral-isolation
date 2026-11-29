@@ -8,10 +8,12 @@ import {
   Games,
   NewGame,
   NotFound,
+  Online,
   pageOf,
   Play,
   Print,
   Replay,
+  Room,
   Rules,
   Story,
   Watch,
@@ -36,6 +38,8 @@ export function App() {
             <Route path="play" element={<Play />} />
             <Route path="daily" element={<Daily />} />
             <Route path="story" element={<Story />} />
+            <Route path="online" element={<Online />} />
+            <Route path="room/:code" element={<Room />} />
             <Route path="games" element={<Games />} />
             <Route path="watch" element={<Watch />} />
             <Route path="challenge" element={<Challenge />} />
