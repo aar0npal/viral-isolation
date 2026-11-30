@@ -24,6 +24,8 @@ import { Key } from "../ui/Key";
 import { Portrait } from "../ui/Portrait";
 import { useSettings } from "../ui/settings";
 import { useShortcut } from "../ui/useShortcut";
+import type { Advice } from "./advice";
+import { advise } from "./advice";
 import { Hand } from "./Hand";
 import { SkillTree } from "./SkillTree";
 
@@ -54,7 +56,38 @@ export function ActionPanel(props: PanelProps) {
   return (
     <>
       {isSurvivor(me) ? <SurvivorPanel {...props} me={me} /> : <ViralPanel {...props} me={me} />}
-      {props.undo && <UndoButton undo={props.undo} />}
+      <div className="flex gap-2">
+        {props.undo && <UndoButton undo={props.undo} />}
+        <Advisor view={view} me={me} send={props.send} />
+      </div>
+    </>
+  );
+}
+
+/** Whispers what a sharp player would do. */
+function Advisor({ view, me, send }: Pick<PanelProps, "view" | "me" | "send">) {
+  const [advice, setAdvice] = useState<(Advice & { for: GameView }) | null>(null);
+  useShortcut("advice", () => setAdvice({ ...advise(view, me.id), for: view }));
+  // Advice is about one moment, so the next one clears it.
+  const current = advice?.for === view ? advice : null;
+  return (
+    <>
+      <Button
+        className="px-3"
+        aria-label="Ask for advice"
+        title="Ask for advice"
+        onClick={() => setAdvice(current ? null : { ...advise(view, me.id), for: view })}
+      >
+        <Icon name="bulb" />
+      </Button>
+      {current && (
+        <output className="animate-rise bg-bone text-ink shadow-ink absolute bottom-full left-1/2 z-10 mb-3 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-lg border-2 border-black py-1.5 pr-1.5 pl-4">
+          <p className="max-w-96 text-xl leading-tight font-semibold">{current.text}</p>
+          <Button variant="primary" onClick={() => send(current.action)}>
+            Do it
+          </Button>
+        </output>
+      )}
     </>
   );
 }
@@ -271,7 +304,7 @@ function ViralPanel({ view, me, send, spitting, setSpitting }: PanelProps & { me
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="mr-auto [.flex-row-reverse>&]:mr-0 [.flex-row-reverse>&]:ml-auto flex flex-wrap items-center gap-2">
         <Button onClick={() => setOpen("skills")}>Mutations ({me.points})</Button>
         {ready && me.rats > 0 && (
           <Button onClick={() => send({ type: "eat-rat" })}>

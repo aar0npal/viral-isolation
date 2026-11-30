@@ -25,6 +25,7 @@ export const SHORTCUTS = shortcuts({
   end: { name: "End your turn", key: "F" },
   next: { name: "Close the message", key: "Space" },
   undo: { name: "Take back a step", key: "U" },
+  advice: { name: "Ask for advice", key: "H" },
   turnLeft: { name: "Turn the view left", key: "," },
   turnRight: { name: "Turn the view right", key: "." },
   closer: { name: "Come closer", key: "=" },

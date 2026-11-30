@@ -28,7 +28,10 @@ export function Hand({ survivor, onPlay, verb = "Use" }: HandProps) {
 
   return (
     <>
-      <ul className="flex items-end gap-1.5" aria-label="Your cards">
+      <ul
+        className="mr-auto [.flex-row-reverse>&]:mr-0 [.flex-row-reverse>&]:ml-auto flex items-end gap-1.5"
+        aria-label="Your cards"
+      >
         {Array.from({ length: survivor.keycards }, (_, i) => (
           <li key={`keycard-${i + 1}`}>
             <img
