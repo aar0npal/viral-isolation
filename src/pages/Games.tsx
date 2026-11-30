@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import type { ArchivedGame } from "../session/archive";
 import { loadArchive, toggleKept } from "../session/archive";
+import { diceRolled } from "../session/dice";
 import { footfall } from "../session/footfall";
 import { SECRETS } from "../scene/hidden";
 import { MEDALS } from "../session/medals";
@@ -10,6 +11,7 @@ import { loadRecord, tally } from "../session/record";
 import { points, standing } from "../session/rank";
 import { Backup } from "../ui/Backup";
 import { Button, buttonClass } from "../ui/Button";
+import { DiceChart } from "../ui/DiceChart";
 import { Form } from "../ui/Form";
 import { HeatMap } from "../ui/HeatMap";
 import { Icon } from "../ui/Icon";
@@ -30,6 +32,7 @@ export default function Games() {
   const [record] = useState(loadRecord);
   // The list only changes its pins, so the walks stay as they were.
   const [visits] = useState(() => footfall(games));
+  const [dice] = useState(() => diceRolled(games));
   const { secrets } = getSettings();
   const timesEarned = (id: string) => record.filter((game) => game.medals.includes(id)).length;
   return (
@@ -75,6 +78,7 @@ export default function Games() {
           <Score title="As the Viral" score={tally(record, "viral")} className="bg-moss" />
         </div>
         {record.length > 1 && <Form games={record.slice(-SHOWN)} />}
+        {dice.some(Boolean) && <DiceChart faces={dice} />}
       </section>
       {visits.size > 0 && (
         <section className="grid gap-3">
