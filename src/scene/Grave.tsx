@@ -3,6 +3,7 @@ import { useRef } from "react";
 import type { Group } from "three";
 import { getNode, toWorld } from "../board/board";
 import type { Survivor } from "../engine";
+import { Ghost } from "./Ghost";
 import { hatGeometry } from "./hats";
 import { model } from "./kit";
 import { Inked } from "./toon";
@@ -34,6 +35,7 @@ export function Grave({ survivor }: { survivor: Survivor }) {
   return (
     <group ref={ref} position={[x + 0.85, y - 1.1, z - 0.2]} scale={1.35} rotation={[0, -0.25, 0.06]} dispose={null}>
       <Inked geometry={stone} fine />
+      <Ghost seed={survivor.look} />
       {hat && (
         <group position={[0, 0.22, 0]}>
           <Inked geometry={hat} fine />
