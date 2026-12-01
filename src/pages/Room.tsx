@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { GameScreen } from "../hud/GameScreen";
 import { useSnapshot } from "../hud/useSession";
+import { remember } from "../session/record";
 import { OnlineSession } from "../session/online";
 import { NAME_LENGTH, ROOM_CODE } from "../session/protocol";
 import { Lobby } from "../setup/Lobby";
@@ -59,6 +60,16 @@ function Connection({ code, name }: { code: string; name: string }) {
     return () => session.close();
   }, [session]);
   const { view } = useSnapshot(session);
+  useEffect(() => {
+    let over = false;
+    return session.subscribe(() => {
+      const { view: latest } = session.getSnapshot();
+      const ended = latest?.phase.kind === "over";
+      // Every later message repeats the end, and coming back to a finished room shows it again.
+      if (ended && !over && session.sawTheGame) remember(latest);
+      over = ended;
+    });
+  }, [session]);
   const { lobby, me, closed } = useSyncExternalStore(session.subscribeLobby, session.getLobby);
   const leave = () => {
     session.leave();

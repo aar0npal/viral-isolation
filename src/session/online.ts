@@ -40,6 +40,8 @@ export class OnlineSession implements Session {
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
   #pingTimer: ReturnType<typeof setInterval> | undefined;
   #heard = true;
+  /** Whether the game was still going when this browser came in. */
+  sawTheGame = false;
   /** The story so far. The server sends each entry once per connection. */
   #log: LogEntry[] = [];
   #done = false;
@@ -159,11 +161,13 @@ export class OnlineSession implements Session {
       case "lobby":
         if (!message.lobby.started) {
           this.#log = [];
+          this.sawTheGame = false;
           this.#store.update({ view: null, acting: null });
         }
         return this.#updateLobby({ lobby: message.lobby });
       case "view":
         this.#log = [...this.#log, ...message.log];
+        if (message.view.phase.kind !== "over") this.sawTheGame = true;
         return this.#store.update({ view: { ...message.view, log: this.#log }, acting: message.acting });
       case "notice":
         return this.#store.update({ notice: { text: message.text } });
