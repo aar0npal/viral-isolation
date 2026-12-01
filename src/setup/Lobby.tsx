@@ -6,8 +6,11 @@ import { describeLook } from "../scene/people";
 import type { OnlineSession } from "../session/online";
 import type { LobbySeat, LobbyState } from "../session/protocol";
 import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
+import { MOST_BYTES } from "../ui/qr";
+import { QrCode } from "../ui/QrCode";
 import { Segmented } from "../ui/Segmented";
 import { share } from "../ui/share";
 import { useTitle } from "../ui/useTitle";
@@ -124,6 +127,7 @@ function useDoorbell(people: number) {
 
 function Invitation({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const invite = async () => setCopied(await share("Come and play Viral Isolation with me.", window.location.href));
   return (
     <div className="flex items-center justify-between gap-3">
@@ -131,10 +135,23 @@ function Invitation({ code }: { code: string }) {
         <span className="text-bone/75 block leading-none">Room code</span>
         <strong className="text-gate block text-5xl leading-none tracking-[0.12em]">{code}</strong>
       </p>
-      <Button onClick={() => void invite()}>
-        <Icon name={copied ? "check" : "share"} />
-        {copied ? "Link copied" : "Invite"}
-      </Button>
+      <div className="flex gap-2">
+        {window.location.href.length <= MOST_BYTES && (
+          <Button className="px-3" aria-label="Show a code to scan" onClick={() => setScanning(true)}>
+            <Icon name="qr" />
+          </Button>
+        )}
+        <Button onClick={() => void invite()}>
+          <Icon name={copied ? "check" : "share"} />
+          {copied ? "Link copied" : "Invite"}
+        </Button>
+      </div>
+      {scanning && (
+        <Dialog title={`Room ${code}`} onClose={() => setScanning(false)}>
+          <QrCode text={window.location.href} className="mx-auto w-full max-w-80 rounded-md" />
+          <p className="mt-3 text-center text-xl">Point a phone camera at this to join.</p>
+        </Dialog>
+      )}
     </div>
   );
 }
