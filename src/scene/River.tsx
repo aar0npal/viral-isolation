@@ -1,7 +1,7 @@
 import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, ShaderMaterial, Vector3 } from "three";
 import { BOARD_SIZE, toWorld } from "../board/board";
 import { RIVER, WATER_LEVEL } from "./terrain";
-import { wind } from "./wind";
+import { snow, wind } from "./wind";
 import { once } from "./once";
 
 const PIECES = 48;
@@ -31,7 +31,7 @@ const buildWater = once(() => {
 
 /** Streaks of light that run with the stream and bend around each other. The middle runs faster than the banks. */
 const water = new ShaderMaterial({
-  uniforms: { wind },
+  uniforms: { wind, snow },
   transparent: true,
   depthWrite: false,
   side: 2,
@@ -48,6 +48,7 @@ const water = new ShaderMaterial({
     varying vec2 at;
     varying vec2 place;
     uniform float wind;
+    uniform float snow;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
       vec2 i = floor(p), f = fract(p);
@@ -64,7 +65,13 @@ const water = new ShaderMaterial({
       float glint = step(0.82, waves);
       float shade = step(waves, 0.3);
       vec3 color = light > 0.5 ? mix(vec3(0.33, 0.66, 0.66), vec3(0.75, 0.93, 0.9), glint) : vec3(0.03, 0.2, 0.24);
-      gl_FragColor = vec4(color, max(light * 0.45, shade * 0.3));
+      float alpha = max(light * 0.45, shade * 0.3);
+      // In winter the banks freeze, and floes drift down the middle.
+      float drifting = noise(vec2(at.x * 2.2, at.y * 1.3 - wind * 0.35));
+      float ice = snow * step(0.62 - abs(at.x) * abs(at.x) * 0.42, drifting);
+      float rim = ice * step(drifting, 0.66 - abs(at.x) * abs(at.x) * 0.42);
+      color = mix(color, mix(vec3(0.8, 0.9, 0.96), vec3(0.4, 0.62, 0.72), rim), ice);
+      gl_FragColor = vec4(color, mix(alpha, 0.9, ice));
       #include <colorspace_fragment>
     }
   `,

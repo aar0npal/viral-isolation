@@ -13,7 +13,7 @@ import { River } from "./River";
 import { seasonOn } from "./season";
 import { snow } from "./wind";
 import { dayOf } from "../session/daily";
-import { Snow } from "./Atmosphere";
+import { Winter } from "./Winter";
 import { Smoke } from "./Smoke";
 import { bands, Inked, toon } from "./toon";
 import { buildSkirt, FLOOR } from "./terrain";
@@ -187,7 +187,7 @@ export function Village() {
   useLayoutEffect(() => void (snow.value = Number(season === "winter")), [season]);
   return (
     <>
-      {season === "winter" && <Snow />}
+      {season === "winter" && <Winter />}
       {season === "pumpkins" && <Pumpkins />}
       <Ground />
       <Base />
