@@ -4,13 +4,14 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group, Mesh } from "three";
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { BOARD_SIZE, NODES, toWorld } from "../board/board";
+import { NewYear } from "./Fireworks";
 import { Fish } from "./Fish";
 import { Campfire } from "./Campfire";
 import { Flags } from "./Flags";
 import { Ground } from "./Ground";
 import { Pumpkins } from "./Pumpkins";
 import { River } from "./River";
-import { seasonOn } from "./season";
+import { isNewYear, seasonOn } from "./season";
 import { snow } from "./wind";
 import { dayOf } from "../session/daily";
 import { Winter } from "./Winter";
@@ -183,11 +184,13 @@ function Beacon(props: ThreeElements["mesh"]) {
 
 /** Everything that never changes during a game. */
 export function Village() {
-  const [season] = useState(() => seasonOn(dayOf(new Date())));
+  const [today] = useState(() => dayOf(new Date()));
+  const season = seasonOn(today);
   useLayoutEffect(() => void (snow.value = Number(season === "winter")), [season]);
   return (
     <>
       {season === "winter" && <Winter />}
+      {isNewYear(today) && <NewYear />}
       {season === "pumpkins" && <Pumpkins />}
       <Ground />
       <Base />

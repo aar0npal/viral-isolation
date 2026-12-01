@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { InstancedMesh } from "three";
 import { Color, Object3D } from "three";
 import { useReducedMotion } from "../ui/useMedia";
@@ -12,6 +12,18 @@ const COLORS = ["#ffe27a", "#ff6a5e", "#7fe3ff", "#b58cf5", "#8df07a"].map((colo
 const SECONDS = 2.6;
 const CLIMB = 0.35;
 const spark = new Object3D();
+
+const PAUSE_MS = 6500;
+
+/** One salvo after another, to see the new year in. */
+export function NewYear() {
+  const [salvo, setSalvo] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSalvo((n) => n + 1), PAUSE_MS);
+    return () => clearInterval(timer);
+  }, []);
+  return <Fireworks key={salvo} />;
+}
 
 /** Rockets over the gate for every survivor who gets out. Runs once, then hides. */
 export function Fireworks() {
