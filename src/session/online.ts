@@ -17,7 +17,17 @@ const RETRY_MS = { first: 500, max: 10_000 };
 const PING_EVERY_MS = 25_000;
 const FINAL_CODES: readonly number[] = Object.values(CLOSE);
 
-const tokenKey = (code: string) => `viral-isolation:seat:${code}`;
+const SEAT = "viral-isolation:seat:";
+const tokenKey = (code: string) => SEAT + code;
+
+/** The room this tab still holds a seat in, if any. */
+export function heldRoom(): string | null {
+  for (let i = 0; i < sessionStorage.length; i++) {
+    const key = sessionStorage.key(i);
+    if (key?.startsWith(SEAT)) return key.slice(SEAT.length);
+  }
+  return null;
+}
 
 /** Asks the server for a new room and returns its code. */
 export async function createRoom(): Promise<string> {

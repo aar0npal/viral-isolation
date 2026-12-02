@@ -1,9 +1,9 @@
 import type { SubmitEvent } from "react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
-import { createRoom } from "../session/online";
+import { Link, useNavigate } from "react-router";
+import { createRoom, heldRoom } from "../session/online";
 import { CODE_LENGTH, NAME_LENGTH, ROOM_CODE } from "../session/protocol";
-import { Button } from "../ui/Button";
+import { Button, buttonClass } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { PageHeader } from "../ui/PageHeader";
 import { rememberName, savedName } from "../ui/playerName";
@@ -13,6 +13,7 @@ import { TextField } from "../ui/TextField";
 export default function Online() {
   const navigate = useNavigate();
   const [name, setName] = useState(savedName);
+  const [held] = useState(heldRoom);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +48,12 @@ export default function Online() {
         One of you opens a room and sends the code around. Everybody plays on their own screen, and bots take the empty
         seats.
       </p>
+      {held && (
+        <Link to={`/room/${held}`} className={buttonClass("primary", "animate-slide min-h-14 text-2xl")}>
+          <Icon name="undo" />
+          Back to room {held}
+        </Link>
+      )}
       <TextField
         label="Your name"
         className="max-w-sm text-xl"

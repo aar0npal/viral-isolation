@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createGame, viewFor } from "../engine";
-import { OnlineSession } from "./online";
+import { heldRoom, OnlineSession } from "./online";
 import type { LobbyState, ServerMessage } from "./protocol";
 import { CLOSE } from "./protocol";
 
@@ -36,6 +36,10 @@ beforeEach(() => {
     WebSocket: FakeSocket,
     window: { location: { protocol: "https:", host: "game.test" } },
     sessionStorage: {
+      get length() {
+        return kept.size;
+      },
+      key: (i: number) => [...kept.keys()][i] ?? null,
       getItem: (key: string) => kept.get(key) ?? null,
       setItem: (key: string, value: string) => void kept.set(key, value),
       removeItem: (key: string) => void kept.delete(key),
@@ -72,6 +76,7 @@ test("joins by name, and comes back with its token", () => {
   expect(socket.sent[0]).toEqual({ type: "join", name: "Ann" });
   expect(session.getSnapshot().connected).toBe(true);
   session.close();
+  expect(heldRoom()).toBe("ABCD");
   session.open();
   FakeSocket.latest.dispatchEvent(new Event("open"));
   expect(FakeSocket.latest.sent[0]).toEqual({ type: "join", name: "Ann", token: "secret" });
@@ -109,5 +114,5 @@ test("a lost line is not the end, a closed room is", () => {
   const other = join();
   other.socket.drop(CLOSE.notFound, "That room does not exist.");
   expect(other.session.getLobby().closed).toBe("That room does not exist.");
-  expect(kept.size).toBe(0);
+  expect(heldRoom()).toBeNull();
 });
