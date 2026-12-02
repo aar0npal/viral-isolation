@@ -52,7 +52,7 @@ export function Lobby({ session, lobby, me, onLeave }: LobbyProps) {
         </Button>
       </Showcase>
 
-      <div className="bg-night grid content-end gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 wide:[align-content:safe_center] wide:gap-4 wide:overflow-y-auto short:max-h-dvh short:content-start short:overflow-y-auto">
+      <div className="bg-night grid auto-rows-max content-end gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 wide:[align-content:safe_center] wide:gap-4 wide:overflow-y-auto short:max-h-dvh short:content-start short:overflow-y-auto">
         <Invitation code={lobby.code} />
         <ul className="grid gap-1.5" aria-label="Players">
           {lobby.seats.map((other) => (
