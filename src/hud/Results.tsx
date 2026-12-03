@@ -13,6 +13,7 @@ import { Icon } from "../ui/Icon";
 import { Medal } from "../ui/Medal";
 import { RankBar } from "../ui/RankBar";
 import { getSettings } from "../ui/settings";
+import { ShareResult } from "../ui/ShareResult";
 import { ShareChallenge } from "../ui/ShareChallenge";
 import { Portrait } from "../ui/Portrait";
 import { savePicture } from "../ui/savePicture";
@@ -137,6 +138,7 @@ export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps)
           <Icon name="camera" />
           Save the poster
         </Button>
+        {won !== null && record.length > 0 && <ShareResult game={record.at(-1)!} />}
         {replay && (
           <Link to={replay} className={buttonClass()}>
             <Icon name="film" />

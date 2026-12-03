@@ -2,6 +2,7 @@ import * as z from "zod";
 import type { GameView } from "../engine";
 import { readStored, writeStored } from "../ui/storage";
 import { medalsFor } from "./medals";
+import { squaresOf } from "./summary";
 
 const KEY = "viral-isolation:record";
 const LIMIT = 200;
@@ -18,6 +19,8 @@ const recordSchema = z.array(
     daily: z.string().optional(),
     /** The part of the story it told. */
     chapter: z.string().optional(),
+    /** What each round was like. See `squaresOf`. */
+    squares: z.string().optional(),
   }),
 );
 export type GameRecord = z.infer<typeof recordSchema>;
@@ -35,7 +38,16 @@ export function remember(view: GameView, { daily, chapter }: Pick<GameRecord[num
   const won = outcome(view);
   if (won === null) return;
   const { role, look } = view.players[view.viewer!]!;
-  const game = { role, look, won, rounds: view.round, medals: medalsFor(view), daily, chapter };
+  const game = {
+    role,
+    look,
+    won,
+    rounds: view.round,
+    medals: medalsFor(view),
+    daily,
+    chapter,
+    squares: squaresOf(view),
+  };
   writeStored(KEY, [...loadRecord(), game].slice(-LIMIT));
 }
 

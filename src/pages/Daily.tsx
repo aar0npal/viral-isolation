@@ -5,6 +5,7 @@ import { describeLook } from "../scene/people";
 import { dailyResult, dailySetup, dailyStreak, dateOf, dayOf, monthOf } from "../session/daily";
 import type { GameRecord } from "../session/record";
 import { loadRecord } from "../session/record";
+import { brag, sentence } from "../session/summary";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { PageHeader } from "../ui/PageHeader";
@@ -14,14 +15,6 @@ import { share } from "../ui/share";
 const longDay = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
 const shortDay = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const monthName = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
-
-type Result = GameRecord[number];
-
-function sentence({ role, won, rounds }: Result) {
-  const turns = `${rounds} ${rounds === 1 ? "round" : "rounds"}`;
-  if (role === "viral") return won ? `You overran the village in ${turns}.` : `They got away after ${turns}.`;
-  return won ? `You escaped in ${turns}.` : `The Viral stopped you after ${turns}.`;
-}
 
 export default function Daily() {
   const navigate = useNavigate();
@@ -55,6 +48,11 @@ export default function Daily() {
               ? sentence(result)
               : "Everyone gets the same village, cards and dice today. Only your first try counts."}
           </p>
+          {result?.squares && (
+            <p aria-hidden className="text-2xl leading-none tracking-widest">
+              {result.squares}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-bone/75">{me.role === "viral" ? "You hunt" : "You play with"}</span>
             {others.map((seat) => (
@@ -81,8 +79,8 @@ export default function Daily() {
                 variant="primary"
                 className="min-h-14 grow text-2xl sm:grow-0 sm:px-8"
                 onClick={async () => {
-                  const text = `Viral Isolation, ${longDay.format(dateOf(today))}: ${sentence(result)}`;
-                  setCopied(await share(text, `${location.origin}/daily`));
+                  const title = `Viral Isolation, ${longDay.format(dateOf(today))}`;
+                  setCopied(await share(brag(result, title), `${location.origin}/daily`));
                 }}
               >
                 <Icon name="share" />
