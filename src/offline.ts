@@ -3,6 +3,7 @@ const PAGES = [
   () => import("./pages/Play"),
   () => import("./pages/NewGame"),
   () => import("./pages/Daily"),
+  () => import("./pages/Story"),
   () => import("./pages/Games"),
   () => import("./pages/Replay"),
   () => import("./pages/Watch"),
