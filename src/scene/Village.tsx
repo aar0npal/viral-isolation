@@ -14,6 +14,7 @@ import { River } from "./River";
 import { isNewYear, seasonOn } from "./season";
 import { snow } from "./wind";
 import { dayOf } from "../session/daily";
+import { Windmill } from "./Windmill";
 import { Winter } from "./Winter";
 import { Smoke } from "./Smoke";
 import { bands, Inked, toon } from "./toon";
@@ -197,6 +198,7 @@ export function Village() {
       <River />
       <Smoke />
       <Flags />
+      <Windmill />
       <Campfire />
       <Boats />
       <Fish />
