@@ -1,37 +1,27 @@
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { NodeId } from "../board/board";
 import { getNode } from "../board/board";
 import type { Action, GameView, LogEntry, Player, PlayerId } from "../engine";
-import {
-  chanceOfVisit,
-  currentPlayer,
-  isSurvivor,
-  legalSteps,
-  pushTargets,
-  routes,
-  spitTargets,
-  viral,
-  viralStepsTo,
-} from "../engine";
+import { currentPlayer, isSurvivor, legalSteps, pushTargets, routes, spitTargets, viral } from "../engine";
 import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
 import type { CameraMoves } from "../scene/CameraRig";
 import type { Shutter } from "../scene/Shutter";
 import type { Setup } from "../session/save";
-import { CHAPTERS, findChapter } from "../session/story";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { Loading } from "../ui/Loading";
-import { Portrait } from "../ui/Portrait";
 import { useSettings } from "../ui/settings";
 import { useShortcut } from "../ui/useShortcut";
 import { useTitle } from "../ui/useTitle";
-import { ActionPanel, Prompt } from "./ActionPanel";
+import { ActionPanel } from "./ActionPanel";
+import { ChapterCard, LineUp } from "./Arrival";
 import { Banner } from "./Banner";
 import { Captions } from "./Captions";
 import { Coach } from "./Coach";
+import { Edges } from "./Edges";
 import { Feed } from "./Feed";
 import { FoundCard } from "./Find";
 import { Legend } from "./Legend";
@@ -39,16 +29,19 @@ import { lineFor } from "./lines";
 import { Log } from "./Log";
 import { Menu } from "./Menu";
 import { MoveList } from "./MoveList";
+import { Notice } from "./Notice";
+import { PassPrompt } from "./PassPrompt";
 import { PhotoMode } from "./PhotoMode";
 import { PlayerCard } from "./PlayerCard";
 import { Results } from "./Results";
 import { RollTotal } from "./RollTotal";
 import { RoundCard } from "./RoundCard";
+import { RoundLine } from "./RoundLine";
 import { SecretFound } from "./SecretFound";
 import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
 import { TurnStatus } from "./TurnStatus";
-import { dangerLevel, useSnapshot, useStory } from "./useSession";
+import { useSnapshot, useStory } from "./useSession";
 import { ViewControls } from "./ViewControls";
 import { useLinger } from "./useLinger";
 import { useRoll } from "./useRoll";
@@ -161,8 +154,6 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
     setRecenter((n) => n + 1);
   };
   const viewer = view.viewer ? view.players[view.viewer]! : null;
-  const threat = viewer && isSurvivor(viewer) && !viewer.infected ? viralStepsTo(view, viewer.pos) : null;
-  const risk = threat !== null && viewer && !view.viralHidden ? chanceOfVisit(view, viewer.pos) : 0;
   // A new card always goes to the end of the hand.
   const found =
     banner?.type === "house" && banner.found !== "nothing" && viewer?.id === banner.player && isSurvivor(viewer)
@@ -203,24 +194,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         />
       </div>
 
-      {viewer?.role === "viral" && view.phase.kind !== "over" && (
-        <div
-          aria-hidden
-          className="animate-fade pointer-events-none absolute inset-0 bg-radial from-transparent from-45% to-[#2f7a1f]/45"
-        />
-      )}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-radial from-transparent from-50% to-[#c4161c] transition-opacity duration-700"
-        style={{ opacity: dangerLevel(view) * 0.45 }}
-      />
-      {me && !mustPass && loading === "no" && (
-        <div
-          aria-hidden
-          key={lastTurn?.id}
-          className={`animate-glow pointer-events-none absolute inset-0 border-4 ${me.role === "viral" ? "border-virus" : "border-gate"}`}
-        />
-      )}
+      <Edges view={view} turn={me && !mustPass && loading === "no" ? me : null} />
       {loading !== "no" && (
         <Loading solid label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")}>
           {setup?.chapter && <ChapterCard id={setup.chapter} />}
@@ -233,18 +207,7 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
           <div className="pointer-events-auto grid gap-2">
             <TurnBar view={view} onFocus={inspect} />
-            <p className="bg-night/85 flex w-fit max-w-[calc(100vw-4.5rem)] rounded-md px-2 py-0.5 flex-wrap items-center gap-x-3 text-xl leading-tight font-bold sm:max-w-none">
-              Round {view.round}
-              {threat !== null && !mustPass && view.phase.kind !== "over" && (
-                <span className={threat <= 7 ? "text-[#ff8a86]" : "text-bone/75"}>
-                  Viral {view.viralHidden && "last seen "}
-                  {threat} {threat === 1 ? "step" : "steps"} away
-                  {risk > 0 && `, ${Math.max(1, Math.round(risk * 100))}% risk`}
-                </span>
-              )}
-              {view.rain && <span className="text-[#9fd0e0]">Rain: steps halved</span>}
-              {view.gateOpen && <span className="text-gate">Gate open</span>}
-            </p>
+            <RoundLine view={view} secret={mustPass} />
             {!inspected && !showLog && loading === "no" && (
               <div className="max-sm:mt-15">
                 <Feed view={view} onOpen={() => setShowLog(true)} />
@@ -356,65 +319,5 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
         <Results view={view} replay={replay} setup={setup} onAgain={onAgain} onLeave={onLeave} />
       )}
     </main>
-  );
-}
-
-/** Introduces everybody in turn order while the village loads. */
-function LineUp({ view }: { view: GameView }) {
-  return (
-    <ol className="flex justify-center gap-3 landscape:justify-start" aria-label="Players in turn order">
-      {view.order.map((id, i) => (
-        <li key={id} className="animate-deal w-14" style={{ animationDelay: `${300 + i * 130}ms` }}>
-          <Portrait player={view.players[id]!} className="size-14" />
-          <p className="truncate text-center text-base">{view.players[id]!.name}</p>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** Reminds you where the story stands while the village loads. */
-function ChapterCard({ id }: { id: string }) {
-  const chapter = findChapter(id);
-  return (
-    chapter && (
-      <div className="animate-rise">
-        <h1 className="font-title text-gate text-4xl leading-none">
-          {CHAPTERS.indexOf(chapter) + 1}. {chapter.title}
-        </h1>
-      </div>
-    )
-  );
-}
-
-/** Hides the next hand until the right person holds the device. */
-function PassPrompt({ player, onTake }: { player: Player; onTake: () => void }) {
-  return (
-    <div className="animate-rise flex w-full items-center gap-3">
-      <Portrait player={player} className="size-14" />
-      <Prompt title={`Pass to ${player.name}`} text="Everybody else, look away." />
-      <Button variant="primary" className="ml-auto min-h-14" onClick={onTake}>
-        I am {player.name}
-      </Button>
-    </div>
-  );
-}
-
-function Notice({ notice, connected }: { notice: { text: string } | null; connected: boolean }) {
-  const [hidden, setHidden] = useState<object | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setHidden(notice), 3200);
-    return () => clearTimeout(timer);
-  }, [notice]);
-  const text = connected ? (notice && notice !== hidden ? notice.text : null) : "Connection lost. Reconnecting…";
-  return (
-    <output className="absolute inset-x-0 top-28 flex justify-center px-4">
-      {text && (
-        <p className="bg-gate shadow-ink rounded-md border-2 border-black px-4 py-2 text-xl font-semibold text-black">
-          {text}
-        </p>
-      )}
-    </output>
   );
 }
