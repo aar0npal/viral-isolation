@@ -24,7 +24,7 @@ export function Loading({ label = "Loading", solid = false, done = false, onGone
     >
       <div className="grid max-w-md justify-items-center gap-6 text-center landscape:max-w-2xl landscape:grid-cols-[auto_1fr] landscape:text-left">
         <img
-          src={`/cards/${tip.card}.webp`}
+          src={tip.picture}
           alt=""
           className="animate-deal shadow-ink w-32 rounded-lg border-2 border-black sm:w-44"
         />

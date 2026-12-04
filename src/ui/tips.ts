@@ -1,14 +1,30 @@
-import type { ItemId } from "../engine";
-
-/** Shown on loading screens. `card` picks the picture. */
-export const TIPS: readonly { card: ItemId | "keycard"; text: string }[] = [
-  { card: "keycard", text: "Your keycard hides in one of 17 houses. Search near you first." },
-  { card: "cure", text: "Share a node with an infected friend to cure them. Your turn then starts again." },
-  { card: "bat", text: "A baseball bat throws the Viral back three nodes. You choose where it lands." },
-  { card: "pan", text: "One weapon protects everybody on your node." },
-  { card: "trap", text: "Leave a bear trap behind you. The Viral's turn ends when it steps in." },
-  { card: "adrenaline", text: "Adrenaline doubles your roll. Save it for the run to the exit." },
-  { card: "swapper", text: "Swap places with the Viral when your friends are in trouble." },
-  { card: "summoner", text: "Summon an infected friend to your node, then cure them." },
-  { card: "food", text: "Purple nodes start a random event. Food gives you an extra die to walk past them." },
+/** Shown on loading screens, next to a picture from the box. */
+export const TIPS: readonly { picture: string; text: string }[] = [
+  { picture: "/cards/keycard.webp", text: "Your keycard hides in one of 17 houses. Search near you first." },
+  {
+    picture: "/cards/cure.webp",
+    text: "Share a node with an infected friend to cure them. Your turn then starts again.",
+  },
+  { picture: "/cards/bat.webp", text: "A baseball bat throws the Viral back three nodes. You choose where it lands." },
+  { picture: "/cards/pan.webp", text: "One weapon protects everybody on your node." },
+  { picture: "/cards/trap.webp", text: "Leave a bear trap behind you. The Viral's turn ends when it steps in." },
+  { picture: "/cards/adrenaline.webp", text: "Adrenaline doubles your roll. Save it for the run to the exit." },
+  { picture: "/cards/swapper.webp", text: "Swap places with the Viral when your friends are in trouble." },
+  { picture: "/cards/summoner.webp", text: "Summon an infected friend to your node, then cure them." },
+  {
+    picture: "/cards/food.webp",
+    text: "Purple nodes start a random event. Food gives you an extra die to walk past them.",
+  },
+  { picture: "/skills/pathfinder.webp", text: "As the Viral, learn Pathfinder early. Shortcuts then lead to dinner." },
+  { picture: "/skills/apex.webp", text: "No house is safe from a Viral with Apex. Hide somewhere else." },
+  { picture: "/skills/acidReflux.webp", text: "Green puddles infect whoever steps in them. Walk around." },
+  {
+    picture: "/skills/mindsEye.webp",
+    text: "A Viral with Mind's Eye looks at one hand each turn. It knows about your bat.",
+  },
+  { picture: "/skills/tank.webp", text: "Tank shrugs off one weapon or trap each turn. Bring two." },
+  {
+    picture: "/skills/onslaught.webp",
+    text: "After an attack, Onslaught gives the Viral another turn. Keep your distance.",
+  },
 ];
