@@ -4,6 +4,7 @@ import type { DirectionalLight, HemisphereLight, WebGLProgramParametersWithUnifo
 import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, MathUtils, PointsMaterial } from "three";
 import { sfx } from "../audio/audio";
 import { BOARD_SIZE } from "../board/board";
+import { useSettings } from "../ui/settings";
 import { useReducedMotion } from "../ui/useMedia";
 import { once } from "./once";
 import { wind } from "./wind";
@@ -90,6 +91,7 @@ export function Lights({ rain, night }: LightsProps) {
   const nextFlash = useRef(3);
   const flash = useRef(0);
   const calm = useReducedMotion();
+  const { light } = useSettings();
 
   useFrame(({ clock }, delta) => {
     if (!sky.current || !sun.current) return;
@@ -98,8 +100,8 @@ export function Lights({ rain, night }: LightsProps) {
     const mix = (from: Color, to: Color) => scratch.lerpColors(from, to, late);
     sky.current.color.lerp(rain ? STORM.sky : mix(DUSK.sky, MIDNIGHT.sky), ease);
     sun.current.color.lerp(rain ? STORM.sun : mix(DUSK.sun, MIDNIGHT.sun), ease);
-    sky.current.intensity = MathUtils.damp(sky.current.intensity, rain ? 1.2 : 1.8 - late * 0.3, 1.5, delta);
-    sun.current.intensity = MathUtils.damp(sun.current.intensity, rain ? 1.5 : 2.6 - late * 0.5, 1.5, delta);
+    sky.current.intensity = MathUtils.damp(sky.current.intensity, (rain ? 1.2 : 1.8 - late * 0.3) * light, 1.5, delta);
+    sun.current.intensity = MathUtils.damp(sun.current.intensity, (rain ? 1.5 : 2.6 - late * 0.5) * light, 1.5, delta);
     if (!rain || calm) return;
     if (clock.elapsedTime > nextFlash.current) {
       nextFlash.current = clock.elapsedTime + 5 + Math.random() * 9;

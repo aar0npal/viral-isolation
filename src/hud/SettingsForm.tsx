@@ -27,6 +27,7 @@ export function SettingsForm() {
     lessMotion,
     leftHanded,
     contrast,
+    light,
     seenHints,
   } = useSettings();
   const install = useInstall();
@@ -118,6 +119,18 @@ export function SettingsForm() {
             ]}
             onChange={(value) => changeSettings({ graphics: value })}
           />
+          <label className="grid grid-cols-[6rem_1fr] items-center gap-3">
+            Brightness
+            <input
+              type="range"
+              min={0.6}
+              max={1.8}
+              step={0.1}
+              value={light}
+              onChange={(event) => changeSettings({ light: Number(event.target.value) })}
+              className="accent-blood h-11"
+            />
+          </label>
           <Segmented
             label="Text size"
             value={textSize}
