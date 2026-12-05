@@ -32,6 +32,7 @@ import { Rats } from "./Rat";
 import { Ready } from "./Ready";
 import { Rolls } from "./Rolls";
 import { RouteTargets } from "./Route";
+import { Scarecrow } from "./Scarecrow";
 import { Scent } from "./Scent";
 import { Secrets } from "./Secrets";
 import { Sighting } from "./Sighting";
@@ -201,6 +202,7 @@ export function GameScene({
       {!simple && night > 0.4 && <Bats />}
       <Lanterns night={night} />
       <Windows dark={searched} night={night} />
+      {viewed && !(state.viralHidden && viewed.role === "viral") && <Scarecrow watches={viewed.pos} />}
       <Birds />
       <Cat />
       <Secrets />
