@@ -19,6 +19,7 @@ import { Puddles } from "./Ground";
 import { Lanterns } from "./Lanterns";
 import { Fireworks } from "./Fireworks";
 import { Grave } from "./Grave";
+import { Fox } from "./Fox";
 import { Goals } from "./Goals";
 import { Birds } from "./Birds";
 import { Cat } from "./Cat";
@@ -204,6 +205,7 @@ export function GameScene({
       <Windows dark={searched} night={night} />
       {viewed && !(state.viralHidden && viewed.role === "viral") && <Scarecrow watches={viewed.pos} />}
       <Birds />
+      {night > 0.25 && <Fox />}
       <Cat />
       <Secrets />
       <Ears night={state.rain === null ? night : 0} />
