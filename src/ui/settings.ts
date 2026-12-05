@@ -8,6 +8,8 @@ const settingsSchema = z.object({
   speed: z.enum(["calm", "normal", "fast"]),
   vibrate: z.boolean(),
   captions: z.boolean().default(false),
+  /** Rolls the dice when the phone is shaken. */
+  shake: z.boolean().default(false),
   /** Reads events aloud. */
   narrate: z.boolean().default(false),
   autoRoll: z.boolean().default(false),
@@ -39,6 +41,7 @@ const DEFAULTS: Settings = {
   vibrate: true,
   captions: false,
   narrate: false,
+  shake: false,
   autoRoll: false,
   nameTags: false,
   textSize: "normal",

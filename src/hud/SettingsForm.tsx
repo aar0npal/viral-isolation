@@ -6,6 +6,7 @@ import { Icon } from "../ui/Icon";
 import { useInstall } from "../ui/install";
 import { Segmented } from "../ui/Segmented";
 import { Dice } from "../ui/Dice";
+import { allowShaking, canShake } from "../ui/shake";
 import { buzz, changeSettings, DICE, useSettings } from "../ui/settings";
 
 const toggleFullscreen = () =>
@@ -20,6 +21,7 @@ export function SettingsForm() {
     vibrate,
     captions,
     narrate,
+    shake,
     autoRoll,
     nameTags,
     textSize,
@@ -102,6 +104,13 @@ export function SettingsForm() {
             value={autoRoll}
             onChange={(on) => changeSettings({ autoRoll: on })}
           />
+          {canShake && (
+            <Check
+              label="Shake the phone to roll"
+              value={shake}
+              onChange={async (on) => changeSettings({ shake: on && (await allowShaking()) })}
+            />
+          )}
           <Check label="Show names on the board" value={nameTags} onChange={(on) => changeSettings({ nameTags: on })} />
           <Check
             label="Play with my left hand"

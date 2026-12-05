@@ -23,6 +23,7 @@ import { Icon } from "../ui/Icon";
 import { Key } from "../ui/Key";
 import { Portrait } from "../ui/Portrait";
 import { useSettings } from "../ui/settings";
+import { useShake } from "../ui/shake";
 import { useShortcut } from "../ui/useShortcut";
 import type { Advice } from "./advice";
 import { advise } from "./advice";
@@ -147,6 +148,7 @@ function RollButtons({ view, send }: Pick<PanelProps, "view" | "send">) {
   const roll = () => send({ type: "roll" });
   const stay = () => send({ type: "skip" });
   useShortcut("roll", roll);
+  useShake(useSettings().shake, roll);
   useShortcut("stay", canSkip(view) ? stay : null);
   return (
     <div className="flex flex-wrap gap-2">
