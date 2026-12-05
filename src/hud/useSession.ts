@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
-import { playLog, setAmbience, setDanger, setRain } from "../audio/audio";
+import { playLog, say, setAmbience, setDanger, setRain } from "../audio/audio";
 import { getNode } from "../board/board";
 import type { GameView, LogEntry } from "../engine";
 import { survivors, viral } from "../engine";
 import type { Session } from "../session/session";
+import { describe } from "../ui/describe";
 import { buzz, getSettings } from "../ui/settings";
 import { useDialogOpen } from "../ui/useDialogOpen";
 import { readingTime } from "./reading";
@@ -49,10 +50,11 @@ export function useStory(session: Session) {
       if (entry.type === "turn") buzz(35);
       if (entry.type === "infect" || entry.type === "kill") buzz([90, 50, 160]);
     }
-    const { speed } = getSettings();
+    const { speed, narrate } = getSettings();
     const big = fresh
       .filter((entry) => isBig(entry, view))
       .map((entry) => ({ entry, time: readingTime(entry, view, speed) }));
+    if (narrate) for (const { entry } of big) if (entry.type !== "announce") say(describe(entry, view));
     if (big.length > 0) setBanners((queue) => [...queue, ...big].slice(-4));
     setRain(view.rain !== null);
     setDanger(dangerLevel(view));

@@ -8,6 +8,8 @@ const settingsSchema = z.object({
   speed: z.enum(["calm", "normal", "fast"]),
   vibrate: z.boolean(),
   captions: z.boolean().default(false),
+  /** Reads events aloud. */
+  narrate: z.boolean().default(false),
   autoRoll: z.boolean().default(false),
   nameTags: z.boolean().default(false),
   textSize: z.enum(["normal", "large", "largest"]).default("normal"),
@@ -36,6 +38,7 @@ const DEFAULTS: Settings = {
   speed: "normal",
   vibrate: true,
   captions: false,
+  narrate: false,
   autoRoll: false,
   nameTags: false,
   textSize: "normal",

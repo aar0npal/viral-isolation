@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useVolume } from "../audio/audio";
+import { say, useVolume } from "../audio/audio";
 import { Button } from "../ui/Button";
 import { Check } from "../ui/Check";
 import { Icon } from "../ui/Icon";
@@ -19,6 +19,7 @@ export function SettingsForm() {
     speed,
     vibrate,
     captions,
+    narrate,
     autoRoll,
     nameTags,
     textSize,
@@ -62,6 +63,16 @@ export function SettingsForm() {
             value={captions}
             onChange={(on) => changeSettings({ captions: on })}
           />
+          {"speechSynthesis" in globalThis && (
+            <Check
+              label="Read events aloud"
+              value={narrate}
+              onChange={(on) => {
+                changeSettings({ narrate: on });
+                if (on) say("I will tell you what happens.");
+              }}
+            />
+          )}
           {"vibrate" in navigator && (
             <Check
               label="Vibrate on my turn and when I am bitten"
