@@ -53,6 +53,8 @@ interface GameScreenProps {
   /** The village is on screen, so the game may begin. */
   onReady?: () => void;
   onAgain: (() => void) | null;
+  /** Begins this very game again, before it is over. */
+  onRestart?: (() => void) | null;
   onLeave: () => void;
   /** Stands in for the action bar when nobody plays, as in a replay. */
   controls?: ReactNode;
@@ -95,7 +97,17 @@ type Drama = "event" | "infect" | "kill" | "block" | "blocked" | "escape";
 const DRAMA: ReadonlySet<string> = new Set<Drama>(["event", "infect", "kill", "block", "blocked", "escape"]);
 const isDrama = (entry: LogEntry): entry is Extract<LogEntry, { player: string }> => DRAMA.has(entry.type);
 
-export function GameScreen({ session, onReady, onAgain, onLeave, controls, replay, setup, paths }: GameScreenProps) {
+export function GameScreen({
+  session,
+  onReady,
+  onAgain,
+  onRestart,
+  onLeave,
+  controls,
+  replay,
+  setup,
+  paths,
+}: GameScreenProps) {
   const { view, acting, notice, connected } = useSnapshot(session);
   const story = useStory(session);
   const banner = story?.entry;
@@ -237,7 +249,13 @@ export function GameScreen({ session, onReady, onAgain, onLeave, controls, repla
             >
               <Icon name="list" />
             </Button>
-            <Menu code={session.code} onPhoto={() => setPhoto(true)} onLeave={onLeave} />
+            <Menu
+              code={session.code}
+              rules={view.rules}
+              onRestart={onRestart ?? null}
+              onPhoto={() => setPhoto(true)}
+              onLeave={onLeave}
+            />
           </div>
         </header>
 

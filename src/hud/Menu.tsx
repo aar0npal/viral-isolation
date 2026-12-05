@@ -1,5 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { useVolume } from "../audio/audio";
+import type { HouseRules } from "../engine";
+import { rulesInForce } from "../setup/TableRules";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
@@ -10,6 +12,9 @@ import { Shortcuts } from "./Shortcuts";
 const RuleBook = lazy(() => import("../ui/RuleBook").then((module) => ({ default: module.RuleBook })));
 
 interface MenuProps {
+  rules: HouseRules;
+  /** Begins the same game again. Null where that is not up to this player. */
+  onRestart: (() => void) | null;
   code?: string | undefined;
   onPhoto: () => void;
   onLeave: () => void;
@@ -17,9 +22,14 @@ interface MenuProps {
 
 const row = "min-h-13 justify-start px-4";
 
-export function Menu({ code, onPhoto, onLeave }: MenuProps) {
+export function Menu({ code, rules, onRestart, onPhoto, onLeave }: MenuProps) {
   const [open, setOpen] = useState<"menu" | "settings" | "keys" | "rules" | null>(null);
-  const close = () => setOpen(null);
+  const [asked, setAsked] = useState(false);
+  const house = rulesInForce(rules);
+  const close = () => {
+    setOpen(null);
+    setAsked(false);
+  };
   const [volume, setVolume] = useVolume();
   useShortcut("mute", () => setVolume({ muted: !volume.muted }));
   useShortcut("keys", () => setOpen("keys"));
@@ -57,11 +67,33 @@ export function Menu({ code, onPhoto, onLeave }: MenuProps) {
               <Icon name="book" />
               Read the rules
             </Button>
+            {onRestart && (
+              <Button
+                className={row}
+                onClick={() => {
+                  if (asked) onRestart();
+                  setAsked(true);
+                }}
+              >
+                <Icon name="undo" />
+                {asked ? "Sure? This game will be lost" : "Start over"}
+              </Button>
+            )}
             <Button variant="danger" className={row} onClick={onLeave}>
               <Icon name="back" />
               Leave game
             </Button>
           </div>
+          {house.length > 0 && (
+            <section className="mt-4">
+              <h3 className="text-xl font-bold">House rules</h3>
+              <ul className="text-bone/75 leading-tight">
+                {house.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+            </section>
+          )}
         </Dialog>
       )}
       {open === "keys" && <Shortcuts onClose={close} />}

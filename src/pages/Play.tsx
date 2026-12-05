@@ -58,12 +58,18 @@ function LocalGame({ setup }: { setup: Setup }) {
       : { ...setup, daily: undefined, seed: (setup.seed * 31 + 7) >>> 0 };
     void navigate("/play", { replace: true, state: next });
   };
+  // The first try of a daily game counts, so that one cannot start over.
+  const restart = () => {
+    forgetGame();
+    void navigate("/play", { replace: true, state: { ...setup } });
+  };
   return (
     <GameScreen
       session={session}
       setup={setup}
       onReady={start}
       onAgain={again}
+      onRestart={setup.daily ? null : restart}
       replay={replay}
       onLeave={() => void navigate("/")}
     />
