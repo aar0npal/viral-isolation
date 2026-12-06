@@ -1,5 +1,5 @@
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Suspense } from "react";
+import { Suspense, use, useCallback, useState } from "react";
 import { getNode, toWorld } from "../board/board";
 import { useReducedMotion } from "../ui/useMedia";
 import { useSettings } from "../ui/settings";
@@ -12,6 +12,7 @@ import { Figure } from "./Figure";
 import { CALM_FPS, Pace } from "./Pace";
 import { Ready } from "./Ready";
 import { Windows } from "./Windows";
+import { warmVillage } from "./warm";
 import { WindClock } from "./WindClock";
 import { Gate, Village } from "./Village";
 import { Leaves } from "./Leaves";
@@ -41,12 +42,15 @@ function DriftingCamera({ still }: { still: boolean }) {
 
 /** The village behind the title screen. */
 export default function Diorama({ onReady }: { onReady: () => void }) {
+  use(warmVillage());
   const still = useReducedMotion();
+  const [warm, setWarm] = useState(false);
+  const wake = useCallback(() => setWarm(true), []);
   const simple = useSettings().graphics === "simple";
   return (
     <Canvas
       key={String(simple)}
-      frameloop="demand"
+      frameloop={warm ? "demand" : "never"}
       shadows={simple ? false : "percentage"}
       dpr={simple ? 1 : [1, 1.5]}
       camera={{ position: [0, 9, 15], fov: 40, near: 0.5, far: 120 }}
@@ -57,7 +61,7 @@ export default function Diorama({ onReady }: { onReady: () => void }) {
       <Lights rain={false} night={0.35} />
       <Suspense fallback={null}>
         <Village />
-        <Ready onReady={onReady} />
+        <Ready onWarm={wake} onReady={onReady} />
       </Suspense>
       <Gate open={false} />
       {CAST.map(({ node, role, look, turn }) => {

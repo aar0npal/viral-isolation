@@ -1,6 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import type { Ref } from "react";
-import { Suspense } from "react";
+import { Suspense, useCallback, useState } from "react";
 import type { NodeId } from "../board/board";
 import type { GameView, Player, PlayerId, Routes } from "../engine";
 import { isActive, isSurvivor, survivors, viral } from "../engine";
@@ -110,6 +110,8 @@ export function GameScene({
     .slice(-6)
     .flatMap((entry) => actsFor(entry, viralId).map(({ who, act }) => ({ id: entry.id, who, act })));
   const simple = useSettings().graphics === "simple";
+  const [warm, setWarm] = useState(false);
+  const wake = useCallback(() => setWarm(true), []);
   const { phase } = state;
   const badge: BadgeKind | null =
     phase.kind === "moving"
@@ -125,7 +127,7 @@ export function GameScene({
     <Canvas
       // Shadows are baked into the materials, so a change needs a new canvas.
       key={String(simple)}
-      frameloop={simple ? "demand" : "always"}
+      frameloop={!warm ? "never" : simple ? "demand" : "always"}
       shadows={simple ? false : "percentage"}
       dpr={simple ? 1 : [1, 1.75]}
       camera={{ position: [0, 17, 15], fov: 38, near: 0.5, far: 200 }}
@@ -143,7 +145,7 @@ export function GameScene({
             <Shutters key={house} house={house} />
           ))}
         </Quake>
-        <Ready onReady={onReady} />
+        <Ready onWarm={wake} onReady={onReady} />
       </Suspense>
       <Gate open={state.gateOpen} />
       {players.map((player) => {
