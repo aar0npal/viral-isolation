@@ -10,7 +10,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(["/", "/board.webp", "/fonts/HouseOfTerror.woff2"]))
+      .then((cache) => cache.addAll(["/", "/board.webp", "/board-small.webp", "/fonts/HouseOfTerror.woff2"]))
       .then(() => self.skipWaiting()),
   );
 });

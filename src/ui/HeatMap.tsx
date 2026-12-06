@@ -8,7 +8,7 @@ export function HeatMap({ visits }: { visits: ReadonlyMap<NodeId, number> }) {
   return (
     <figure className="bg-night grid gap-3 rounded-md border-2 border-black p-3">
       <svg viewBox="0 0 1600 1600" className="w-full rounded-sm" aria-hidden>
-        <image href="/board.webp" width="1600" height="1600" opacity="0.35" />
+        <image href="/board-small.webp" width="1600" height="1600" opacity="0.35" />
         <g className="mix-blend-screen">
           {[...visits]
             .toSorted((a, b) => a[1] - b[1])

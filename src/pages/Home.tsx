@@ -53,7 +53,7 @@ export default function Home() {
   return (
     <main className="relative isolate flex min-h-dvh overflow-hidden">
       <img
-        src="/board.webp"
+        src="/board-small.webp"
         alt=""
         className="absolute inset-0 -z-20 size-full scale-125 object-cover object-[50%_35%] opacity-40"
       />

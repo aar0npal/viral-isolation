@@ -8,7 +8,7 @@ export default function NotFound() {
   return (
     <main className="relative isolate grid h-dvh place-items-center overflow-hidden p-5 text-center">
       <img
-        src="/board.webp"
+        src="/board-small.webp"
         alt=""
         className="animate-fade absolute inset-0 -z-10 size-full scale-250 object-cover object-[80%_75%] opacity-25"
       />

@@ -53,6 +53,8 @@ const pieces = Array.from({ length: 8 }, (_, i) => i + 1).flatMap((n): Job[] => 
 
 const jobs: Job[] = [
   { from: `${SOURCE}/Game Board/Map v8.png`, to: "public/board.webp", width: 2000, quality: 82 },
+  // Behind the menu, while the village loads.
+  { from: `${SOURCE}/Game Board/Map v8.png`, to: "public/board-small.webp", width: 720, quality: 62 },
   ...batch("Item Cards", CARDS, "cards", 420),
   ...batch("Viral Skills/Ver 2", SKILLS, "skills", 192),
   ...batch("Pieces/Items_Obstacles", TOKENS, "tokens", 160),
