@@ -83,7 +83,10 @@ export function SetupForm({ onStart }: SetupFormProps) {
           Add survivor
         </Button>
       )}
-      <NameField label="Viral" value={viralName} onChange={setViralName} />
+      <div className="flex items-end gap-2">
+        <img src={portraitSrc("viral", 2)} alt="" className="-mb-1 size-14 shrink-0" />
+        <NameField label="Viral" value={viralName} onChange={setViralName} />
+      </div>
       <output className="block min-h-6 text-[#ff8a86]">{problem}</output>
       <Button type="submit" variant="primary" disabled={problem !== null}>
         Start tracking
