@@ -9,7 +9,7 @@ const LANE = 1.6;
 const UP = new Vector3(0, 1, 0);
 
 /** Where each foot fell between the nodes of a walk. Jumps and tunnels leave no prints. */
-function footprints(trail: readonly NodeId[], lane: number): Matrix4[] {
+export function footprints(trail: readonly NodeId[], lane: number): Matrix4[] {
   return trail.slice(1).flatMap((to, i) => {
     const from = trail[i]!;
     const link = linksFrom(from).find((option) => option.to === to);

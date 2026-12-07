@@ -39,6 +39,7 @@ import { Secrets } from "./Secrets";
 import { Sighting } from "./Sighting";
 import type { Shutter } from "./Shutter";
 import { CameraShutter } from "./Shutter";
+import { SnowPrints } from "./SnowPrints";
 import { Splashes } from "./Splashes";
 import { Targets } from "./Targets";
 import { Trail } from "./Trail";
@@ -165,6 +166,7 @@ export function GameScene({
           />
         );
       })}
+      <SnowPrints players={players} />
       {state.viralHidden && <Sighting node={lastSeen} />}
       {survivors(state)
         .filter((survivor) => survivor.dead)
