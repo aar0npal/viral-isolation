@@ -84,6 +84,15 @@ export const SYNTH = {
     noise(m, { length: 0.09, gain: 0.22, filter: "lowpass", freq: vary(420) });
     noise(m, { at: 0.03, length: 0.06, gain: 0.05, freq: vary(2200) });
   },
+  "step-wood": (m) => {
+    tone(m, { freq: vary(170), to: 90, length: 0.08, gain: 0.2, type: "triangle" });
+    noise(m, { length: 0.05, gain: 0.16, freq: vary(900), q: 2 });
+  },
+  /** Snow gives way in two short crunches. */
+  "step-snow": (m) => {
+    noise(m, { length: 0.06, gain: 0.16, freq: vary(3100), q: 1.2 });
+    noise(m, { at: 0.05, length: 0.1, gain: 0.12, freq: vary(1900), to: 900, q: 1.5 });
+  },
   card: (m) => noise(m, { length: 0.16, gain: 0.16, freq: 1200, to: 5200, q: 0.8 }),
   trap: (m) => {
     noise(m, { length: 0.05, gain: 0.5, filter: "highpass", freq: 2500 });

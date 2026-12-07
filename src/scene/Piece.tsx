@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import type { Group, Mesh } from "three";
 import { MathUtils, Vector3 } from "three";
+import { sfx } from "../audio/audio";
 import type { NodeId } from "../board/board";
 import { getNode, toWorld } from "../board/board";
 import type { Player } from "../engine";
@@ -10,6 +11,7 @@ import type { BadgeKind } from "./Badge";
 import { Badge } from "./Badge";
 import { ACT_SECONDS, pose } from "./acts";
 import { Figure } from "./Figure";
+import { footstep } from "./footing";
 import type { Hop, Vehicle } from "./hops";
 import { hopBetween, shuffle } from "./hops";
 import { Ride } from "./Ride";
@@ -52,6 +54,7 @@ export function Piece({ player, slot, crowd, active, night, badge, onInspect, ac
   const body = useRef<Group>(null);
   const acting = useRef({ id: acts?.id ?? 0, t: 1 });
   const stride = useRef(0);
+  const footfall = useRef(-1);
   const vehicle = useRef<Vehicle | null>(null);
   const [ride, setRide] = useState<Vehicle | null>(null);
   const ring = useRef<Mesh>(null);
@@ -81,6 +84,7 @@ export function Piece({ player, slot, crowd, active, night, badge, onInspect, ac
     if (hop) {
       if (state.progress >= 1) {
         state.progress = 0;
+        footfall.current = -1;
         state.from.copy(group.position);
       }
       // Hurry when several steps are waiting.
@@ -93,6 +97,12 @@ export function Piece({ player, slot, crowd, active, night, badge, onInspect, ac
         hop.path(group.position, state.from, hop.to, t);
         const [dx, dz] = [hop.to.x - state.from.x, hop.to.z - state.from.z];
         if (Math.hypot(dx, dz) > 0.5) state.facing = Math.atan2(dx, dz);
+        const falls = Math.ceil(hop.strides * t) - 1;
+        if (falls > footfall.current) {
+          footfall.current = falls;
+          // Only a ladder takes more than one step, and its rungs are wood.
+          sfx.play(hop.strides > 1 ? "step-wood" : footstep(player.pos));
+        }
         stride.current = Math.sin(t * Math.PI * 2 * hop.strides);
         if (body.current && acting.current.t >= 1) body.current.rotation.x = -hop.lean * Math.sin(t * Math.PI);
       }

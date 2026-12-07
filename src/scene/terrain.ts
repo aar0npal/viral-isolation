@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, PlaneGeometry } from "three";
 import { BOARD_SIZE, EDGES, getNode, toWorld } from "../board/board";
+import { DECKS } from "./footing";
 import { once } from "./once";
 
 type Point = readonly [number, number];
@@ -145,8 +146,7 @@ function nearest(px: number, py: number, sides: readonly Segment[]) {
 }
 
 /** Paths that hang in the air instead of lying on the ground. The wall walk starts on the cliff, at w1. */
-const RAISED = new Set(["d7", "d8", "r2", "r3", "exit"]);
-const isRaised = (id: string) => RAISED.has(id) || /^w[2-9]$/.test(id);
+const isRaised = (id: string) => DECKS.has(id) || /^w[2-9]$/.test(id);
 
 /** A path levels the ground this far around it. */
 const PATH_REACH = 60;
