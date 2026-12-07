@@ -18,5 +18,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "worker", "scripts", "vite.config.ts"]
+  "include": ["src", "worker", "e2e", "scripts", "vite.config.ts"]
 }
