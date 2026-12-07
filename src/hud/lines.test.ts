@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { LogEntry, Survivor } from "../engine";
 import { createGame } from "../engine";
-import { lineFor } from "./lines";
+import { lineFor, witnessFor } from "./lines";
 
 const state = createGame(
   [
@@ -36,4 +36,13 @@ test("the infected growl like the Viral", () => {
 test("turns and rounds are silent", () => {
   expect(lineFor(entry({ type: "round" }), state)).toBeNull();
   expect(lineFor(entry({ type: "turn", player: "a" }), state)).toBeNull();
+});
+
+test("a healthy friend calls out, never the one it happened to", () => {
+  const bite = entry({ type: "infect", player: "a", by: "bite" });
+  expect(witnessFor(bite, state)?.who.id).toBe("b");
+  expect(witnessFor(bite, state)?.text).toContain("A");
+  const sick = structuredClone(state);
+  (sick.players.b as Survivor).infected = true;
+  expect(witnessFor(bite, sick)).toBeNull();
 });

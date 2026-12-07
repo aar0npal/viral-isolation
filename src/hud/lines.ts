@@ -1,5 +1,5 @@
 import type { GameView, LogEntry, Player, PlayerId } from "../engine";
-import { isSurvivor } from "../engine";
+import { isActive, isSurvivor } from "../engine";
 
 type Moment =
   | "roll"
@@ -61,6 +61,25 @@ function momentOf(entry: LogEntry): { who: PlayerId; moment: Moment } | null {
     default:
       return null;
   }
+}
+
+const WITNESS_LINES: Partial<Record<LogEntry["type"], readonly string[]>> = {
+  infect: ["{name}, no!", "It bit {name}!", "Hold on, {name}!"],
+  kill: ["{name}…", "We have to go. Now.", "Not {name}!"],
+  escape: ["Wait for us, {name}!", "Go, {name}, go!", "One out!"],
+  block: ["Nice swing, {name}!", "Hit it again!"],
+};
+
+/** What a healthy friend calls out when something happens to somebody else. */
+export function witnessFor(entry: LogEntry, view: Pick<GameView, "players" | "order">) {
+  const lines = WITNESS_LINES[entry.type];
+  if (!lines || !("player" in entry)) return null;
+  const friends = view.order
+    .map((id) => view.players[id]!)
+    .filter((player) => player.id !== entry.player && isSurvivor(player) && isActive(player) && !player.infected);
+  const who = friends[entry.id % Math.max(1, friends.length)];
+  if (!who) return null;
+  return { who, text: lines[entry.id % lines.length]!.replace("{name}", view.players[entry.player]!.name) };
 }
 
 /** The same entry always gives the same line, so every screen in a game reads the same. */

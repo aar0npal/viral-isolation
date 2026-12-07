@@ -71,8 +71,8 @@ interface GameSceneProps {
   begun: boolean;
   jolt: number;
   activeId: string | null;
-  /** The latest spoken line. */
-  speech: { id: number; who: string; text: string } | null;
+  /** What is being said right now, at most one line each. */
+  speech: readonly { id: number; who: string; text: string }[];
   onReady: () => void;
   shutter: Ref<Shutter>;
   moves: Ref<CameraMoves>;
@@ -162,7 +162,7 @@ export function GameScene({
             onInspect={choice ? null : () => onInspect(player)}
             badge={player.id === activeId ? badge : null}
             acts={acts.findLast((other) => other.who === player.id) ?? null}
-            says={speech?.who === player.id ? speech : null}
+            says={speech.find((line) => line.who === player.id) ?? null}
           />
         );
       })}

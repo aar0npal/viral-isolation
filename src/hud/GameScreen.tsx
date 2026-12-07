@@ -25,7 +25,7 @@ import { Edges } from "./Edges";
 import { Feed } from "./Feed";
 import { FoundCard } from "./Find";
 import { Legend } from "./Legend";
-import { lineFor } from "./lines";
+import { lineFor, witnessFor } from "./lines";
 import { Log } from "./Log";
 import { Menu } from "./Menu";
 import { MoveList } from "./MoveList";
@@ -174,11 +174,16 @@ export function GameScreen({
         : viewer.items.at(-1)
       : undefined;
   const lastTurn = view.log.findLast((entry) => entry.type === "turn");
-  const spoken = view.log.slice(-6).flatMap((entry) => {
-    const line = lineFor(entry, view);
-    return line ? [{ id: entry.id, who: line.who.id, text: line.text }] : [];
-  });
-  const speech = spoken.at(-1) ?? null;
+  // Only the latest moment is worth words, from whoever it happened to and one who saw it.
+  const speech =
+    view.log
+      .slice(-6)
+      .map((entry) =>
+        [lineFor(entry, view), witnessFor(entry, view)].flatMap((line) =>
+          line ? [{ id: entry.id, who: line.who.id, text: line.text }] : [],
+        ),
+      )
+      .findLast((lines) => lines.length > 0) ?? [];
   // The camera stays with them while the story is told, even if the next turn has begun.
   const drama = banner && isDrama(banner) ? view.players[banner.player]!.pos : null;
   const focus =
