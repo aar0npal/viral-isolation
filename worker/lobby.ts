@@ -78,11 +78,11 @@ export function addBot(lobby: Lobby, by: string, id: string) {
   });
 }
 
-export function removeBot(lobby: Lobby, by: string, id: string) {
+/** Takes a bot or a person off the table. Hosts leave by themselves. */
+export function removeSeat(lobby: Lobby, by: string, id: string) {
   requireHost(lobby, by);
-  const seat = lobby.seats.find((other) => other.id === id);
-  if (!seat?.bot) throw new LobbyError("That seat is not a bot.");
-  lobby.seats = lobby.seats.filter((other) => other !== seat);
+  if (id === by) throw new LobbyError("Use “Leave” to go yourself.");
+  lobby.seats = lobby.seats.filter((seat) => seat.id !== id);
 }
 
 export function pick(lobby: Lobby, by: string, change: Extract<ClientMessage, { type: "pick" }>) {

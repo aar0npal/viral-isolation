@@ -61,7 +61,7 @@ export function Lobby({ session, lobby, me, onLeave }: LobbyProps) {
               seat={other}
               mine={other.id === me}
               host={other.id === lobby.host}
-              onRemove={isHost && other.bot ? () => session.removeBot(other.id) : null}
+              onRemove={isHost && other.id !== me ? () => session.remove(other.id) : null}
             />
           ))}
           {isHost && lobby.seats.length <= MAX_SURVIVORS && (

@@ -88,8 +88,9 @@ export class OnlineSession implements Session {
   addBot() {
     this.#post({ type: "add-bot" });
   }
-  removeBot(seat: PlayerId) {
-    this.#post({ type: "remove-bot", seat });
+  /** Host only: takes a bot or a person off the table. */
+  remove(seat: PlayerId) {
+    this.#post({ type: "remove", seat });
   }
   start() {
     this.#post({ type: "start" });

@@ -6,8 +6,8 @@ import {
   createLobby,
   pick,
   publicLobby,
-  removeBot,
   removePerson,
+  removeSeat,
   seatsToStart,
   setTable,
 } from "./lobby";
@@ -41,14 +41,16 @@ describe("lobby", () => {
     expect(addPerson(lobby, "abcdefghijklmnop", "z", "t").name).toBe("abcdefghijklmn 2");
   });
 
-  test("only the host manages bots, and people cannot be removed as bots", () => {
+  test("only the host adds bots and takes seats away, but not their own", () => {
     const lobby = room("ann", "ben");
     expect(() => addBot(lobby, "ben", "bot")).toThrow("host");
     addBot(lobby, "ann", "bot");
     expect(lobby.seats.at(-1)).toMatchObject({ role: "viral", bot: true });
-    expect(() => removeBot(lobby, "ann", "ben")).toThrow("not a bot");
-    removeBot(lobby, "ann", "bot");
-    expect(lobby.seats).toHaveLength(2);
+    expect(() => removeSeat(lobby, "ben", "bot")).toThrow("host");
+    expect(() => removeSeat(lobby, "ann", "ann")).toThrow("Leave");
+    removeSeat(lobby, "ann", "bot");
+    removeSeat(lobby, "ann", "ben");
+    expect(lobby.seats.map((seat) => seat.id)).toEqual(["ann"]);
   });
 
   test("a person takes the Viral from a bot but not from a person", () => {

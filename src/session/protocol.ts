@@ -12,7 +12,7 @@ export const NAME_LENGTH = 16;
 export const LOOKS = { survivor: 8, viral: 5 } as const;
 
 /** WebSocket close codes after which reconnecting is pointless. */
-export const CLOSE = { replaced: 4001, refused: 4003, notFound: 4004, left: 4005 } as const;
+export const CLOSE = { replaced: 4001, refused: 4003, notFound: 4004, left: 4005, removed: 4006 } as const;
 
 /** Heartbeat frames. The server answers these without waking up. */
 export const PING = "ping";
@@ -64,7 +64,8 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     hat: z.string().max(20).nullable().optional(),
   }),
   z.object({ type: z.literal("add-bot") }),
-  z.object({ type: z.literal("remove-bot"), seat: id }),
+  /** Host only: takes a bot or a person off the table. */
+  z.object({ type: z.literal("remove"), seat: id }),
   /** Host only: how this table plays. */
   z.object({ type: z.literal("table"), rules: rulesSchema.optional(), level: z.enum(BOT_LEVELS).optional() }),
   z.object({ type: z.literal("start") }),
