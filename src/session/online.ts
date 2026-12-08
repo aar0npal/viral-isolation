@@ -3,6 +3,8 @@ import type { ClientMessage, LobbyState, ServerMessage } from "./protocol";
 import { CLOSE, PING, PONG } from "./protocol";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
+import type { ShoutId } from "./shouts";
+import { SHOUT_LASTS_MS, SHOUTS } from "./shouts";
 
 export interface LobbySnapshot {
   /** Null until the server answers. */
@@ -54,6 +56,7 @@ export class OnlineSession implements Session {
   sawTheGame = false;
   /** The story so far. The server sends each entry once per connection. */
   #log: LogEntry[] = [];
+  #shouts = 0;
   #done = false;
 
   constructor(code: string, name: string) {
@@ -94,6 +97,9 @@ export class OnlineSession implements Session {
   }
   start() {
     this.#post({ type: "start" });
+  }
+  shout(shout: ShoutId) {
+    this.#post({ type: "shout", shout });
   }
   /** Host only, after a game ends: everyone returns to the lobby. */
   rematch() {
@@ -180,9 +186,19 @@ export class OnlineSession implements Session {
         this.#log = [...this.#log, ...message.log];
         if (message.view.phase.kind !== "over") this.sawTheGame = true;
         return this.#store.update({ view: { ...message.view, log: this.#log }, acting: message.acting });
+      case "shout":
+        return this.#call(message.who, message.shout);
       case "notice":
         return this.#store.update({ notice: { text: message.text } });
     }
+  }
+
+  #call(who: PlayerId, words: ShoutId) {
+    const shout = { id: ++this.#shouts, who, text: SHOUTS[words] };
+    this.#store.update({ shout });
+    setTimeout(() => {
+      if (this.#store.getSnapshot().shout === shout) this.#store.update({ shout: null });
+    }, SHOUT_LASTS_MS);
   }
 
   #updateLobby(patch: Partial<LobbySnapshot>) {

@@ -1,6 +1,8 @@
 import * as z from "zod";
 import type { Action, BotLevel, GameView, HouseRules, LogEntry, PlayerId } from "../engine";
 import { BOT_LEVELS, ITEM_IDS, SKILL_IDS } from "../engine";
+import type { ShoutId } from "./shouts";
+import { SHOUT_IDS } from "./shouts";
 
 /** No 0/O or 1/I, so a code survives being read out loud. */
 export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -70,6 +72,7 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("table"), rules: rulesSchema.optional(), level: z.enum(BOT_LEVELS).optional() }),
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("action"), action: actionSchema }),
+  z.object({ type: z.literal("shout"), shout: z.enum(SHOUT_IDS) }),
   z.object({ type: z.literal("rematch") }),
   z.object({ type: z.literal("leave") }),
 ]);
@@ -100,4 +103,5 @@ export type ServerMessage =
   | { type: "lobby"; lobby: LobbyState }
   /** `log` holds only what is new since the last view on this connection. */
   | { type: "view"; view: Omit<GameView, "log">; log: LogEntry[]; acting: PlayerId | null }
+  | { type: "shout"; who: PlayerId; shout: ShoutId }
   | { type: "notice"; text: string };

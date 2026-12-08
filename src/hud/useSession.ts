@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
-import { playLog, say, setAmbience, setDanger, setRain } from "../audio/audio";
+import { playLog, say, sfx, setAmbience, setDanger, setRain } from "../audio/audio";
 import { getNode } from "../board/board";
 import type { GameView, LogEntry } from "../engine";
 import { survivors, viral } from "../engine";
@@ -71,6 +71,11 @@ export function useStory(session: Session) {
       setDanger(0);
     };
   }, [session]);
+
+  const { shout } = useSnapshot(session);
+  useEffect(() => {
+    if (shout) sfx.play("pop");
+  }, [shout]);
 
   const current = banners[0];
   useEffect(() => {

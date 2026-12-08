@@ -1,6 +1,7 @@
 import type { GameView, Player } from "../engine";
 import { actors, isActive, isSurvivor } from "../engine";
 import type { IconName } from "../ui/Icon";
+import type { Shout } from "../session/shouts";
 import { Icon } from "../ui/Icon";
 import { Portrait } from "../ui/Portrait";
 
@@ -22,7 +23,14 @@ function sign(player: Player): { icon: IconName; tone: string } | null {
   return null;
 }
 
-export function TurnBar({ view, onFocus }: { view: GameView; onFocus: (player: Player) => void }) {
+interface TurnBarProps {
+  view: GameView;
+  /** What somebody just called out. */
+  shout: Shout | null;
+  onFocus: (player: Player) => void;
+}
+
+export function TurnBar({ view, shout, onFocus }: TurnBarProps) {
   const acting = actors(view);
   return (
     <ol className="flex gap-1.5" aria-label="Turn order">
@@ -32,7 +40,15 @@ export function TurnBar({ view, onFocus }: { view: GameView; onFocus: (player: P
         const mark = sign(player);
         const isActing = acting.includes(id);
         return (
-          <li key={id}>
+          <li key={id} className="relative">
+            {shout?.who === id && (
+              <output
+                key={shout.id}
+                className="animate-balloon bg-bone text-ink shadow-ink pointer-events-none absolute top-full left-0 z-10 mt-2 rounded-lg rounded-tl-none border-2 border-black px-3 py-1 text-xl font-bold whitespace-nowrap"
+              >
+                {shout.text}
+              </output>
+            )}
             <button
               type="button"
               onClick={() => onFocus(player)}

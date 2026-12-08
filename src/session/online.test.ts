@@ -105,6 +105,18 @@ test("puts the story together from the pieces the server sends", () => {
   session.close();
 });
 
+test("the same shout twice is two shouts", () => {
+  const { session, socket } = join();
+  session.shout("help");
+  expect(socket.sent.at(-1)).toEqual({ type: "shout", shout: "help" });
+  socket.hear({ type: "shout", who: "me", shout: "help" });
+  const first = session.getSnapshot().shout!;
+  socket.hear({ type: "shout", who: "me", shout: "help" });
+  expect(first).toMatchObject({ who: "me", text: "Help!" });
+  expect(session.getSnapshot().shout!.id).toBeGreaterThan(first.id);
+  session.close();
+});
+
 test("a lost line is not the end, a closed room is", () => {
   const { session, socket } = join();
   socket.drop(1006);

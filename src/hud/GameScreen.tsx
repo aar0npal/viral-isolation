@@ -38,6 +38,7 @@ import { RollTotal } from "./RollTotal";
 import { RoundCard } from "./RoundCard";
 import { RoundLine } from "./RoundLine";
 import { SecretFound } from "./SecretFound";
+import { Shouts } from "./Shouts";
 import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
 import { TurnStatus } from "./TurnStatus";
@@ -108,7 +109,7 @@ export function GameScreen({
   setup,
   paths,
 }: GameScreenProps) {
-  const { view, acting, notice, connected } = useSnapshot(session);
+  const { view, acting, notice, connected, shout } = useSnapshot(session);
   const story = useStory(session);
   const banner = story?.entry;
   const { walking, walk } = useWalk(session);
@@ -203,7 +204,7 @@ export function GameScreen({
           begun={loading !== "yes"}
           jolt={banner && isHeavy(banner) ? banner.id : 0}
           activeId={active.id}
-          speech={speech}
+          speech={shout ? [shout, ...speech.filter((line) => line.who !== shout.who)] : speech}
           onReady={showVillage}
           shutter={camera}
           moves={moves}
@@ -223,7 +224,7 @@ export function GameScreen({
       <div className={photo ? "hidden" : "contents"}>
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
           <div className="pointer-events-auto grid gap-2">
-            <TurnBar view={view} onFocus={inspect} />
+            <TurnBar view={view} shout={shout} onFocus={inspect} />
             <RoundLine view={view} secret={mustPass} />
             {!inspected && !showLog && loading === "no" && (
               <div className="max-sm:mt-15">
@@ -254,6 +255,7 @@ export function GameScreen({
             >
               <Icon name="list" />
             </Button>
+            {session.shout && <Shouts onShout={(words) => session.shout?.(words)} />}
             <Menu
               code={session.code}
               rules={view.rules}

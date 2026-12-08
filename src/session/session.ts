@@ -1,4 +1,5 @@
 import type { Action, GameView, PlayerId } from "../engine";
+import type { Shout, ShoutId } from "./shouts";
 
 export interface SessionSnapshot {
   /** What the person at this screen may see. Null until the first state arrives. */
@@ -8,6 +9,8 @@ export interface SessionSnapshot {
   /** Shown once as a toast. A new object each time, so repeats still show. */
   notice: { text: string } | null;
   connected: boolean;
+  /** The latest thing somebody called out, online only. */
+  shout: Shout | null;
 }
 
 /** One interface for a local game and an online room. The game screen never knows which it has. */
@@ -30,11 +33,13 @@ export interface Session {
   /** Takes back the last step, while nothing has come of it. */
   undo?(): void;
   readonly canUndo?: boolean;
+  /** Calls something out to the others. */
+  shout?(shout: ShoutId): void;
 }
 
 /** Tiny observable used by both session types. */
 export class SnapshotStore {
-  #snapshot: SessionSnapshot = { view: null, acting: null, notice: null, connected: true };
+  #snapshot: SessionSnapshot = { view: null, acting: null, notice: null, connected: true, shout: null };
   #listeners = new Set<() => void>();
 
   subscribe = (listener: () => void) => {
