@@ -9,8 +9,8 @@ export interface Hat {
   medal?: string;
   /** A hint for a hat that no medal opens. */
   secret?: string;
-  /** Who gives it away: the cat, the village itself, the end of the story, or the snow. */
-  gift?: "cat" | "village" | "story" | "winter";
+  /** Who gives it away: the cat, the village itself, the end of the story, the snow, or the fireworks. */
+  gift?: "cat" | "village" | "story" | "winter" | "newYear";
   build: (kit: Kit) => void;
 }
 
@@ -72,6 +72,22 @@ export const HATS: readonly Hat[] = [
       kit.cone(0.3, 0.46, "#c4161c", { at: [0, 0.72, -0.03], turn: [0, 0, 0.12] }, 12);
       kit.cone(0.13, 0.32, "#a81319", { at: [-0.13, 0.95, -0.03], turn: [0, 0, 1.5] }, 8);
       kit.ball(0.09, "#f4efe6", { at: [-0.32, 0.9, -0.03], rough: 0.02 });
+    },
+  },
+  {
+    id: "party",
+    name: "Party hat",
+    gift: "newYear",
+    secret: "Celebrate the new year in the village.",
+    build: (kit) => {
+      kit.cone(0.24, 0.56, "#7a3fd6", { at: [0, 0.78, 0], turn: [0, 0, 0.1] }, 12);
+      for (let i = 0; i < 7; i++) {
+        const [angle, y] = [i * 2.2, 0.58 + i * 0.05];
+        const reach = 0.235 - i * 0.022;
+        const at = [Math.cos(angle) * reach, y, Math.sin(angle) * reach] as const;
+        kit.ball(0.035, ["#d8cf3a", "#ff6a5e", "#7ac8ff"][i % 3]!, { at }, 0);
+      }
+      kit.ball(0.08, "#d8cf3a", { at: [-0.03, 1.07, 0], rough: 0.03 });
     },
   },
   {
