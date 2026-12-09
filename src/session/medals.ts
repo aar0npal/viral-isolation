@@ -76,6 +76,21 @@ const SURVIVOR_MEDALS: Medal<Survivor>[] = [
     earned: (me) => me.visited.length >= 8,
   },
   {
+    id: "packrat",
+    name: "Pack rat",
+    about: "Find five items in one game.",
+    icon: "search",
+    earned: (me, view) =>
+      entries(view, "house").filter((entry) => entry.player === me.id && entry.found === "item").length >= 5,
+  },
+  {
+    id: "sprint",
+    name: "Second wind",
+    about: "Move twelve steps in one turn.",
+    icon: "route",
+    earned: (me, view) => entries(view, "roll").some((entry) => entry.player === me.id && entry.steps >= 12),
+  },
+  {
     id: "everyone",
     name: "Nobody left behind",
     about: "Escape together with every other survivor.",
@@ -112,6 +127,13 @@ const VIRAL_MEDALS: Medal<Viral>[] = [
     about: "Learn every mutation in one game.",
     icon: "dna",
     earned: (me) => me.skills.length === SKILL_IDS.length,
+  },
+  {
+    id: "spit",
+    name: "Watch your step",
+    about: "Infect somebody with vomit.",
+    icon: "skull",
+    earned: (_, view) => entries(view, "infect").some((entry) => entry.by === "vomit"),
   },
   {
     id: "ghost",

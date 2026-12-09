@@ -54,6 +54,15 @@ describe("medals", () => {
     expect(finished("viral", dark, "z")).toContain("ghost");
   });
 
+  test("small feats count even in a lost game", () => {
+    const earned = finished("viral", (state) => {
+      for (let house = 1; house <= 5; house++) say(state, { type: "house", player: "a", house, found: "item" });
+      say(state, { type: "roll", player: "a", dice: [6, 6], steps: 12 });
+      say(state, { type: "roll", player: "b", dice: [6, 6], steps: 12 });
+    });
+    expect(earned).toEqual(["packrat", "sprint"]);
+  });
+
   test("losing quietly earns nothing", () => {
     expect(finished("viral", () => {})).toEqual([]);
   });

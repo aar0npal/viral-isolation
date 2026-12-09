@@ -226,6 +226,42 @@ export const HATS: readonly Hat[] = [
     },
   },
   {
+    id: "pot",
+    name: "Cooking pot",
+    medal: "packrat",
+    build: (kit) => {
+      kit.tube(0.31, 0.33, 0.3, "#6d747e", { at: [0, 0.56, 0], turn: [0.05, 0, 0.06] }, 14);
+      kit.tube(0.34, 0.35, 0.03, "#4f555e", { at: [0, 0.42, 0], turn: [0.05, 0, 0.06] }, 14);
+      kit.beam([0.3, 0.62, 0.05], [0.58, 0.66, 0.1], 0.035, "#2d2327", 6);
+      kit.ball(0.04, "#8e96a1", { at: [0, 0.72, 0] }, 0);
+    },
+  },
+  {
+    id: "headband",
+    name: "Runner's headband",
+    medal: "sprint",
+    build: (kit) => {
+      kit.tube(0.325, 0.325, 0.1, "#f4efe6", { at: [0, 0.44, -0.01] }, 16);
+      kit.tube(0.33, 0.33, 0.035, "#3b82d6", { at: [0, 0.44, -0.01] }, 16);
+      for (const side of [-1, 1])
+        for (let i = 0; i < 3; i++) {
+          const at = [side * (0.37 + i * 0.045), 0.6 - i * 0.075, -0.04 - i * 0.03] as const;
+          kit.box(0.05, 0.3 - i * 0.06, 0.09, "#f4efe6", { at, turn: [-0.35, 0, side * -(0.3 + i * 0.3)] });
+        }
+    },
+  },
+  {
+    id: "bucket",
+    name: "Bucket",
+    medal: "spit",
+    build: (kit) => {
+      kit.tube(0.25, 0.35, 0.42, "#5f8f8a", { at: [0, 0.6, 0], turn: [-0.08, 0, 0.1] }, 14);
+      kit.tube(0.37, 0.37, 0.04, "#47706c", { at: [0.02, 0.4, 0.02], turn: [-0.08, 0, 0.1] }, 14);
+      kit.ball(0.1, "#6fe04f", { at: [0.2, 0.56, 0.24], size: [0.8, 1.5, 0.5] }, 1);
+      kit.ball(0.07, "#6fe04f", { at: [0.1, 0.5, 0.31], size: [0.8, 1.3, 0.5] }, 1);
+    },
+  },
+  {
     id: "candle",
     name: "Candle",
     medal: "owl",
