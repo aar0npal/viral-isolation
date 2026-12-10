@@ -7,6 +7,7 @@ import type { Session } from "../session/session";
 import { describe } from "../ui/describe";
 import { buzz, getSettings } from "../ui/settings";
 import { useDialogOpen } from "../ui/useDialogOpen";
+import { pulseFor } from "./pulse";
 import { readingTime } from "./reading";
 
 export const useSnapshot = (session: Session) => useSyncExternalStore(session.subscribe, session.getSnapshot);
@@ -46,9 +47,8 @@ export function useStory(session: Session) {
     if (fresh.length > 0) lastId.current = fresh.at(-1)!.id;
     for (const entry of fresh) {
       playLog(entry, view);
-      if (!("player" in entry) || entry.player !== view.viewer) continue;
-      if (entry.type === "turn") buzz(35);
-      if (entry.type === "infect" || entry.type === "kill") buzz([90, 50, 160]);
+      const pulse = pulseFor(entry, view.viewer);
+      if (pulse) buzz(pulse);
     }
     const { speed, narrate } = getSettings();
     const big = fresh
