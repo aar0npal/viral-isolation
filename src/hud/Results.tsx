@@ -9,6 +9,7 @@ import type { GameRecord } from "../session/record";
 import { loadRecord, outcome, streak } from "../session/record";
 import { Link } from "react-router";
 import { Button, buttonClass } from "../ui/Button";
+import { Confetti } from "../ui/Confetti";
 import { Icon } from "../ui/Icon";
 import { Medal } from "../ui/Medal";
 import { RankBar } from "../ui/RankBar";
@@ -66,6 +67,7 @@ export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps)
         <Suspense fallback={null}>
           <CharacterStage role={star.role} look={star.look} hat={star.hat} />
         </Suspense>
+        {won && <Confetti />}
         <h1
           className={`animate-stamp font-title pointer-events-none absolute inset-x-0 bottom-2 text-center text-5xl drop-shadow-[0_4px_0_#000] sm:text-7xl lg:bottom-10 short:text-4xl ${viralWon ? "text-virus" : "text-gate"}`}
         >

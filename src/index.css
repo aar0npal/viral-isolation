@@ -192,6 +192,7 @@
   --animate-deal: deal 520ms var(--ease-out) backwards;
   --animate-crawl: crawl 1300ms ease-in-out infinite;
   /* The title lands like a stamp, then the menu slides in one row at a time. */
+  --animate-confetti: confetti 3s linear both;
   --animate-stamp: stamp 480ms var(--ease-out) backwards;
   --animate-slide: slide 380ms var(--ease-out) backwards;
 
@@ -355,6 +356,16 @@
     from {
       transform: scale(1.35) rotate(-3deg);
       opacity: 0;
+    }
+  }
+  @keyframes confetti {
+    50% {
+      transform: translate3d(var(--drift), 50cqh, 0) rotate3d(1, 0.6, 0.4, calc(var(--turns) / 2));
+      opacity: 1;
+    }
+    to {
+      transform: translate3d(0, 105cqh, 0) rotate3d(1, 0.6, 0.4, var(--turns));
+      opacity: 0.8;
     }
   }
   @keyframes slide {
