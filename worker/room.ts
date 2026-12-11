@@ -1,0 +1,311 @@
+import { DurableObject } from "cloudflare:workers";
+import type { Action, GameState } from "../src/engine";
+import { actors, applyAction, chooseAction, createGame, getPlayer, RuleError, viewFor } from "../src/engine";
+import type { ClientMessage, ServerMessage } from "../src/session/protocol";
+import { CLOSE, clientMessageSchema, MAX_MESSAGE_LENGTH, PING, PONG } from "../src/session/protocol";
+import type { ShoutId } from "../src/session/shouts";
+import { SHOUT_REST_MS } from "../src/session/shouts";
+import type { Lobby } from "./lobby";
+import {
+  addBot,
+  addPerson,
+  createLobby,
+  LobbyError,
+  passHost,
+  pick,
+  publicLobby,
+  removePerson,
+  removeSeat,
+  seatsToStart,
+  setTable,
+} from "./lobby";
+
+/** Same rhythm as a local game. */
+const BOT_DELAY = { step: 330, other: 900 };
+const GRACE_MS = 20_000;
+const IDLE_MS = 24 * 60 * 60 * 1000;
+const MAX_SOCKETS = 16;
+
+interface RoomData {
+  lobby: Lobby;
+  state: GameState | null;
+  /** When each missing person's seat goes to a bot. */
+  grace: Record<string, number>;
+  /** When the next bot move is due. */
+  botAt: number | null;
+  touchedAt: number;
+}
+
+/** One room. The object is the referee: browsers send intentions and get back only what they may see. */
+export class Room extends DurableObject {
+  #room: RoomData | null;
+
+  constructor(ctx: DurableObjectState, env: object) {
+    super(ctx, env);
+    this.#room = ctx.storage.kv.get<RoomData>("room") ?? null;
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
+  }
+
+  /** Claims this code. False if a room already lives here. */
+  async create(code: string): Promise<boolean> {
+    if (this.#room) return false;
+    this.#room = { lobby: createLobby(code), state: null, grace: {}, botAt: null, touchedAt: Date.now() };
+    await this.#save();
+    return true;
+  }
+
+  override async fetch(): Promise<Response> {
+    const { 0: client, 1: server } = new WebSocketPair();
+    if (!this.#room || this.ctx.getWebSockets().length >= MAX_SOCKETS) {
+      // Accept first: browsers cannot read the status of a refused upgrade.
+      server.accept();
+      if (this.#room) server.close(CLOSE.refused, "This room is full.");
+      else server.close(CLOSE.notFound, "That room does not exist.");
+    } else {
+      this.ctx.acceptWebSocket(server);
+    }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  override async webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer) {
+    if (!this.#room) return socket.close(CLOSE.notFound, "That room has closed.");
+    if (typeof raw !== "string" || raw.length > MAX_MESSAGE_LENGTH) return socket.close(1009, "Message too large.");
+
+    const message = parse(raw);
+    if (!message) return send(socket, { type: "notice", text: "The server did not understand that." });
+
+    // Work on a copy, so a refused message cannot leave half a change behind.
+    const room = structuredClone(this.#room);
+    try {
+      this.#handle(room, socket, message);
+    } catch (error) {
+      if (!(error instanceof RuleError || error instanceof LobbyError)) throw error;
+      return send(socket, { type: "notice", text: error.message });
+    }
+    room.touchedAt = Date.now();
+    this.#room = room;
+    this.#broadcast(room);
+    await this.#save();
+  }
+
+  override async webSocketClose(socket: WebSocket, code: number) {
+    const valid = code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code);
+    socket.close(valid ? code : 1000);
+    await this.#dropped(socket);
+  }
+
+  override async webSocketError(socket: WebSocket) {
+    await this.#dropped(socket);
+  }
+
+  override async alarm() {
+    const room = this.#room;
+    if (!room) return;
+    const now = Date.now();
+    const empty = this.#sockets().length === 0;
+    if (empty && now - room.touchedAt >= IDLE_MS) {
+      this.#room = null;
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+
+    for (const [id, deadline] of Object.entries(room.grace)) {
+      if (deadline > now) continue;
+      delete room.grace[id];
+      if (room.state) this.#setBot(room.state, id, true);
+      else removePerson(room.lobby, id);
+      passHost(room.lobby, id, (other) => this.#isConnected(other));
+    }
+
+    if (room.state && room.botAt !== null && room.botAt <= now) {
+      const bot = nextBot(room.state);
+      if (bot) room.state = applyAction(room.state, bot, chooseAction(room.state, bot, room.lobby.level));
+      room.botAt = null;
+    }
+    this.#broadcast(room);
+    await this.#save();
+  }
+
+  #handle(room: RoomData, socket: WebSocket, message: ClientMessage) {
+    const me = seatOf(socket);
+    if (message.type === "join") return me ? undefined : this.#join(room, socket, message);
+    if (!me) throw new LobbyError("Join the room first.");
+
+    const { lobby } = room;
+    if (message.type === "leave") return this.#leave(room, socket, me);
+    if (message.type === "action") return this.#act(room, me, message.action);
+    if (message.type === "shout") return this.#shout(socket, message.shout);
+    if (message.type === "rematch") {
+      if (lobby.host !== me) throw new LobbyError("Only the host can do that.");
+      if (room.state?.phase.kind !== "over") throw new LobbyError("Finish this game first.");
+      room.state = null;
+      room.botAt = null;
+      for (const seat of lobby.seats.filter((other) => !other.bot && !this.#isConnected(other.id))) {
+        delete room.grace[seat.id];
+        removePerson(lobby, seat.id);
+      }
+      return;
+    }
+
+    if (room.state) throw new LobbyError("The game has already started.");
+    if (message.type === "pick") return pick(lobby, me, message);
+    if (message.type === "table") return setTable(lobby, me, message);
+    if (message.type === "add-bot") return addBot(lobby, me, shortId());
+    if (message.type === "remove") return this.#remove(room, me, message.seat);
+
+    const seats = seatsToStart(lobby, me);
+    room.state = createGame(seats, crypto.getRandomValues(new Int32Array(1))[0]!, lobby.rules);
+  }
+
+  #join(room: RoomData, socket: WebSocket, { name, token }: Extract<ClientMessage, { type: "join" }>) {
+    const { lobby } = room;
+    let seat = token ? lobby.seats.find((other) => other.token === token) : undefined;
+    if (seat) {
+      for (const other of this.#sockets(seat.id)) {
+        other.serializeAttachment(null);
+        other.close(CLOSE.replaced, "You opened this room somewhere else.");
+      }
+    } else {
+      if (room.state) return socket.close(CLOSE.refused, "This game has already started.");
+      try {
+        seat = addPerson(lobby, name, shortId(), crypto.randomUUID());
+      } catch (error) {
+        if (!(error instanceof LobbyError)) throw error;
+        return socket.close(CLOSE.refused, error.message);
+      }
+    }
+    delete room.grace[seat.id];
+    lobby.host ??= seat.id;
+    if (room.state) this.#setBot(room.state, seat.id, false);
+    socket.serializeAttachment({ seat: seat.id, heard: 0 } satisfies Tie);
+    send(socket, { type: "welcome", seat: seat.id, token: seat.token! });
+  }
+
+  #leave(room: RoomData, socket: WebSocket, me: string) {
+    socket.serializeAttachment(null);
+    socket.close(CLOSE.left, "You left the room.");
+    delete room.grace[me];
+    if (!room.state) return removePerson(room.lobby, me);
+    // Mid-game the seat stays on the board and a bot takes it for good.
+    const seat = room.lobby.seats.find((other) => other.id === me);
+    if (seat) Object.assign(seat, { bot: true, token: null });
+    this.#setBot(room.state, me, true);
+    passHost(room.lobby, me, (id) => this.#isConnected(id));
+  }
+
+  #shout(socket: WebSocket, shout: ShoutId) {
+    const tie = tieOf(socket)!;
+    const now = Date.now();
+    if (now - (tie.shoutAt ?? 0) < SHOUT_REST_MS) return;
+    socket.serializeAttachment({ ...tie, shoutAt: now } satisfies Tie);
+    for (const other of this.#sockets()) send(other, { type: "shout", who: tie.seat, shout });
+  }
+
+  #remove(room: RoomData, me: string, seat: string) {
+    removeSeat(room.lobby, me, seat);
+    delete room.grace[seat];
+    for (const socket of this.#sockets(seat)) {
+      socket.serializeAttachment(null);
+      socket.close(CLOSE.removed, "The host took you off the table.");
+    }
+  }
+
+  #act(room: RoomData, me: string, action: Action) {
+    if (!room.state) throw new LobbyError("The game has not started.");
+    room.state = applyAction(room.state, me, action);
+  }
+
+  async #dropped(socket: WebSocket) {
+    const room = this.#room;
+    const me = seatOf(socket);
+    if (!room || !me) return;
+    socket.serializeAttachment(null);
+    if (this.#isConnected(me)) return;
+    room.grace[me] = Date.now() + GRACE_MS;
+    room.touchedAt = Date.now();
+    this.#broadcast(room);
+    await this.#save();
+  }
+
+  #setBot(state: GameState, id: string, bot: boolean) {
+    getPlayer(state, id).bot = bot;
+  }
+
+  /** Joined sockets, optionally for one seat. */
+  #sockets(seat?: string): WebSocket[] {
+    return this.ctx.getWebSockets().filter((socket) => {
+      const owner = seatOf(socket);
+      return owner !== null && (seat === undefined || owner === seat);
+    });
+  }
+
+  #isConnected(seat: string) {
+    return this.#sockets(seat).length > 0;
+  }
+
+  #broadcast(room: RoomData) {
+    const lobby = publicLobby(room.lobby, room.state !== null, (id) => this.#isConnected(id));
+    for (const socket of this.#sockets()) {
+      const tie = tieOf(socket)!;
+      const { seat, heard } = tie;
+      send(socket, { type: "lobby", lobby });
+      const { state } = room;
+      if (!state) {
+        if (heard > 0) socket.serializeAttachment({ ...tie, heard: 0 } satisfies Tie);
+        continue;
+      }
+      const { log, ...view } = viewFor(state, seat);
+      const fresh = log.filter((entry) => entry.id > heard);
+      send(socket, { type: "view", view, log: fresh, acting: actors(state).includes(seat) ? seat : null });
+      if (fresh.length > 0) socket.serializeAttachment({ ...tie, heard: fresh.at(-1)!.id } satisfies Tie);
+    }
+  }
+
+  /** Stores the room and sets the one alarm to whatever is due next. */
+  async #save() {
+    const room = this.#room;
+    if (!room) return;
+    const now = Date.now();
+    const bot = room.state && nextBot(room.state);
+    // Bots wait while nobody is watching.
+    if (!bot || !room.state || this.#sockets().length === 0) room.botAt = null;
+    else room.botAt ??= now + (chooseAction(room.state, bot).type === "step" ? BOT_DELAY.step : BOT_DELAY.other);
+
+    this.ctx.storage.kv.put("room", room);
+    const due = [...Object.values(room.grace), room.touchedAt + IDLE_MS];
+    if (room.botAt !== null) due.push(room.botAt);
+    await this.ctx.storage.setAlarm(Math.max(now, Math.min(...due)));
+  }
+}
+
+const nextBot = (state: GameState) => actors(state).find((id) => getPlayer(state, id).bot);
+
+const shortId = () => crypto.randomUUID().slice(0, 8);
+
+/** What a socket remembers while the object sleeps. */
+interface Tie {
+  seat: string;
+  /** The last log entry this socket was sent. */
+  heard: number;
+  /** When it last called something out. */
+  shoutAt?: number;
+}
+
+const tieOf = (socket: WebSocket) => socket.deserializeAttachment() as Tie | null;
+const seatOf = (socket: WebSocket) => tieOf(socket)?.seat ?? null;
+
+function send(socket: WebSocket, message: ServerMessage) {
+  try {
+    socket.send(JSON.stringify(message));
+  } catch {
+    // The socket is closing; its close handler does the clean-up.
+  }
+}
+
+function parse(raw: string): ClientMessage | null {
+  try {
+    return clientMessageSchema.safeParse(JSON.parse(raw)).data ?? null;
+  } catch {
+    return null;
+  }
+}

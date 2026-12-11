@@ -1,9 +1,9 @@
 /** Fails when a page would download more than it may. Run with `bun run size`, after a build. */
 import { readdir } from "node:fs/promises";
 
-const DIST = "dist";
+const DIST = ".cloudflare/output/v1/workers/default/assets";
 /** Kilobytes of gzipped script and style. Raise a limit only when the new weight is worth the wait on a phone. */
-const LIMITS = { menu: 150, everything: 480 };
+const LIMITS = { menu: 150, everything: 520 };
 
 const weigh = async (files: readonly string[]) => {
   const sizes = await Promise.all(

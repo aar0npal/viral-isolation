@@ -14,5 +14,5 @@
     "import/no-unassigned-import": "off"
   },
   "overrides": [{ "files": ["**/*.test.ts"], "rules": { "unicorn/consistent-function-scoping": "off" } }],
-  "ignorePatterns": ["dist", "design"]
+  "ignorePatterns": ["dist", ".cloudflare", "design"]
 }

@@ -26,3 +26,5 @@ dist-ssr
 # Original art drop and design document (large; kept locally)
 design/
 .playwright-mcp
+.cloudflare
+.wrangler
