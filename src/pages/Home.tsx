@@ -5,6 +5,7 @@ import type { Seat } from "../engine";
 import { SettingsForm } from "../hud/SettingsForm";
 import { loadCast, newGame } from "../session/cast";
 import { dailyResult, dayOf } from "../session/daily";
+import { heldRoom } from "../session/online";
 import { loadRecord } from "../session/record";
 import { loadGame } from "../session/save";
 import { buttonClass } from "../ui/Button";
@@ -33,7 +34,7 @@ const LINKS: MenuLink[] = [
 const row = "animate-slide min-h-14 w-full justify-start px-5 text-2xl short:min-h-12 short:text-xl";
 /** Two to a line, so the whole menu fits a phone without scrolling. */
 const tile =
-  "animate-slide min-h-13 w-full justify-start px-3 whitespace-nowrap max-sm:text-lg short:min-h-11 short:text-lg";
+  "animate-slide min-h-13 w-full justify-start px-3 whitespace-nowrap max-sm:gap-2 max-sm:px-2.5 max-sm:text-lg short:min-h-11 short:text-lg";
 
 export default function Home() {
   const [lit, setLit] = useState(false);
@@ -42,6 +43,7 @@ export default function Home() {
   const [dailyWaits] = useState(() => !dailyResult(loadRecord(), dayOf(new Date())));
   const [saved] = useState(loadGame);
   const [cast] = useState(loadCast);
+  const [room] = useState(heldRoom);
   const navigate = useNavigate();
   const known = saved ?? cast;
   useEffect(() => {
@@ -91,14 +93,24 @@ export default function Home() {
                 </button>
               </li>
             )}
-            <li className="col-span-2">
+            <li className={known ? "" : "col-span-2"}>
               <Link
                 to="/new"
-                className={buttonClass(known ? "ghost" : "primary", row)}
+                className={buttonClass(known ? "ghost" : "primary", known ? tile : row)}
                 style={{ animationDelay: `${140 + rows * 60 - 60}ms` }}
               >
                 <Icon name={known ? "plus" : "play"} />
                 {known ? "New game" : "Play"}
+              </Link>
+            </li>
+            <li className={known ? "" : "col-span-2"}>
+              <Link
+                to={room ? `/room/${room}` : "/online"}
+                className={buttonClass("ghost", known ? tile : row)}
+                style={{ animationDelay: `${140 + rows * 60}ms` }}
+              >
+                <Icon name="people" />
+                {room ? `Back to ${room}` : "Play online"}
               </Link>
             </li>
             {LINKS.map(({ to, icon, label }, i) => (
@@ -106,7 +118,7 @@ export default function Home() {
                 <Link
                   to={to}
                   className={buttonClass("ghost", tile)}
-                  style={{ animationDelay: `${140 + (rows + i) * 60}ms` }}
+                  style={{ animationDelay: `${200 + (rows + i) * 60}ms` }}
                 >
                   <Icon name={icon} />
                   {label}
@@ -123,7 +135,7 @@ export default function Home() {
                 type="button"
                 onClick={() => setSettings(true)}
                 className={buttonClass("ghost", tile)}
-                style={{ animationDelay: `${140 + (rows + LINKS.length) * 60}ms` }}
+                style={{ animationDelay: `${200 + (rows + LINKS.length) * 60}ms` }}
               >
                 <Icon name="sound" />
                 Settings
