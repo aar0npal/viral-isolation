@@ -11,6 +11,8 @@ export interface SessionSnapshot {
   connected: boolean;
   /** The latest thing somebody called out, online only. */
   shout: Shout | null;
+  /** How many people look on, online only. */
+  audience: number;
 }
 
 /** One interface for a local game and an online room. The game screen never knows which it has. */
@@ -33,13 +35,15 @@ export interface Session {
   /** Takes back the last step, while nothing has come of it. */
   undo?(): void;
   readonly canUndo?: boolean;
+  /** True for somebody who came too late to play. */
+  readonly watching?: boolean;
   /** Calls something out to the others. */
   shout?(shout: ShoutId): void;
 }
 
 /** Tiny observable used by both session types. */
 export class SnapshotStore {
-  #snapshot: SessionSnapshot = { view: null, acting: null, notice: null, connected: true, shout: null };
+  #snapshot: SessionSnapshot = { view: null, acting: null, notice: null, connected: true, shout: null, audience: 0 };
   #listeners = new Set<() => void>();
 
   subscribe = (listener: () => void) => {

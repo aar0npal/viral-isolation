@@ -36,10 +36,12 @@ interface ResultsProps {
   /** How the game was set up, so a friend can try the same one. */
   setup?: Setup;
   onAgain: (() => void) | null;
+  /** Somebody else decides about another game. */
+  waiting: boolean;
   onLeave: () => void;
 }
 
-export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps) {
+export function Results({ view, replay, setup, onAgain, waiting, onLeave }: ResultsProps) {
   const [record] = useState(loadRecord);
   if (view.phase.kind !== "over") return null;
   const hunter = viral(view);
@@ -150,6 +152,7 @@ export function Results({ view, replay, setup, onAgain, onLeave }: ResultsProps)
         {setup && me && won !== null && (
           <ShareChallenge challenge={{ ...setup, from: me.name, won, rounds: view.round }} />
         )}
+        {waiting && <p className="text-center text-xl font-semibold">Stay here: the host may start another game.</p>}
         <div className="flex gap-3 pb-[env(safe-area-inset-bottom)]">
           {onAgain && (
             <Button variant="primary" className="min-h-14 grow text-2xl" onClick={onAgain}>

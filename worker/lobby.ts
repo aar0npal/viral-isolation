@@ -151,10 +151,14 @@ export function seatsToStart(lobby: Lobby, by: string): Seat[] {
 }
 
 /** What everyone in the room may see. Tokens never leave the server except to their owner. */
-export const publicLobby = (lobby: Lobby, started: boolean, isConnected: (id: string) => boolean): LobbyState => ({
+export const publicLobby = (
+  lobby: Lobby,
+  { started, watching, isConnected }: { started: boolean; watching: number; isConnected: (id: string) => boolean },
+): LobbyState => ({
   code: lobby.code,
   host: lobby.host,
   started,
+  watching,
   rules: lobby.rules,
   level: lobby.level,
   seats: lobby.seats.map(({ token: _, ...seat }) => ({ ...seat, connected: seat.bot || isConnected(seat.id) })),

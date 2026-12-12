@@ -109,7 +109,7 @@ export function GameScreen({
   setup,
   paths,
 }: GameScreenProps) {
-  const { view, acting, notice, connected, shout } = useSnapshot(session);
+  const { view, acting, notice, connected, shout, audience } = useSnapshot(session);
   const story = useStory(session);
   const banner = story?.entry;
   const { walking, walk } = useWalk(session);
@@ -225,7 +225,7 @@ export function GameScreen({
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
           <div className="pointer-events-auto grid gap-2">
             <TurnBar view={view} shout={shout} onFocus={inspect} />
-            <RoundLine view={view} secret={mustPass} />
+            <RoundLine view={view} secret={mustPass} audience={audience} />
             {!inspected && !showLog && loading === "no" && (
               <div className="max-sm:mt-15">
                 <Feed view={view} onOpen={() => setShowLog(true)} />
@@ -255,7 +255,7 @@ export function GameScreen({
             >
               <Icon name="list" />
             </Button>
-            {session.shout && <Shouts onShout={(words) => session.shout?.(words)} />}
+            {session.shout && !session.watching && <Shouts onShout={(words) => session.shout?.(words)} />}
             <Menu
               code={session.code}
               rules={view.rules}
@@ -341,7 +341,14 @@ export function GameScreen({
       </div>
 
       {view.phase.kind === "over" && !banner && !controls && (
-        <Results view={view} replay={replay} setup={setup} onAgain={onAgain} onLeave={onLeave} />
+        <Results
+          view={view}
+          replay={replay}
+          setup={setup}
+          onAgain={onAgain}
+          waiting={session.mode === "online" && !onAgain}
+          onLeave={onLeave}
+        />
       )}
     </main>
   );

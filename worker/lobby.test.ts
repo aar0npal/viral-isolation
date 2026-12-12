@@ -79,13 +79,15 @@ describe("lobby", () => {
   });
 
   test("tokens never appear in what others see", () => {
-    expect(JSON.stringify(publicLobby(room("ann"), false, () => true))).not.toContain("token");
+    expect(
+      JSON.stringify(publicLobby(room("ann"), { started: false, watching: 0, isConnected: () => true })),
+    ).not.toContain("token");
   });
 
   test("hats go on and come off, and nobody sees a token", () => {
     const lobby = room("ann");
     pick(lobby, "ann", { type: "pick", hat: "cap" });
-    expect(publicLobby(lobby, false, () => true).seats[0]).toEqual({
+    expect(publicLobby(lobby, { started: false, watching: 0, isConnected: () => true }).seats[0]).toEqual({
       id: "ann",
       name: "ann",
       role: "survivor",

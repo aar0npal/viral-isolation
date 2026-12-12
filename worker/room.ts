@@ -5,7 +5,7 @@ import type { ClientMessage, ServerMessage } from "../src/session/protocol";
 import { CLOSE, clientMessageSchema, MAX_MESSAGE_LENGTH, PING, PONG } from "../src/session/protocol";
 import type { ShoutId } from "../src/session/shouts";
 import { SHOUT_REST_MS } from "../src/session/shouts";
-import type { Lobby } from "./lobby";
+import type { Lobby, RoomSeat } from "./lobby";
 import {
   addBot,
   addPerson,
@@ -129,9 +129,14 @@ export class Room extends DurableObject {
   }
 
   #handle(room: RoomData, socket: WebSocket, message: ClientMessage) {
-    const me = seatOf(socket);
-    if (message.type === "join") return me ? undefined : this.#join(room, socket, message);
-    if (!me) throw new LobbyError("Join the room first.");
+    const tie = tieOf(socket);
+    if (message.type === "join") return tie ? undefined : this.#join(room, socket, message);
+    if (!tie) throw new LobbyError("Join the room first.");
+    const me = tie.seat;
+    if (me === null) {
+      if (message.type !== "leave") throw new LobbyError("You are only watching this game.");
+      return this.#part(socket, CLOSE.left, "You left the room.");
+    }
 
     const { lobby } = room;
     if (message.type === "leave") return this.#leave(room, socket, me);
@@ -146,7 +151,7 @@ export class Room extends DurableObject {
         delete room.grace[seat.id];
         removePerson(lobby, seat.id);
       }
-      return;
+      return this.#seatWatchers(lobby);
     }
 
     if (room.state) throw new LobbyError("The game has already started.");
@@ -164,28 +169,48 @@ export class Room extends DurableObject {
     let seat = token ? lobby.seats.find((other) => other.token === token) : undefined;
     if (seat) {
       for (const other of this.#sockets(seat.id)) {
-        other.serializeAttachment(null);
-        other.close(CLOSE.replaced, "You opened this room somewhere else.");
+        this.#part(other, CLOSE.replaced, "You opened this room somewhere else.");
       }
+    } else if (room.state) {
+      socket.serializeAttachment({ seat: null, name, heard: 0 } satisfies Tie);
+      return send(socket, { type: "welcome", seat: null, token: null });
     } else {
-      if (room.state) return socket.close(CLOSE.refused, "This game has already started.");
-      try {
-        seat = addPerson(lobby, name, shortId(), crypto.randomUUID());
-      } catch (error) {
-        if (!(error instanceof LobbyError)) throw error;
-        return socket.close(CLOSE.refused, error.message);
-      }
+      return this.#sit(lobby, socket, name);
     }
     delete room.grace[seat.id];
     lobby.host ??= seat.id;
     if (room.state) this.#setBot(room.state, seat.id, false);
-    socket.serializeAttachment({ seat: seat.id, heard: 0 } satisfies Tie);
-    send(socket, { type: "welcome", seat: seat.id, token: seat.token! });
+    this.#welcome(socket, seat);
+  }
+
+  /** Gives somebody new a seat, or shows them the door when the table is full. */
+  #sit(lobby: Lobby, socket: WebSocket, name: string) {
+    try {
+      this.#welcome(socket, addPerson(lobby, name, shortId(), crypto.randomUUID()));
+    } catch (error) {
+      if (!(error instanceof LobbyError)) throw error;
+      this.#part(socket, CLOSE.refused, error.message);
+    }
+  }
+
+  #welcome(socket: WebSocket, { id, name, token }: RoomSeat) {
+    socket.serializeAttachment({ seat: id, name, heard: 0 } satisfies Tie);
+    send(socket, { type: "welcome", seat: id, token });
+  }
+
+  /** Lets go of a socket for good. */
+  #part(socket: WebSocket, code: number, reason: string) {
+    socket.serializeAttachment(null);
+    socket.close(code, reason);
+  }
+
+  /** The next game has room for the people who had to watch this one. */
+  #seatWatchers(lobby: Lobby) {
+    for (const socket of this.#watchers()) this.#sit(lobby, socket, tieOf(socket)!.name);
   }
 
   #leave(room: RoomData, socket: WebSocket, me: string) {
-    socket.serializeAttachment(null);
-    socket.close(CLOSE.left, "You left the room.");
+    this.#part(socket, CLOSE.left, "You left the room.");
     delete room.grace[me];
     if (!room.state) return removePerson(room.lobby, me);
     // Mid-game the seat stays on the board and a bot takes it for good.
@@ -198,7 +223,7 @@ export class Room extends DurableObject {
   #shout(socket: WebSocket, shout: ShoutId) {
     const tie = tieOf(socket)!;
     const now = Date.now();
-    if (now - (tie.shoutAt ?? 0) < SHOUT_REST_MS) return;
+    if (tie.seat === null || now - (tie.shoutAt ?? 0) < SHOUT_REST_MS) return;
     socket.serializeAttachment({ ...tie, shoutAt: now } satisfies Tie);
     for (const other of this.#sockets()) send(other, { type: "shout", who: tie.seat, shout });
   }
@@ -206,10 +231,7 @@ export class Room extends DurableObject {
   #remove(room: RoomData, me: string, seat: string) {
     removeSeat(room.lobby, me, seat);
     delete room.grace[seat];
-    for (const socket of this.#sockets(seat)) {
-      socket.serializeAttachment(null);
-      socket.close(CLOSE.removed, "The host took you off the table.");
-    }
+    for (const socket of this.#sockets(seat)) this.#part(socket, CLOSE.removed, "The host took you off the table.");
   }
 
   #act(room: RoomData, me: string, action: Action) {
@@ -219,11 +241,13 @@ export class Room extends DurableObject {
 
   async #dropped(socket: WebSocket) {
     const room = this.#room;
-    const me = seatOf(socket);
-    if (!room || !me) return;
+    const tie = tieOf(socket);
+    if (!room || !tie) return;
     socket.serializeAttachment(null);
-    if (this.#isConnected(me)) return;
-    room.grace[me] = Date.now() + GRACE_MS;
+    if (tie.seat !== null) {
+      if (this.#isConnected(tie.seat)) return;
+      room.grace[tie.seat] = Date.now() + GRACE_MS;
+    }
     room.touchedAt = Date.now();
     this.#broadcast(room);
     await this.#save();
@@ -233,12 +257,16 @@ export class Room extends DurableObject {
     getPlayer(state, id).bot = bot;
   }
 
-  /** Joined sockets, optionally for one seat. */
+  /** Sockets of players and watchers, optionally for one seat. */
   #sockets(seat?: string): WebSocket[] {
     return this.ctx.getWebSockets().filter((socket) => {
-      const owner = seatOf(socket);
-      return owner !== null && (seat === undefined || owner === seat);
+      const tie = tieOf(socket);
+      return tie !== null && (seat === undefined || tie.seat === seat);
     });
+  }
+
+  #watchers() {
+    return this.#sockets().filter((socket) => tieOf(socket)!.seat === null);
   }
 
   #isConnected(seat: string) {
@@ -248,7 +276,11 @@ export class Room extends DurableObject {
   #broadcast(room: RoomData) {
     const lobby = JSON.stringify({
       type: "lobby",
-      lobby: publicLobby(room.lobby, room.state !== null, (id) => this.#isConnected(id)),
+      lobby: publicLobby(room.lobby, {
+        started: room.state !== null,
+        watching: this.#watchers().length,
+        isConnected: (id) => this.#isConnected(id),
+      }),
     } satisfies ServerMessage);
     for (const socket of this.#sockets()) {
       const tie = tieOf(socket)!;
@@ -262,7 +294,7 @@ export class Room extends DurableObject {
       }
       const { log, ...view } = viewFor(state, seat);
       const fresh = log.filter((entry) => entry.id > heard);
-      send(socket, { type: "view", view, log: fresh, acting: actors(state).includes(seat) ? seat : null });
+      send(socket, { type: "view", view, log: fresh, acting: seat && actors(state).includes(seat) ? seat : null });
       if (fresh.length > 0) socket.serializeAttachment({ ...tie, heard: fresh.at(-1)!.id } satisfies Tie);
     }
   }
@@ -290,7 +322,9 @@ const shortId = () => crypto.randomUUID().slice(0, 8);
 
 /** What a socket remembers while the object sleeps. */
 interface Tie {
-  seat: string;
+  /** Null for somebody who only watches. */
+  seat: string | null;
+  name: string;
   /** The last log entry this socket was sent. */
   heard: number;
   /** When it last called something out. */
@@ -298,7 +332,6 @@ interface Tie {
 }
 
 const tieOf = (socket: WebSocket) => socket.deserializeAttachment() as Tie | null;
-const seatOf = (socket: WebSocket) => tieOf(socket)?.seat ?? null;
 
 function send(socket: WebSocket, message: ServerMessage | string) {
   try {

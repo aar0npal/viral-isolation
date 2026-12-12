@@ -98,6 +98,9 @@ export class OnlineSession implements Session {
   start() {
     this.#post({ type: "start" });
   }
+  get watching() {
+    return this.#lobby.me === null;
+  }
   shout(shout: ShoutId) {
     this.#post({ type: "shout", shout });
   }
@@ -170,7 +173,8 @@ export class OnlineSession implements Session {
   #receive(message: ServerMessage) {
     switch (message.type) {
       case "welcome":
-        sessionStorage.setItem(tokenKey(this.code), message.token);
+        if (message.token) sessionStorage.setItem(tokenKey(this.code), message.token);
+        else this.#store.update({ notice: { text: "You came too late to play. The next game has a seat for you." } });
         this.#retryIn = RETRY_MS.first;
         this.#log = [];
         this.#store.update({ connected: true });
@@ -181,6 +185,7 @@ export class OnlineSession implements Session {
           this.sawTheGame = false;
           this.#store.update({ view: null, acting: null });
         }
+        this.#store.update({ audience: message.lobby.watching });
         return this.#updateLobby({ lobby: message.lobby });
       case "view":
         this.#log = [...this.#log, ...message.log];

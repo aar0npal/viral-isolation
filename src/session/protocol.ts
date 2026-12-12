@@ -93,13 +93,16 @@ export interface LobbyState {
   code: string;
   host: PlayerId | null;
   seats: LobbySeat[];
+  /** People who came too late to play and look on. */
+  watching: number;
   started: boolean;
   rules: HouseRules;
   level: BotLevel;
 }
 
 export type ServerMessage =
-  | { type: "welcome"; seat: PlayerId; token: string }
+  /** `seat` is null for somebody who only watches. */
+  | { type: "welcome"; seat: PlayerId | null; token: string | null }
   | { type: "lobby"; lobby: LobbyState }
   /** `log` holds only what is new since the last view on this connection. */
   | { type: "view"; view: Omit<GameView, "log">; log: LogEntry[]; acting: PlayerId | null }

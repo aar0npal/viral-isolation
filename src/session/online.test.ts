@@ -56,6 +56,7 @@ const lobby = (started: boolean): LobbyState => ({
   code: "ABCD",
   host: "me",
   seats: [],
+  watching: 0,
   started,
   rules: {},
   level: "sharp",
@@ -114,6 +115,22 @@ test("the same shout twice is two shouts", () => {
   socket.hear({ type: "shout", who: "me", shout: "help" });
   expect(first).toMatchObject({ who: "me", text: "Help!" });
   expect(session.getSnapshot().shout!.id).toBeGreaterThan(first.id);
+  session.close();
+});
+
+test("whoever comes too late watches, and holds no seat to come back to", () => {
+  const session = new OnlineSession("abcd", "Late");
+  session.open();
+  FakeSocket.latest.dispatchEvent(new Event("open"));
+  FakeSocket.latest.hear({ type: "welcome", seat: null, token: null });
+  expect(session.watching).toBe(true);
+  expect(heldRoom()).toBeNull();
+  FakeSocket.latest.hear({ type: "lobby", lobby: { ...lobby(true), watching: 1 } });
+  expect(session.getSnapshot().audience).toBe(1);
+  // The next game has a seat for them.
+  FakeSocket.latest.hear({ type: "welcome", seat: "late", token: "secret" });
+  expect(session.watching).toBe(false);
+  expect(heldRoom()).toBe("ABCD");
   session.close();
 });
 
