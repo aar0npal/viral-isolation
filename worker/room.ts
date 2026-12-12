@@ -39,6 +39,8 @@ interface RoomData {
 /** One room. The object is the referee: browsers send intentions and get back only what they may see. */
 export class Room extends DurableObject {
   #room: RoomData | null;
+  /** The lobby each socket saw last. Lost while the object sleeps, which only costs one extra message. */
+  #seen = new WeakMap<WebSocket, string>();
 
   constructor(ctx: DurableObjectState, env: object) {
     super(ctx, env);
@@ -244,11 +246,15 @@ export class Room extends DurableObject {
   }
 
   #broadcast(room: RoomData) {
-    const lobby = publicLobby(room.lobby, room.state !== null, (id) => this.#isConnected(id));
+    const lobby = JSON.stringify({
+      type: "lobby",
+      lobby: publicLobby(room.lobby, room.state !== null, (id) => this.#isConnected(id)),
+    } satisfies ServerMessage);
     for (const socket of this.#sockets()) {
       const tie = tieOf(socket)!;
       const { seat, heard } = tie;
-      send(socket, { type: "lobby", lobby });
+      if (this.#seen.get(socket) !== lobby) send(socket, lobby);
+      this.#seen.set(socket, lobby);
       const { state } = room;
       if (!state) {
         if (heard > 0) socket.serializeAttachment({ ...tie, heard: 0 } satisfies Tie);
@@ -294,9 +300,9 @@ interface Tie {
 const tieOf = (socket: WebSocket) => socket.deserializeAttachment() as Tie | null;
 const seatOf = (socket: WebSocket) => tieOf(socket)?.seat ?? null;
 
-function send(socket: WebSocket, message: ServerMessage) {
+function send(socket: WebSocket, message: ServerMessage | string) {
   try {
-    socket.send(JSON.stringify(message));
+    socket.send(typeof message === "string" ? message : JSON.stringify(message));
   } catch {
     // The socket is closing; its close handler does the clean-up.
   }
