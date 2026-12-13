@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { isFullCast } from "./cast";
-import type { SavedGame } from "./save";
-import { savedSchema, setupSchema } from "./save";
+import type { SavedGame } from "./setup";
+import { savedSchema, setupSchema } from "./setup";
 
 /** Far more than any real game needs, so a hostile link cannot unpack into something huge. */
 const MOST_CHARACTERS = 400_000;

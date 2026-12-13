@@ -24,6 +24,12 @@ export function viral(state: GameState): Viral {
   return found;
 }
 
+/** Whether this player got what they wanted out of a finished game. */
+export function hasWon({ phase, players }: Pick<GameState, "phase" | "players">, id: PlayerId): boolean {
+  const player = players[id]!;
+  return isViral(player) ? phase.kind === "over" && phase.winner === "viral" : player.escaped;
+}
+
 /** Still has a piece on the board. */
 export const isActive = (player: Player) => isViral(player) || (!player.escaped && !player.dead);
 

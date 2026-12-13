@@ -1,8 +1,8 @@
 import * as z from "zod";
 import { readStored, writeStored } from "../ui/storage";
-import type { Move } from "./local";
-import type { Setup } from "./save";
-import { savedSchema } from "./save";
+import type { Move } from "./setup";
+import type { Setup } from "./setup";
+import { savedSchema } from "./setup";
 
 const KEY = "viral-isolation:archive";
 const LIMIT = 12;

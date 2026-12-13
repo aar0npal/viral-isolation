@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Seat } from "../engine";
 import { applyAction, actors, chooseAction, createGame } from "../engine";
-import type { Move } from "./local";
+import type { Move } from "./setup";
 import { ReplaySession } from "./replay";
 
 const seats: Seat[] = [

@@ -1,7 +1,7 @@
 import type { NodeId } from "../board/board";
 import type { GameState, PlayerId } from "../engine";
 import { applyAction, createGame, viewFor } from "../engine";
-import type { SavedGame } from "./save";
+import type { SavedGame } from "./setup";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
 

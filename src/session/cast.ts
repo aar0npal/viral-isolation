@@ -1,8 +1,8 @@
 import type * as z from "zod";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
 import { readStored, writeStored } from "../ui/storage";
-import type { Setup } from "./save";
-import { setupSchema } from "./save";
+import type { Setup } from "./setup";
+import { setupSchema } from "./setup";
 
 const KEY = "viral-isolation:cast";
 

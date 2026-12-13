@@ -1,6 +1,6 @@
 import { RuleError } from "../engine";
 import { ReplaySession } from "./replay";
-import type { SavedGame } from "./save";
+import type { SavedGame } from "./setup";
 
 /** How often the people in these games rolled each number. Index 0 counts the ones. */
 export function diceRolled(games: readonly SavedGame[]): number[] {

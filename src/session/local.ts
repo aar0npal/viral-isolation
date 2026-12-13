@@ -2,15 +2,10 @@ import type { Action, BotLevel, GameState, HouseRules, PlayerId, Seat } from "..
 import { actors, applyAction, chooseAction, createGame, getPlayer, isActive, RuleError, viewFor } from "../engine";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
+import type { Move } from "./setup";
 
 /** Long enough to follow what a bot does, short enough not to bore. */
 const BOT_DELAY = { step: 330, afterRoll: 1150, other: 900 };
-
-/** One action and who took it. A seed and a list of these rebuild any game exactly. */
-export interface Move {
-  by: PlayerId;
-  action: Action;
-}
 
 export interface LocalOptions {
   seats: Seat[];

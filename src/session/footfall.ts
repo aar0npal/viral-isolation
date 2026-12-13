@@ -1,7 +1,7 @@
 import type { NodeId } from "../board/board";
 import { RuleError } from "../engine";
 import { ReplaySession } from "./replay";
-import type { SavedGame } from "./save";
+import type { SavedGame } from "./setup";
 
 /** How often the people in these games stood on each node. Skips games from older rules. */
 export function footfall(games: readonly SavedGame[]): ReadonlyMap<NodeId, number> {

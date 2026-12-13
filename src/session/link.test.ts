@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { Seat } from "../engine";
 import { actors, applyAction, chooseAction, createGame } from "../engine";
 import { packChallenge, packGame, unpackChallenge, unpackGame } from "./link";
-import type { Move } from "./local";
-import type { SavedGame } from "./save";
+import type { Move } from "./setup";
+import type { SavedGame } from "./setup";
 
 const seats: Seat[] = [
   { id: "s1", name: "Mara", role: "survivor", look: 1, bot: true },

@@ -3,7 +3,7 @@ import type { GameView } from "../engine";
 import { survivors, viral } from "../engine";
 import { HATS } from "../scene/hats";
 import { MEDALS, medalsFor } from "../session/medals";
-import type { Setup } from "../session/save";
+import type { Setup } from "../session/setup";
 import { points, standing } from "../session/rank";
 import type { GameRecord } from "../session/record";
 import { loadRecord, outcome, streak } from "../session/record";

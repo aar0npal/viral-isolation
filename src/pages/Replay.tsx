@@ -5,7 +5,7 @@ import { GameScreen } from "../hud/GameScreen";
 import { ReplayBar } from "../hud/ReplayBar";
 import { findArchived } from "../session/archive";
 import { ReplaySession } from "../session/replay";
-import type { SavedGame } from "../session/save";
+import type { SavedGame } from "../session/setup";
 
 function open(game: SavedGame) {
   try {

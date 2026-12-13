@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { packGame } from "../session/link";
-import type { SavedGame } from "../session/save";
+import type { SavedGame } from "../session/setup";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { share } from "./share";

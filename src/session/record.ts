@@ -1,5 +1,6 @@
 import * as z from "zod";
 import type { GameView } from "../engine";
+import { hasWon } from "../engine";
 import { readStored, writeStored } from "../ui/storage";
 import { medalsFor } from "./medals";
 import { squaresOf } from "./summary";
@@ -29,9 +30,7 @@ export const loadRecord = (): GameRecord => readStored(KEY, recordSchema) ?? [];
 
 /** Whether the person at this screen won. Null when they only watched, or when several people share the screen. */
 export function outcome(view: GameView): boolean | null {
-  const me = view.viewer === null ? null : view.players[view.viewer];
-  if (!me || view.phase.kind !== "over") return null;
-  return me.role === "viral" ? view.phase.winner === "viral" : me.escaped;
+  return view.viewer === null || view.phase.kind !== "over" ? null : hasWon(view, view.viewer);
 }
 
 export function remember(view: GameView, { daily, chapter }: Pick<GameRecord[number], "daily" | "chapter"> = {}) {

@@ -2,9 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { getNode } from "../board/board";
 import type { Seat } from "../engine";
 import { actors, applyAction, chooseAction, createGame, isActive, legalSteps } from "../engine";
-import type { Move } from "./local";
+import type { Move } from "./setup";
 import { LocalSession } from "./local";
-import { savedSchema } from "./save";
+import { savedSchema } from "./setup";
 
 const seats: Seat[] = [
   { id: "a", name: "A", role: "survivor", look: 1, bot: true },

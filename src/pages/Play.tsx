@@ -3,11 +3,12 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 import { RuleError } from "../engine";
 import { GameScreen } from "../hud/GameScreen";
 import { LocalSession } from "../session/local";
-import type { Setup } from "../session/save";
+import type { Setup } from "../session/setup";
 import { PACE, useSettings } from "../ui/settings";
 import { remember } from "../session/record";
 import { archive } from "../session/archive";
-import { forgetGame, loadGame, saveGame, setupSchema } from "../session/save";
+import { setupSchema } from "../session/setup";
+import { forgetGame, loadGame, saveGame } from "../session/save";
 
 /** Picks the game up where it stopped, or starts it over if the rules have changed since. */
 function resume(setup: Setup) {

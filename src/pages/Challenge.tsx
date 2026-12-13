@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from "react-router";
 import type { Challenge as ChallengeInfo } from "../session/link";
 import { unpackChallenge } from "../session/link";
-import type { Setup } from "../session/save";
+import type { Setup } from "../session/setup";
 import { useUnpacked } from "../session/useUnpacked";
 import { BrokenLink } from "../ui/BrokenLink";
 import { Button } from "../ui/Button";

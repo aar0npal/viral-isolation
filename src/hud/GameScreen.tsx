@@ -8,7 +8,7 @@ import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
 import type { CameraMoves } from "../scene/CameraRig";
 import type { Shutter } from "../scene/Shutter";
-import type { Setup } from "../session/save";
+import type { Setup } from "../session/setup";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";

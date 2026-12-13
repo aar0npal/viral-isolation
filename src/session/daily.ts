@@ -1,8 +1,7 @@
 import type { Seat } from "../engine";
 import { random, randomInt, shuffle } from "../engine/rng";
-import type { GameRecord } from "./record";
 import { LOOKS as LOOK_COUNT } from "./protocol";
-import type { Setup } from "./save";
+import type { Setup } from "./setup";
 
 const NAMES = ["Mara", "Theo", "Ines", "Cole", "Vera", "Otto", "Lida", "Bram"];
 const LOOKS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -55,11 +54,16 @@ export function dailySetup(day: string): Setup {
   return { seats: [...survivors, viral], seed: randomInt(rng, 1, 2 ** 31), level: "sharp", daily: day };
 }
 
+interface Played {
+  daily?: string | undefined;
+}
+
 /** Only the first try of a day counts. */
-export const dailyResult = (record: GameRecord, day: string) => record.find((game) => game.daily === day) ?? null;
+export const dailyResult = <T extends Played>(record: readonly T[], day: string): T | null =>
+  record.find((game) => game.daily === day) ?? null;
 
 /** Days in a row with a finished daily game. Today only adds to it, so an unplayed morning breaks nothing. */
-export function dailyStreak(record: GameRecord, today: string): number {
+export function dailyStreak(record: readonly Played[], today: string): number {
   const played = new Set(record.map((game) => game.daily));
   let count = played.has(today) ? 1 : 0;
   for (let back = 1; played.has(daysBefore(today, back)); back++) count++;

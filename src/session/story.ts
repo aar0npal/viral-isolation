@@ -2,7 +2,7 @@ import type { BotLevel, HouseRules, Seat } from "../engine";
 import type { MedalInfo } from "./medals";
 import { MEDALS } from "./medals";
 import type { GameRecord } from "./record";
-import type { Setup } from "./save";
+import type { Setup } from "./setup";
 
 interface Chapter {
   id: string;
