@@ -1,5 +1,5 @@
 import type { Action, LogEntry, PlayerId } from "../engine";
-import type { ClientMessage, LobbyState, ServerMessage } from "./protocol";
+import type { ClientMessage, LobbyState, ServerMessage, TimeLeft } from "./protocol";
 import { CLOSE, PING, PONG } from "./protocol";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
@@ -18,6 +18,10 @@ export interface LobbySnapshot {
 const RETRY_MS = { first: 500, max: 10_000 };
 const PING_EVERY_MS = 25_000;
 const FINAL_CODES: readonly number[] = Object.values(CLOSE);
+
+/** Both clocks may disagree about the hour, so the server says how long, not until when. */
+const ends = (clock: TimeLeft | null) =>
+  clock && { who: clock.who, at: clock.left === 0 ? null : Date.now() + clock.left };
 
 const SEAT = "viral-isolation:seat:";
 const tokenKey = (code: string) => SEAT + code;
@@ -190,7 +194,11 @@ export class OnlineSession implements Session {
       case "view":
         this.#log = [...this.#log, ...message.log];
         if (message.view.phase.kind !== "over") this.sawTheGame = true;
-        return this.#store.update({ view: { ...message.view, log: this.#log }, acting: message.acting });
+        return this.#store.update({
+          view: { ...message.view, log: this.#log },
+          acting: message.acting,
+          clock: ends(message.clock),
+        });
       case "shout":
         return this.#call(message.who, message.shout);
       case "notice":

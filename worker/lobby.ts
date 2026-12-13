@@ -1,6 +1,6 @@
 import type { BotLevel, HouseRules, Seat } from "../src/engine";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../src/engine";
-import type { ClientMessage, LobbyState } from "../src/session/protocol";
+import type { ClientMessage, LobbyState, TimeLimit } from "../src/session/protocol";
 import { LOOKS, NAME_LENGTH } from "../src/session/protocol";
 
 /** Lobby rules, free of any Workers API so they run in plain unit tests. */
@@ -16,6 +16,7 @@ export interface Lobby {
   seats: RoomSeat[];
   rules: HouseRules;
   level: BotLevel;
+  limit: TimeLimit;
 }
 
 export class LobbyError extends Error {
@@ -24,7 +25,14 @@ export class LobbyError extends Error {
 
 const BOT_NAMES = ["Rook", "Moth", "Cinder", "Wren", "Bramble", "Flint"];
 
-export const createLobby = (code: string): Lobby => ({ code, host: null, seats: [], rules: {}, level: "sharp" });
+export const createLobby = (code: string): Lobby => ({
+  code,
+  host: null,
+  seats: [],
+  rules: {},
+  level: "sharp",
+  limit: 120,
+});
 
 const count = (lobby: Lobby, role: Seat["role"]) => lobby.seats.filter((seat) => seat.role === role).length;
 
@@ -107,10 +115,11 @@ export function pick(lobby: Lobby, by: string, change: Extract<ClientMessage, { 
 }
 
 /** Changes how the table plays. */
-export function setTable(lobby: Lobby, by: string, { rules, level }: Extract<ClientMessage, { type: "table" }>) {
+export function setTable(lobby: Lobby, by: string, { rules, level, limit }: Extract<ClientMessage, { type: "table" }>) {
   requireHost(lobby, by);
   if (rules) lobby.rules = rules;
   if (level) lobby.level = level;
+  if (limit !== undefined) lobby.limit = limit;
 }
 
 function changeRole(lobby: Lobby, seat: RoomSeat, role: Seat["role"]) {
@@ -161,5 +170,6 @@ export const publicLobby = (
   watching,
   rules: lobby.rules,
   level: lobby.level,
+  limit: lobby.limit,
   seats: lobby.seats.map(({ token: _, ...seat }) => ({ ...seat, connected: seat.bot || isConnected(seat.id) })),
 });

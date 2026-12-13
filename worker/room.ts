@@ -1,10 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Action, GameState } from "../src/engine";
 import { actors, applyAction, chooseAction, createGame, getPlayer, RuleError, viewFor } from "../src/engine";
-import type { ClientMessage, ServerMessage } from "../src/session/protocol";
+import type { ClientMessage, ServerMessage, TimeLeft } from "../src/session/protocol";
 import { CLOSE, clientMessageSchema, MAX_MESSAGE_LENGTH, PING, PONG } from "../src/session/protocol";
 import type { ShoutId } from "../src/session/shouts";
 import { SHOUT_REST_MS } from "../src/session/shouts";
+import type { Clock } from "./clock";
+import { ring, wind } from "./clock";
 import type { Lobby, RoomSeat } from "./lobby";
 import {
   addBot,
@@ -33,6 +35,7 @@ interface RoomData {
   grace: Record<string, number>;
   /** When the next bot move is due. */
   botAt: number | null;
+  clock: Clock | null;
   touchedAt: number;
 }
 
@@ -51,7 +54,7 @@ export class Room extends DurableObject {
   /** Claims this code. False if a room already lives here. */
   async create(code: string): Promise<boolean> {
     if (this.#room) return false;
-    this.#room = { lobby: createLobby(code), state: null, grace: {}, botAt: null, touchedAt: Date.now() };
+    this.#room = { lobby: createLobby(code), state: null, grace: {}, botAt: null, clock: null, touchedAt: Date.now() };
     await this.#save();
     return true;
   }
@@ -85,6 +88,7 @@ export class Room extends DurableObject {
       return send(socket, { type: "notice", text: error.message });
     }
     room.touchedAt = Date.now();
+    this.#wind(room);
     this.#room = room;
     this.#broadcast(room);
     await this.#save();
@@ -119,11 +123,13 @@ export class Room extends DurableObject {
       passHost(room.lobby, id, (other) => this.#isConnected(other));
     }
 
+    room.clock = ring(room.clock, now);
     if (room.state && room.botAt !== null && room.botAt <= now) {
-      const bot = nextBot(room.state);
+      const bot = nextBot(room);
       if (bot) room.state = applyAction(room.state, bot, chooseAction(room.state, bot, room.lobby.level));
       room.botAt = null;
     }
+    this.#wind(room);
     this.#broadcast(room);
     await this.#save();
   }
@@ -237,6 +243,8 @@ export class Room extends DurableObject {
   #act(room: RoomData, me: string, action: Action) {
     if (!room.state) throw new LobbyError("The game has not started.");
     room.state = applyAction(room.state, me, action);
+    // Every move earns fresh time.
+    if (room.clock?.who === me) room.clock = null;
   }
 
   async #dropped(socket: WebSocket) {
@@ -249,8 +257,17 @@ export class Room extends DurableObject {
       room.grace[tie.seat] = Date.now() + GRACE_MS;
     }
     room.touchedAt = Date.now();
+    this.#wind(room);
     this.#broadcast(room);
     await this.#save();
+  }
+
+  /** Runs the clock only while other people wait. */
+  #wind(room: RoomData) {
+    const { state, lobby } = room;
+    const person = state && actors(state).find((id) => !getPlayer(state, id).bot);
+    const waiting = lobby.seats.some((seat) => !seat.bot && seat.id !== person && this.#isConnected(seat.id));
+    room.clock = wind(room.clock, (waiting && person) || undefined, lobby.limit, Date.now());
   }
 
   #setBot(state: GameState, id: string, bot: boolean) {
@@ -294,7 +311,13 @@ export class Room extends DurableObject {
       }
       const { log, ...view } = viewFor(state, seat);
       const fresh = log.filter((entry) => entry.id > heard);
-      send(socket, { type: "view", view, log: fresh, acting: seat && actors(state).includes(seat) ? seat : null });
+      send(socket, {
+        type: "view",
+        view,
+        log: fresh,
+        acting: seat && actors(state).includes(seat) ? seat : null,
+        clock: timeLeft(room.clock),
+      });
       if (fresh.length > 0) socket.serializeAttachment({ ...tie, heard: fresh.at(-1)!.id } satisfies Tie);
     }
   }
@@ -304,7 +327,7 @@ export class Room extends DurableObject {
     const room = this.#room;
     if (!room) return;
     const now = Date.now();
-    const bot = room.state && nextBot(room.state);
+    const bot = nextBot(room);
     // Bots wait while nobody is watching.
     if (!bot || !room.state || this.#sockets().length === 0) room.botAt = null;
     else room.botAt ??= now + (chooseAction(room.state, bot).type === "step" ? BOT_DELAY.step : BOT_DELAY.other);
@@ -312,11 +335,17 @@ export class Room extends DurableObject {
     this.ctx.storage.kv.put("room", room);
     const due = [...Object.values(room.grace), room.touchedAt + IDLE_MS];
     if (room.botAt !== null) due.push(room.botAt);
+    if (room.clock?.at != null) due.push(room.clock.at);
     await this.ctx.storage.setAlarm(Math.max(now, Math.min(...due)));
   }
 }
 
-const nextBot = (state: GameState) => actors(state).find((id) => getPlayer(state, id).bot);
+/** The next bot to move, or the person a bot moves for because they ran out of time. */
+const nextBot = ({ state, clock }: RoomData) =>
+  state ? actors(state).find((id) => getPlayer(state, id).bot || (clock?.who === id && clock.at === null)) : undefined;
+
+const timeLeft = (clock: Clock | null): TimeLeft | null =>
+  clock && { who: clock.who, left: clock.at === null ? 0 : Math.max(1, clock.at - Date.now()) };
 
 const shortId = () => crypto.randomUUID().slice(0, 8);
 

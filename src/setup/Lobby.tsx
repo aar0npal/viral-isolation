@@ -15,7 +15,7 @@ import { Segmented } from "../ui/Segmented";
 import { share } from "../ui/share";
 import { useTitle } from "../ui/useTitle";
 import { Showcase } from "./Showcase";
-import { BotLevels, HouseRulesForm, rulesInForce } from "./TableRules";
+import { BotLevels, HouseRulesForm, TimeLimits, rulesInForce } from "./TableRules";
 import { Wardrobe } from "./Wardrobe";
 
 interface LobbyProps {
@@ -96,6 +96,7 @@ export function Lobby({ session, lobby, me, onLeave }: LobbyProps) {
             {people < lobby.seats.length && (
               <BotLevels level={lobby.level} onChange={(level) => session.setTable({ level })} />
             )}
+            {people > 1 && <TimeLimits limit={lobby.limit} onChange={(limit) => session.setTable({ limit })} />}
             <HouseRulesForm rules={lobby.rules} onChange={(rules) => session.setTable({ rules })} />
             <Button
               variant="primary"

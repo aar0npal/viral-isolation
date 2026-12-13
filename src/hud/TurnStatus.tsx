@@ -1,6 +1,11 @@
 import type { GameView, Player } from "../engine";
 import { currentPlayer, isSurvivor, legalSteps } from "../engine";
+import type { SessionSnapshot } from "../session/session";
 import { Portrait } from "../ui/Portrait";
+import { useTimeLeft } from "./useTimeLeft";
+
+/** Nobody likes a clock over their shoulder, so it only shows near the end. */
+const SHOW_BELOW_S = 30;
 
 function advice(view: GameView, me: Player): string {
   const { phase } = view;
@@ -28,15 +33,23 @@ interface TurnStatusProps {
   me: Player | null;
   /** Several people share this screen, so "you" says too little. */
   shared: boolean;
+  clock: SessionSnapshot["clock"];
 }
 
 /** Says whose turn it is, for as long as it lasts. */
-export function TurnStatus({ view, me, shared }: TurnStatusProps) {
+export function TurnStatus({ view, me, shared, clock }: TurnStatusProps) {
+  const seconds = useTimeLeft(clock?.at ?? null);
+  const late = seconds !== null && seconds <= SHOW_BELOW_S;
+  const botPlays = clock !== null && clock.at === null;
+
   if (!me)
     return (
       <div className="bg-night/90 animate-fade flex items-center gap-2 rounded-full border-2 border-black py-1 pr-4 pl-1.5">
         <Portrait player={currentPlayer(view)} className="size-8" />
-        <p className="text-lg leading-tight font-semibold">{waitingFor(view)}</p>
+        <p className="text-lg leading-tight font-semibold">
+          {botPlays ? `A bot moves for ${view.players[clock.who]!.name}` : waitingFor(view)}
+        </p>
+        {late && <span className="text-gate text-lg font-bold tabular-nums">{seconds}</span>}
       </div>
     );
   const viral = me.role === "viral";
@@ -48,8 +61,19 @@ export function TurnStatus({ view, me, shared }: TurnStatusProps) {
       <Portrait player={me} className="size-11" />
       <div className="leading-none">
         <p className="font-title text-2xl leading-none sm:text-3xl">{shared ? me.name : "Your turn"}</p>
-        <p className="mt-0.5 text-lg leading-none font-bold tabular-nums">{advice(view, me)}</p>
+        <p className="mt-0.5 text-lg leading-none font-bold tabular-nums">
+          {botPlays ? "A bot moves for you. Take over!" : advice(view, me)}
+        </p>
       </div>
+      {late && (
+        <span
+          role="timer"
+          aria-label={`${seconds} seconds left`}
+          className={`-mr-3 grid size-11 place-items-center rounded-full border-3 border-black text-2xl font-bold tabular-nums ${seconds <= 10 ? "bg-blood text-white" : "bg-bone"}`}
+        >
+          {seconds}
+        </span>
+      )}
     </div>
   );
 }

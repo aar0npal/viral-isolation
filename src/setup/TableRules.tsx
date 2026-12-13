@@ -1,5 +1,7 @@
 import type { BotLevel, HouseRules } from "../engine";
 import { SIGHT } from "../engine";
+import type { TimeLimit } from "../session/protocol";
+import { TIME_LIMITS } from "../session/protocol";
 import { Check } from "../ui/Check";
 import { Icon } from "../ui/Icon";
 import { Segmented } from "../ui/Segmented";
@@ -34,6 +36,18 @@ export function HouseRulesForm({ rules, onChange }: { rules: HouseRules; onChang
     </details>
   );
 }
+
+export const TimeLimits = ({ limit, onChange }: { limit: TimeLimit; onChange: (limit: TimeLimit) => void }) => (
+  <Segmented
+    label="Time for a move"
+    value={`${limit}`}
+    options={TIME_LIMITS.map((seconds) => ({
+      value: `${seconds}`,
+      label: seconds ? `${seconds / 60} min a move` : "No clock",
+    }))}
+    onChange={(value) => onChange(Number(value) as TimeLimit)}
+  />
+);
 
 export const BotLevels = ({ level, onChange }: { level: BotLevel; onChange: (level: BotLevel) => void }) => (
   <Segmented

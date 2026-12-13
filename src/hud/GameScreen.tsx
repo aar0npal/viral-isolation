@@ -109,7 +109,7 @@ export function GameScreen({
   setup,
   paths,
 }: GameScreenProps) {
-  const { view, acting, notice, connected, shout, audience } = useSnapshot(session);
+  const { view, acting, notice, connected, shout, audience, clock } = useSnapshot(session);
   const story = useStory(session);
   const banner = story?.entry;
   const { walking, walk } = useWalk(session);
@@ -268,7 +268,7 @@ export function GameScreen({
 
         {loading === "no" && view.phase.kind !== "over" && (
           <div className="pointer-events-none absolute inset-x-0 top-28 flex justify-center px-3 sm:top-3 sm:max-lg:top-25">
-            {!mustPass && <TurnStatus view={view} me={me} shared={shared} />}
+            {!mustPass && <TurnStatus view={view} me={me} shared={shared} clock={clock} />}
           </div>
         )}
 

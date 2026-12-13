@@ -11,6 +11,8 @@ export interface SessionSnapshot {
   connected: boolean;
   /** The latest thing somebody called out, online only. */
   shout: Shout | null;
+  /** Whom the others wait for, and when a bot moves for them. `at` is null while one does. Online only. */
+  clock: { who: PlayerId; at: number | null } | null;
   /** How many people look on, online only. */
   audience: number;
 }
@@ -43,7 +45,15 @@ export interface Session {
 
 /** Tiny observable used by both session types. */
 export class SnapshotStore {
-  #snapshot: SessionSnapshot = { view: null, acting: null, notice: null, connected: true, shout: null, audience: 0 };
+  #snapshot: SessionSnapshot = {
+    view: null,
+    acting: null,
+    notice: null,
+    connected: true,
+    shout: null,
+    audience: 0,
+    clock: null,
+  };
   #listeners = new Set<() => void>();
 
   subscribe = (listener: () => void) => {

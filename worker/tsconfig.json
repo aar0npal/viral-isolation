@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "lib": ["ESNext"], "types": ["@cloudflare/workers-types"] },
-  "include": ["index.ts", "room.ts", "lobby.ts"]
+  "include": ["index.ts", "room.ts", "lobby.ts", "clock.ts"]
 }

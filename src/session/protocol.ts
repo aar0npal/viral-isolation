@@ -13,6 +13,10 @@ export const MAX_MESSAGE_LENGTH = 2048;
 export const NAME_LENGTH = 16;
 export const LOOKS = { survivor: 8, viral: 5 } as const;
 
+/** Seconds somebody may think about a move before a bot makes it. Zero is for ever. */
+export const TIME_LIMITS = [0, 60, 120] as const;
+export type TimeLimit = (typeof TIME_LIMITS)[number];
+
 /** WebSocket close codes after which reconnecting is pointless. */
 export const CLOSE = { replaced: 4001, refused: 4003, notFound: 4004, left: 4005, removed: 4006 } as const;
 
@@ -69,7 +73,12 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
   /** Host only: takes a bot or a person off the table. */
   z.object({ type: z.literal("remove"), seat: id }),
   /** Host only: how this table plays. */
-  z.object({ type: z.literal("table"), rules: rulesSchema.optional(), level: z.enum(BOT_LEVELS).optional() }),
+  z.object({
+    type: z.literal("table"),
+    rules: rulesSchema.optional(),
+    level: z.enum(BOT_LEVELS).optional(),
+    limit: z.literal(TIME_LIMITS).optional(),
+  }),
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("action"), action: actionSchema }),
   z.object({ type: z.literal("shout"), shout: z.enum(SHOUT_IDS) }),
@@ -98,6 +107,14 @@ export interface LobbyState {
   started: boolean;
   rules: HouseRules;
   level: BotLevel;
+  limit: TimeLimit;
+}
+
+/** Somebody the table waits for. */
+export interface TimeLeft {
+  who: PlayerId;
+  /** Milliseconds until a bot moves for them. Zero while one does. */
+  left: number;
 }
 
 export type ServerMessage =
@@ -105,6 +122,6 @@ export type ServerMessage =
   | { type: "welcome"; seat: PlayerId | null; token: string | null }
   | { type: "lobby"; lobby: LobbyState }
   /** `log` holds only what is new since the last view on this connection. */
-  | { type: "view"; view: Omit<GameView, "log">; log: LogEntry[]; acting: PlayerId | null }
+  | { type: "view"; view: Omit<GameView, "log">; log: LogEntry[]; acting: PlayerId | null; clock: TimeLeft | null }
   | { type: "shout"; who: PlayerId; shout: ShoutId }
   | { type: "notice"; text: string };
