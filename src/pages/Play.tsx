@@ -5,7 +5,9 @@ import { GameScreen } from "../hud/GameScreen";
 import { LocalSession } from "../session/local";
 import type { Setup } from "../session/setup";
 import { PACE, useSettings } from "../ui/settings";
-import { remember } from "../session/record";
+import { dailyResult } from "../session/daily";
+import { countGame } from "../session/dailyStats";
+import { loadRecord, remember } from "../session/record";
 import { archive } from "../session/archive";
 import { setupSchema } from "../session/setup";
 import { forgetGame, loadGame, saveGame } from "../session/save";
@@ -33,6 +35,8 @@ function LocalGame({ setup }: { setup: Setup }) {
       session.subscribe(() => {
         const { view } = session.getSnapshot();
         if (view?.phase.kind !== "over") return saveGame(setup, session.moves, view?.round ?? 1);
+        // Only the first try of a day counts.
+        if (setup.daily && !dailyResult(loadRecord(), setup.daily)) countGame(setup.daily, session.moves);
         remember(view, setup);
         const { winner } = view.phase;
         const { at } = archive(setup, session.moves, { winner, rounds: view.round });

@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { describeLook } from "../scene/people";
 import { dailyResult, dailySetup, dailyStreak, dateOf, dayOf, monthOf } from "../session/daily";
+import { loadStats } from "../session/dailyStats";
+import type { DailyStats } from "../session/protocol";
 import type { GameRecord } from "../session/record";
 import { loadRecord } from "../session/record";
 import { brag, sentence } from "../session/summary";
 import { Button } from "../ui/Button";
+import { DailyChart } from "../ui/DailyChart";
 import { Icon } from "../ui/Icon";
 import { PageHeader } from "../ui/PageHeader";
 import { portraitSrc } from "../ui/Portrait";
@@ -26,6 +29,15 @@ export default function Daily() {
   const others = setup.seats.filter((seat) => seat !== me);
   const result = dailyResult(record, today);
   const days = dailyStreak(record, today);
+  const [stats, setStats] = useState<DailyStats | null>(null);
+  const played = result !== null;
+  useEffect(() => {
+    // Knowing how others did would give the day away, so first play.
+    if (!played) return;
+    const request = new AbortController();
+    void loadStats(today, request.signal).then(setStats);
+    return () => request.abort();
+  }, [today, played]);
 
   return (
     <main className="mx-auto grid max-w-3xl content-start gap-6 px-4 py-6">
@@ -91,6 +103,8 @@ export default function Daily() {
           <output className="sr-only">{copied && "The result is copied."}</output>
         </div>
       </section>
+
+      {result && stats && stats.played > 0 && <DailyChart stats={stats} mine={result.won ? result.rounds : null} />}
 
       <Month today={today} record={record}>
         {days > 1 && <p className="mt-3 text-center text-xl font-semibold">{days} days in a row</p>}
