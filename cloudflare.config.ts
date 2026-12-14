@@ -7,8 +7,9 @@ export default defineConfig({
     name,
     entrypoint: "./worker/index.ts",
     compatibilityDate: "2026-12-01",
-    assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/api/*"] },
+    assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/", "/api/*", "/daily", "/room/*"] },
     env: {
+      ASSETS: bindings.assets(),
       ROOM: bindings.durableObject({ worker: name, exportName: "Room" }),
       NEW_ROOMS: bindings.rateLimit({ namespace: "2023", simple: { limit: 10, period: 60 } }),
       DAILY: bindings.durableObject({ worker: name, exportName: "DailyCount" }),

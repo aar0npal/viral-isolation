@@ -3,12 +3,14 @@ import { CODE_ALPHABET, CODE_LENGTH, ROOM_CODE } from "../src/session/protocol";
 import { moveSchema } from "../src/session/setup";
 import type { DailyCount } from "./daily";
 import { isToday, judge } from "./judge";
+import { invitation } from "./preview";
 import type { Room } from "./room";
 
 export { DailyCount } from "./daily";
 export { Room } from "./room";
 
 export interface Env {
+  ASSETS: Fetcher;
   ROOM: DurableObjectNamespace<Room>;
   NEW_ROOMS: RateLimit;
   DAILY: DurableObjectNamespace<DailyCount>;
@@ -63,9 +65,25 @@ async function daily(request: Request, env: Env, day: string): Promise<Response>
   return Response.json(await count.add(verdict), { status: 201 });
 }
 
+const set = (value: string) => ({ element: (tag: Element) => void tag.setAttribute("content", value) });
+
+/** The app, with link previews that fit the page. Chats want full addresses for pictures. */
+async function page(request: Request, env: Env): Promise<Response> {
+  const { origin, pathname } = new URL(request.url);
+  const response = await env.ASSETS.fetch(request);
+  if (!response.headers.get("Content-Type")?.startsWith("text/html")) return response;
+  const words = invitation(pathname);
+  const rewriter = new HTMLRewriter().on('meta[property="og:image"]', set(`${origin}/preview.jpg`));
+  if (words) {
+    rewriter.on('meta[property="og:title"]', set(words.title)).on('meta[property="og:description"]', set(words.text));
+  }
+  return rewriter.transform(response);
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (!pathname.startsWith("/api/")) return page(request, env);
     if (pathname === "/api/rooms") {
       return request.method === "POST" ? createRoom(request, env) : problem(405, "Use POST to create a room.");
     }
