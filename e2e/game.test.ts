@@ -25,6 +25,35 @@ test(
   PATIENCE_MS,
 );
 
+test(
+  "two friends meet in a room, and a third may watch",
+  async () => {
+    const host = await browser.visit("/online");
+    await host.page.getByLabel("Your name").fill("Ann");
+    await host.page.getByRole("button", { name: "Open a room" }).click();
+    await host.page.waitForURL(/\/room\//);
+    const room = new URL(host.page.url()).pathname;
+
+    const enter = async (name: string) => {
+      const guest = await browser.visit(room);
+      await guest.page.getByLabel(/your friends call you/).fill(name);
+      await guest.page.getByRole("button", { name: "Go in" }).click();
+      return guest;
+    };
+    const friend = await enter("Ben");
+    await friend.page.getByText("Waiting for the host").waitFor();
+    await host.page.getByRole("button", { name: "Add a bot" }).click();
+    await host.page.getByRole("button", { name: "Start game" }).click();
+    const seats = (page: typeof host.page) => page.getByRole("list", { name: "Turn order" }).getByRole("listitem");
+    await seats(friend.page).nth(2).waitFor({ timeout: PATIENCE_MS });
+
+    const late = await enter("Cleo");
+    await late.page.getByText("1 watching").waitFor({ timeout: PATIENCE_MS });
+    expect([...host.errors, ...friend.errors, ...late.errors]).toEqual([]);
+  },
+  2 * PATIENCE_MS,
+);
+
 const PAGES = ["/new", "/daily", "/story", "/online", "/games", "/companion", "/rules", "/print", "/no-such-page"];
 test.each(PAGES)(
   "%s opens and fits a phone",
