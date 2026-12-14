@@ -110,6 +110,13 @@ export interface LobbyState {
   limit: TimeLimit;
 }
 
+/** How one daily game went for everybody who finished it. */
+export interface DailyStats {
+  played: number;
+  /** How many people won in each number of rounds, fastest first. */
+  wins: { rounds: number; games: number }[];
+}
+
 /** Somebody the table waits for. */
 export interface TimeLeft {
   who: PlayerId;

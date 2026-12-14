@@ -19,5 +19,5 @@
     "noEmit": true
   },
   "include": ["src", "worker", "e2e", "scripts", "vite.config.ts"],
-  "exclude": ["worker/index.ts", "worker/room.ts"]
+  "exclude": ["worker/index.ts", "worker/room.ts", "worker/daily.ts"]
 }

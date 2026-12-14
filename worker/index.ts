@@ -1,11 +1,18 @@
+import * as z from "zod";
 import { CODE_ALPHABET, CODE_LENGTH, ROOM_CODE } from "../src/session/protocol";
+import { moveSchema } from "../src/session/setup";
+import type { DailyCount } from "./daily";
+import { isToday, judge } from "./judge";
 import type { Room } from "./room";
 
+export { DailyCount } from "./daily";
 export { Room } from "./room";
 
 export interface Env {
   ROOM: DurableObjectNamespace<Room>;
   NEW_ROOMS: RateLimit;
+  DAILY: DurableObjectNamespace<DailyCount>;
+  COUNTED_GAMES: RateLimit;
 }
 
 const problem = (status: number, error: string) => Response.json({ error }, { status });
@@ -16,15 +23,44 @@ function randomCode(): string {
   return Array.from(bytes, (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join("");
 }
 
-async function createRoom(request: Request, env: Env): Promise<Response> {
+/** False when this visitor asks too often. */
+async function mayPass(request: Request, limiter: RateLimit): Promise<boolean> {
   const visitor = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const { success } = await env.NEW_ROOMS.limit({ key: visitor });
-  if (!success) return problem(429, "Too many new rooms. Wait a minute, then try again.");
+  return (await limiter.limit({ key: visitor })).success;
+}
+
+async function createRoom(request: Request, env: Env): Promise<Response> {
+  if (!(await mayPass(request, env.NEW_ROOMS)))
+    return problem(429, "Too many new rooms. Wait a minute, then try again.");
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = randomCode();
     if (await env.ROOM.getByName(code).create(code)) return Response.json({ code }, { status: 201 });
   }
   return problem(503, "No free room codes. Try again.");
+}
+
+/** The first daily game this server counted. */
+const FIRST_DAY = "2026-12-01";
+/** Far more than any real game needs. */
+const MOST_BYTES = 200_000;
+const finishedGame = z.object({ moves: z.array(moveSchema).max(3000) });
+
+async function daily(request: Request, env: Env, day: string): Promise<Response> {
+  const count = env.DAILY.getByName(day);
+  if (request.method === "GET") {
+    if (day < FIRST_DAY || (day > new Date().toISOString() && !isToday(day, Date.now())))
+      return problem(404, "Nobody has played that day.");
+    return Response.json(await count.stats());
+  }
+  if (request.method !== "POST") return problem(405, "Use GET or POST.");
+  if (!isToday(day, Date.now())) return problem(409, "That day is over.");
+  if (Number(request.headers.get("Content-Length") ?? Infinity) > MOST_BYTES)
+    return problem(413, "That game is too long.");
+  if (!(await mayPass(request, env.COUNTED_GAMES))) return problem(429, "Too many games. Wait a minute.");
+  const game = finishedGame.safeParse(await request.json().catch(() => null));
+  const verdict = game.success ? judge(day, game.data.moves) : null;
+  if (!verdict) return problem(422, "That is not a finished daily game.");
+  return Response.json(await count.add(verdict), { status: 201 });
 }
 
 export default {
@@ -33,6 +69,8 @@ export default {
     if (pathname === "/api/rooms") {
       return request.method === "POST" ? createRoom(request, env) : problem(405, "Use POST to create a room.");
     }
+    const day = /^\/api\/daily\/(\d{4}-\d\d-\d\d)$/.exec(pathname)?.[1];
+    if (day) return daily(request, env, day);
     const code = /^\/api\/rooms\/([^/]+)\/ws$/.exec(pathname)?.[1]?.toUpperCase();
     if (!code) return problem(404, "Not found.");
     if (!ROOM_CODE.test(code)) return problem(400, "That is not a room code.");
