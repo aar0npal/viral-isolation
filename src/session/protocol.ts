@@ -1,6 +1,7 @@
 import * as z from "zod";
 import type { Action, BotLevel, GameView, HouseRules, LogEntry, PlayerId } from "../engine";
 import { BOT_LEVELS, ITEM_IDS, SKILL_IDS } from "../engine";
+import type { SavedGame } from "./setup";
 import type { ShoutId } from "./shouts";
 import { SHOUT_IDS } from "./shouts";
 
@@ -128,7 +129,14 @@ export type ServerMessage =
   /** `seat` is null for somebody who only watches. */
   | { type: "welcome"; seat: PlayerId | null; token: string | null }
   | { type: "lobby"; lobby: LobbyState }
-  /** `log` holds only what is new since the last view on this connection. */
-  | { type: "view"; view: Omit<GameView, "log">; log: LogEntry[]; acting: PlayerId | null; clock: TimeLeft | null }
+  /** `log` holds only what is new since the last view on this connection. `game` comes with the end, for a replay. */
+  | {
+      type: "view";
+      view: Omit<GameView, "log">;
+      log: LogEntry[];
+      acting: PlayerId | null;
+      clock: TimeLeft | null;
+      game?: SavedGame;
+    }
   | { type: "shout"; who: PlayerId; shout: ShoutId }
   | { type: "notice"; text: string };

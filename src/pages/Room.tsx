@@ -1,9 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
+import type { GameView } from "../engine";
 import { GameScreen } from "../hud/GameScreen";
 import { useSnapshot } from "../hud/useSession";
+import { archive } from "../session/archive";
 import { remember } from "../session/record";
 import { OnlineSession } from "../session/online";
+import type { SavedGame } from "../session/setup";
 import { NAME_LENGTH, ROOM_CODE } from "../session/protocol";
 import { Lobby } from "../setup/Lobby";
 import { Button, buttonClass } from "../ui/Button";
@@ -60,13 +63,17 @@ function Connection({ code, name }: { code: string; name: string }) {
     return () => session.close();
   }, [session]);
   const { view } = useSnapshot(session);
+  const [replay, setReplay] = useState<string>();
   useEffect(() => {
     let over = false;
     return session.subscribe(() => {
       const { view: latest } = session.getSnapshot();
       const ended = latest?.phase.kind === "over";
       // Every later message repeats the end, and coming back to a finished room shows it again.
-      if (ended && !over && session.sawTheGame) remember(latest);
+      if (ended && !over && session.sawTheGame) {
+        remember(latest);
+        setReplay(file(session.game, latest));
+      }
       over = ended;
     });
   }, [session]);
@@ -79,10 +86,18 @@ function Connection({ code, name }: { code: string; name: string }) {
   if (closed) return <Closed reason={closed} />;
   if (view) {
     const again = lobby?.host === me ? () => session.rematch() : null;
-    return <GameScreen session={session} onAgain={again} onLeave={leave} />;
+    return <GameScreen session={session} replay={replay} onAgain={again} onLeave={leave} />;
   }
   if (!lobby || !me) return <Loading label={`Looking for room ${code}`} />;
   return <Lobby session={session} lobby={lobby} me={me} onLeave={leave} />;
+}
+
+/** Keeps an online game with the others, told from this player's side, and returns where to watch it. */
+function file(game: SavedGame | null, { viewer, round, phase }: GameView) {
+  if (!game || phase.kind !== "over") return undefined;
+  const seats = game.seats.map((seat) => ({ ...seat, bot: seat.id !== viewer }));
+  const { at } = archive({ ...game, seats }, game.moves, { winner: phase.winner, rounds: round });
+  return `/replay/${at}`;
 }
 
 const Closed = ({ reason }: { reason: string }) => (

@@ -3,6 +3,7 @@ import type { ClientMessage, LobbyState, ServerMessage, TimeLeft } from "./proto
 import { CLOSE, PING, PONG } from "./protocol";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
+import type { SavedGame } from "./setup";
 import type { ShoutId } from "./shouts";
 import { SHOUT_LASTS_MS, SHOUTS } from "./shouts";
 
@@ -60,6 +61,8 @@ export class OnlineSession implements Session {
   sawTheGame = false;
   /** The story so far. The server sends each entry once per connection. */
   #log: LogEntry[] = [];
+  /** The finished game, once the server tells it. */
+  game: SavedGame | null = null;
   #shouts = 0;
   #done = false;
 
@@ -194,6 +197,7 @@ export class OnlineSession implements Session {
       case "view":
         this.#log = [...this.#log, ...message.log];
         if (message.view.phase.kind !== "over") this.sawTheGame = true;
+        this.game = message.game ?? null;
         return this.#store.update({
           view: { ...message.view, log: this.#log },
           acting: message.acting,
