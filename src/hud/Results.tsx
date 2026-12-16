@@ -64,7 +64,7 @@ export function Results({ view, replay, setup, onAgain, waiting, onLeave }: Resu
       className="animate-fade bg-night absolute inset-0 z-20 overflow-y-auto lg:grid lg:grid-cols-2 short:grid short:grid-cols-2"
     >
       <div
-        className={`relative h-[38dvh] lg:h-auto short:sticky short:top-0 short:h-dvh ${viralWon ? "bg-[#1d2a1b]" : "bg-[#1c2230]"}`}
+        className={`relative h-[38dvh] lg:sticky lg:top-0 lg:h-dvh short:sticky short:top-0 short:h-dvh ${viralWon ? "bg-[#1d2a1b]" : "bg-[#1c2230]"}`}
       >
         <Suspense fallback={null}>
           <CharacterStage role={star.role} look={star.look} hat={star.hat} />
