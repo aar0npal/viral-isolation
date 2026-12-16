@@ -3,6 +3,7 @@ import { createGame } from "../src/engine";
 import {
   addBot,
   addPerson,
+  countWins,
   createLobby,
   pick,
   publicLobby,
@@ -94,10 +95,21 @@ describe("lobby", () => {
       look: 1,
       hat: "cap",
       bot: false,
+      wins: 0,
       connected: true,
     });
     pick(lobby, "ann", { type: "pick", hat: null });
     expect(lobby.seats[0]!.hat).toBeUndefined();
+  });
+
+  test("keeps score for the table until people leave", () => {
+    const lobby = room("ann", "ben");
+    addBot(lobby, "ann", "z");
+    const state = createGame(seatsToStart(lobby, "ann"), 1);
+    state.phase = { kind: "over", winner: "viral" };
+    countWins(lobby, state);
+    countWins(lobby, state);
+    expect(lobby.seats.map((seat) => seat.wins)).toEqual([0, 0, 2]);
   });
 
   test("only the host changes the house rules", () => {

@@ -1,5 +1,5 @@
-import type { BotLevel, HouseRules, Seat } from "../src/engine";
-import { MAX_SURVIVORS, MIN_SURVIVORS } from "../src/engine";
+import type { BotLevel, GameState, HouseRules, Seat } from "../src/engine";
+import { hasWon, MAX_SURVIVORS, MIN_SURVIVORS } from "../src/engine";
 import type { ClientMessage, LobbyState, TimeLimit } from "../src/session/protocol";
 import { LOOKS, NAME_LENGTH } from "../src/session/protocol";
 
@@ -8,6 +8,7 @@ import { LOOKS, NAME_LENGTH } from "../src/session/protocol";
 export interface RoomSeat extends Seat {
   /** Secret that proves a returning browser owns this seat. Null for bots. */
   token: string | null;
+  wins: number;
 }
 
 export interface Lobby {
@@ -62,7 +63,7 @@ function uniqueName(lobby: Lobby, wanted: string, except?: string): string {
 
 export function addPerson(lobby: Lobby, name: string, id: string, token: string): RoomSeat {
   const role = freeRole(lobby, "survivor");
-  const seat = { id, token, bot: false, role, look: freeLook(lobby, role), name: uniqueName(lobby, name) };
+  const seat = { id, token, wins: 0, bot: false, role, look: freeLook(lobby, role), name: uniqueName(lobby, name) };
   lobby.seats.push(seat);
   lobby.host ??= id;
   return seat;
@@ -79,6 +80,7 @@ export function addBot(lobby: Lobby, by: string, id: string) {
   lobby.seats.push({
     id,
     token: null,
+    wins: 0,
     bot: true,
     role,
     look: freeLook(lobby, role),
@@ -156,7 +158,12 @@ export function seatsToStart(lobby: Lobby, by: string): Seat[] {
   if (count(lobby, "survivor") < MIN_SURVIVORS) {
     throw new LobbyError(`You need at least ${MIN_SURVIVORS} survivors. Add bots to fill seats.`);
   }
-  return lobby.seats.map(({ token: _, ...seat }) => seat);
+  return lobby.seats.map(({ token: _, wins: __, ...seat }) => seat);
+}
+
+/** Adds a finished game to the score of the table. */
+export function countWins(lobby: Lobby, state: GameState) {
+  for (const seat of lobby.seats) if (hasWon(state, seat.id)) seat.wins++;
 }
 
 /** What everyone in the room may see. Tokens never leave the server except to their owner. */

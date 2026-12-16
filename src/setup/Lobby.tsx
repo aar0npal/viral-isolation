@@ -178,6 +178,11 @@ function SeatRow({ seat, mine, host, onRemove }: SeatRowProps) {
         </strong>
         <span className="text-bone/75 text-base">{describeLook(seat.role, seat.look).title}</span>
       </p>
+      {seat.wins > 0 && (
+        <span className="bg-gate rounded-full border-2 border-black px-2.5 text-base font-bold whitespace-nowrap text-black">
+          {seat.wins} {seat.wins === 1 ? "win" : "wins"}
+        </span>
+      )}
       <span className="text-bone/75 text-base">{status}</span>
       {onRemove && (
         <button

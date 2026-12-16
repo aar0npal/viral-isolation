@@ -96,6 +96,8 @@ export interface LobbySeat {
   look: number;
   hat?: string | undefined;
   bot: boolean;
+  /** Games won at this table. */
+  wins: number;
   connected: boolean;
 }
 

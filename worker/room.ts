@@ -12,6 +12,7 @@ import type { Lobby, RoomSeat } from "./lobby";
 import {
   addBot,
   addPerson,
+  countWins,
   createLobby,
   LobbyError,
   passHost,
@@ -359,6 +360,7 @@ function move(room: RoomData, by: string, action: Action) {
   if (!room.state || !room.game) throw new LobbyError("The game has not started.");
   room.state = applyAction(room.state, by, action);
   room.game.moves.push({ by, action });
+  if (room.state.phase.kind === "over") countWins(room.lobby, room.state);
 }
 
 /** The next bot to move, or the person a bot moves for because they ran out of time. */
