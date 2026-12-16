@@ -12,6 +12,8 @@ const settingsSchema = z.object({
   shake: z.boolean().default(false),
   /** Reads events aloud. */
   narrate: z.boolean().default(false),
+  /** Sends a note when it is your turn and you look at something else. */
+  notify: z.boolean().default(false),
   autoRoll: z.boolean().default(false),
   nameTags: z.boolean().default(false),
   textSize: z.enum(["normal", "large", "largest"]).default("normal"),
@@ -42,6 +44,7 @@ const DEFAULTS: Settings = {
   captions: false,
   narrate: false,
   shake: false,
+  notify: false,
   autoRoll: false,
   nameTags: false,
   textSize: "normal",

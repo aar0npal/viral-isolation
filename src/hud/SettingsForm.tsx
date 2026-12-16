@@ -6,6 +6,7 @@ import { Icon } from "../ui/Icon";
 import { useInstall } from "../ui/install";
 import { Segmented } from "../ui/Segmented";
 import { Dice } from "../ui/Dice";
+import { allowNotes, canNotify } from "../ui/notify";
 import { allowShaking, canShake } from "../ui/shake";
 import { buzz, changeSettings, DICE, useSettings } from "../ui/settings";
 
@@ -19,6 +20,7 @@ export function SettingsForm() {
   const {
     speed,
     vibrate,
+    notify,
     captions,
     narrate,
     shake,
@@ -104,6 +106,13 @@ export function SettingsForm() {
             value={autoRoll}
             onChange={(on) => changeSettings({ autoRoll: on })}
           />
+          {canNotify && (
+            <Check
+              label="Send me a note when it is my turn and I am in another tab"
+              value={notify}
+              onChange={async (on) => changeSettings({ notify: on && (await allowNotes()) })}
+            />
+          )}
           {canShake && (
             <Check
               label="Shake the phone to roll"

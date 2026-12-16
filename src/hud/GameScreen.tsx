@@ -44,6 +44,7 @@ import { TurnCard } from "./TurnCard";
 import { TurnStatus } from "./TurnStatus";
 import { useSnapshot, useStory } from "./useSession";
 import { ViewControls } from "./ViewControls";
+import { useCallBack } from "./useCallBack";
 import { useLinger } from "./useLinger";
 import { useRoll } from "./useRoll";
 import { useWakeLock } from "./useWakeLock";
@@ -130,6 +131,7 @@ export function GameScreen({
   const [holder, setHolder] = useState<string | null>(null);
   const { captions, leftHanded } = useSettings();
   useWakeLock();
+  useCallBack(session);
   useShortcut("board", () => setOverview(!overview));
   useShortcut("log", () => setShowLog(!showLog));
 

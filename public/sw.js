@@ -33,6 +33,19 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(FOR_EVER.test(url.pathname) ? cacheFirst(key) : networkFirst(request, key));
 });
 
+// A click on "It is your turn" goes back to the game that sent it.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(goBack(event.notification.data));
+});
+
+async function goBack(path) {
+  const tabs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const tab = tabs.find((client) => new URL(client.url).pathname === path);
+  if (tab) await tab.focus();
+  else await self.clients.openWindow(path);
+}
+
 async function cacheFirst(request) {
   return (await caches.match(request)) ?? save(request, await fetch(request));
 }
