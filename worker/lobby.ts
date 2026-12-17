@@ -1,6 +1,6 @@
 import type { BotLevel, GameState, HouseRules, Seat } from "../src/engine";
 import { hasWon, MAX_SURVIVORS, MIN_SURVIVORS } from "../src/engine";
-import type { ClientMessage, LobbyState, TimeLimit } from "../src/session/protocol";
+import type { ClientMessage, LobbyState, OpenTable, TimeLimit } from "../src/session/protocol";
 import { LOOKS, NAME_LENGTH } from "../src/session/protocol";
 
 /** Lobby rules, free of any Workers API so they run in plain unit tests. */
@@ -18,6 +18,7 @@ export interface Lobby {
   rules: HouseRules;
   level: BotLevel;
   limit: TimeLimit;
+  open: boolean;
 }
 
 export class LobbyError extends Error {
@@ -33,6 +34,7 @@ export const createLobby = (code: string): Lobby => ({
   rules: {},
   level: "sharp",
   limit: 120,
+  open: false,
 });
 
 const count = (lobby: Lobby, role: Seat["role"]) => lobby.seats.filter((seat) => seat.role === role).length;
@@ -117,11 +119,16 @@ export function pick(lobby: Lobby, by: string, change: Extract<ClientMessage, { 
 }
 
 /** Changes how the table plays. */
-export function setTable(lobby: Lobby, by: string, { rules, level, limit }: Extract<ClientMessage, { type: "table" }>) {
+export function setTable(
+  lobby: Lobby,
+  by: string,
+  { rules, level, limit, open }: Extract<ClientMessage, { type: "table" }>,
+) {
   requireHost(lobby, by);
   if (rules) lobby.rules = rules;
   if (level) lobby.level = level;
   if (limit !== undefined) lobby.limit = limit;
+  if (open !== undefined) lobby.open = open;
 }
 
 function changeRole(lobby: Lobby, seat: RoomSeat, role: Seat["role"]) {
@@ -166,6 +173,13 @@ export function countWins(lobby: Lobby, state: GameState) {
   for (const seat of lobby.seats) if (hasWon(state, seat.id)) seat.wins++;
 }
 
+/** How this room looks to strangers. Null when they should not see it. */
+export function listing(lobby: Lobby, started: boolean): OpenTable | null {
+  const people = lobby.seats.filter((seat) => !seat.bot).length;
+  const seats = MAX_SURVIVORS + 1 - lobby.seats.length;
+  return lobby.open && !started && people > 0 && seats > 0 ? { code: lobby.code, people, seats } : null;
+}
+
 /** What everyone in the room may see. Tokens never leave the server except to their owner. */
 export const publicLobby = (
   lobby: Lobby,
@@ -178,5 +192,6 @@ export const publicLobby = (
   rules: lobby.rules,
   level: lobby.level,
   limit: lobby.limit,
+  open: lobby.open,
   seats: lobby.seats.map(({ token: _, ...seat }) => ({ ...seat, connected: seat.bot || isConnected(seat.id) })),
 });

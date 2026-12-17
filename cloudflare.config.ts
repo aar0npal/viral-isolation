@@ -14,9 +14,11 @@ export default defineConfig({
       NEW_ROOMS: bindings.rateLimit({ namespace: "2023", simple: { limit: 10, period: 60 } }),
       DAILY: bindings.durableObject({ worker: name, exportName: "DailyCount" }),
       COUNTED_GAMES: bindings.rateLimit({ namespace: "2024", simple: { limit: 5, period: 60 } }),
+      TABLES: bindings.durableObject({ worker: name, exportName: "Tables" }),
     },
     exports: {
       Room: exports.durableObject({ storage: "sqlite" }),
+      Tables: exports.durableObject({ storage: "sqlite" }),
       DailyCount: exports.durableObject({ storage: "sqlite" }),
     },
   },

@@ -61,6 +61,7 @@ const lobby = (started: boolean): LobbyState => ({
   rules: {},
   level: "sharp",
   limit: 120,
+  open: false,
 });
 
 function join() {

@@ -1,5 +1,5 @@
 import type { Action, LogEntry, PlayerId } from "../engine";
-import type { ClientMessage, LobbyState, ServerMessage, TimeLeft } from "./protocol";
+import type { ClientMessage, LobbyState, OpenTable, ServerMessage, TimeLeft } from "./protocol";
 import { CLOSE, PING, PONG } from "./protocol";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
@@ -42,6 +42,16 @@ export async function createRoom(): Promise<string> {
   if (response?.status === 429) throw new Error("Too many new rooms. Wait a minute, then try again.");
   if (!response?.ok) throw new Error("Could not reach the server. Check your connection and try again.");
   return ((await response.json()) as { code: string }).code;
+}
+
+/** The rooms that anybody may join. Null when the server cannot say. */
+export async function loadTables(signal: AbortSignal): Promise<OpenTable[] | null> {
+  try {
+    const response = await fetch("/api/tables", { signal });
+    return response.ok ? ((await response.json()) as OpenTable[]) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** A seat in an online room. Before the game starts, use `getLobby` and the lobby methods. */

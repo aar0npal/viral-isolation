@@ -6,6 +6,8 @@ import { CLOSE, clientMessageSchema, MAX_MESSAGE_LENGTH, PING, PONG } from "../s
 import type { SavedGame } from "../src/session/setup";
 import type { ShoutId } from "../src/session/shouts";
 import { SHOUT_REST_MS } from "../src/session/shouts";
+import type { Env } from "./index";
+import { ALL_TABLES } from "./tables";
 import type { Clock } from "./clock";
 import { ring, wind } from "./clock";
 import type { Lobby, RoomSeat } from "./lobby";
@@ -14,6 +16,7 @@ import {
   addPerson,
   countWins,
   createLobby,
+  listing,
   LobbyError,
   passHost,
   pick,
@@ -44,12 +47,12 @@ interface RoomData {
 }
 
 /** One room. The object is the referee: browsers send intentions and get back only what they may see. */
-export class Room extends DurableObject {
+export class Room extends DurableObject<Env> {
   #room: RoomData | null;
   /** The lobby each socket saw last. Lost while the object sleeps, which only costs one extra message. */
   #seen = new WeakMap<WebSocket, string>();
 
-  constructor(ctx: DurableObjectState, env: object) {
+  constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.#room = ctx.storage.kv.get<RoomData>("room") ?? null;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
@@ -337,6 +340,16 @@ export class Room extends DurableObject {
     }
   }
 
+  /** Tells the list of open tables when this room starts or stops looking for people. */
+  async #announce({ lobby, state }: RoomData) {
+    const table = listing(lobby, state !== null);
+    const said = JSON.stringify(table);
+    if (said === (this.ctx.storage.kv.get<string>("listing") ?? "null")) return;
+    const tables = this.env.TABLES.getByName(ALL_TABLES);
+    await (table ? tables.show(table) : tables.hide(lobby.code));
+    this.ctx.storage.kv.put("listing", said);
+  }
+
   /** Stores the room and sets the one alarm to whatever is due next. */
   async #save() {
     const room = this.#room;
@@ -352,6 +365,7 @@ export class Room extends DurableObject {
     if (room.botAt !== null) due.push(room.botAt);
     if (room.clock?.at != null) due.push(room.clock.at);
     await this.ctx.storage.setAlarm(Math.max(now, Math.min(...due)));
+    await this.#announce(room);
   }
 }
 

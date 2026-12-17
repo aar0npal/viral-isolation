@@ -2,6 +2,7 @@ import type { SubmitEvent } from "react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { createRoom, heldRoom } from "../session/online";
+import { OpenTables } from "../setup/OpenTables";
 import { CODE_LENGTH, NAME_LENGTH, ROOM_CODE } from "../session/protocol";
 import { Button, buttonClass } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -100,6 +101,7 @@ export default function Online() {
           </Button>
         </form>
       </div>
+      <OpenTables onJoin={nameless ? null : enter} />
       <p role="alert" className="min-h-7 text-xl text-[#ff8a86]">
         {error}
       </p>

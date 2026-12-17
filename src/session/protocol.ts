@@ -79,6 +79,7 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     rules: rulesSchema.optional(),
     level: z.enum(BOT_LEVELS).optional(),
     limit: z.literal(TIME_LIMITS).optional(),
+    open: z.boolean().optional(),
   }),
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("action"), action: actionSchema }),
@@ -111,6 +112,16 @@ export interface LobbyState {
   rules: HouseRules;
   level: BotLevel;
   limit: TimeLimit;
+  /** Strangers may find this room. */
+  open: boolean;
+}
+
+/** A room that anybody may join. */
+export interface OpenTable {
+  code: string;
+  people: number;
+  /** Seats a newcomer could take. */
+  seats: number;
 }
 
 /** How one daily game went for everybody who finished it. */

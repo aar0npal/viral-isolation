@@ -6,6 +6,7 @@ import { describeLook } from "../scene/people";
 import type { OnlineSession } from "../session/online";
 import type { LobbySeat, LobbyState } from "../session/protocol";
 import { Button } from "../ui/Button";
+import { Check } from "../ui/Check";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
@@ -96,6 +97,7 @@ export function Lobby({ session, lobby, me, onLeave }: LobbyProps) {
             {people < lobby.seats.length && (
               <BotLevels level={lobby.level} onChange={(level) => session.setTable({ level })} />
             )}
+            <Check label="Anybody may join" value={lobby.open} onChange={(open) => session.setTable({ open })} />
             {people > 1 && <TimeLimits limit={lobby.limit} onChange={(limit) => session.setTable({ limit })} />}
             <HouseRulesForm rules={lobby.rules} onChange={(rules) => session.setTable({ rules })} />
             <Button

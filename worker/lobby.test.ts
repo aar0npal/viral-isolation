@@ -5,6 +5,7 @@ import {
   addPerson,
   countWins,
   createLobby,
+  listing,
   pick,
   publicLobby,
   removePerson,
@@ -110,6 +111,16 @@ describe("lobby", () => {
     countWins(lobby, state);
     countWins(lobby, state);
     expect(lobby.seats.map((seat) => seat.wins)).toEqual([0, 0, 2]);
+  });
+
+  test("strangers see an open table while it has a seat", () => {
+    const lobby = room("ann");
+    expect(listing(lobby, false)).toBeNull();
+    setTable(lobby, "ann", { type: "table", open: true });
+    expect(listing(lobby, false)).toEqual({ code: "ABCD", people: 1, seats: 4 });
+    expect(listing(lobby, true)).toBeNull();
+    for (const bot of ["w", "x", "y", "z"]) addBot(lobby, "ann", bot);
+    expect(listing(lobby, false)).toBeNull();
   });
 
   test("only the host changes the house rules", () => {

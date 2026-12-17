@@ -5,9 +5,12 @@ import type { DailyCount } from "./daily";
 import { isToday, judge } from "./judge";
 import { invitation } from "./preview";
 import type { Room } from "./room";
+import type { Tables } from "./tables";
+import { ALL_TABLES } from "./tables";
 
 export { DailyCount } from "./daily";
 export { Room } from "./room";
+export { Tables } from "./tables";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -15,6 +18,7 @@ export interface Env {
   NEW_ROOMS: RateLimit;
   DAILY: DurableObjectNamespace<DailyCount>;
   COUNTED_GAMES: RateLimit;
+  TABLES: DurableObjectNamespace<Tables>;
 }
 
 const problem = (status: number, error: string) => Response.json({ error }, { status });
@@ -87,6 +91,7 @@ export default {
     if (pathname === "/api/rooms") {
       return request.method === "POST" ? createRoom(request, env) : problem(405, "Use POST to create a room.");
     }
+    if (pathname === "/api/tables") return Response.json(await env.TABLES.getByName(ALL_TABLES).list());
     const day = /^\/api\/daily\/(\d{4}-\d\d-\d\d)$/.exec(pathname)?.[1];
     if (day) return daily(request, env, day);
     const code = /^\/api\/rooms\/([^/]+)\/ws$/.exec(pathname)?.[1]?.toUpperCase();
