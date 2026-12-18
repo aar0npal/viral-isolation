@@ -13,6 +13,8 @@ export interface SessionSnapshot {
   shout: Shout | null;
   /** Whom the others wait for, and when a bot moves for them. `at` is null while one does. Online only. */
   clock: { who: PlayerId; at: number | null } | null;
+  /** Players whose line dropped, online only. */
+  away: readonly PlayerId[];
   /** How many people look on, online only. */
   audience: number;
 }
@@ -53,6 +55,7 @@ export class SnapshotStore {
     shout: null,
     audience: 0,
     clock: null,
+    away: [],
   };
   #listeners = new Set<() => void>();
 

@@ -212,6 +212,7 @@ export class OnlineSession implements Session {
           view: { ...message.view, log: this.#log },
           acting: message.acting,
           clock: ends(message.clock),
+          away: message.away,
         });
       case "shout":
         return this.#call(message.who, message.shout);

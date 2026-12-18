@@ -149,6 +149,8 @@ export type ServerMessage =
       log: LogEntry[];
       acting: PlayerId | null;
       clock: TimeLeft | null;
+      /** Players whose line dropped. A bot takes over if they stay away. */
+      away: PlayerId[];
       game?: SavedGame;
     }
   | { type: "shout"; who: PlayerId; shout: ShoutId }

@@ -97,13 +97,13 @@ test("puts the story together from the pieces the server sends", () => {
   }));
   const { log, ...view } = viewFor(createGame(seats, 1), "me");
   socket.hear({ type: "lobby", lobby: lobby(true) });
-  socket.hear({ type: "view", view, log: log.slice(0, 1), acting: null, clock: null });
-  socket.hear({ type: "view", view, log: log.slice(1), acting: "me", clock: null });
+  socket.hear({ type: "view", view, log: log.slice(0, 1), acting: null, clock: null, away: [] });
+  socket.hear({ type: "view", view, log: log.slice(1), acting: "me", clock: null, away: [] });
   expect(session.getSnapshot()).toMatchObject({ acting: "me", view: { log } });
   // A rematch takes everybody back to the lobby and starts a new story.
   socket.hear({ type: "lobby", lobby: lobby(false) });
   expect(session.getSnapshot().view).toBeNull();
-  socket.hear({ type: "view", view, log, acting: null, clock: null });
+  socket.hear({ type: "view", view, log, acting: null, clock: null, away: [] });
   expect(session.getSnapshot().view!.log).toEqual(log);
   session.close();
 });

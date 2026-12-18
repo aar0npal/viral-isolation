@@ -110,7 +110,7 @@ export function GameScreen({
   setup,
   paths,
 }: GameScreenProps) {
-  const { view, acting, notice, connected, shout, audience, clock } = useSnapshot(session);
+  const { view, acting, notice, connected, shout, audience, clock, away } = useSnapshot(session);
   const story = useStory(session);
   const banner = story?.entry;
   const { walking, walk } = useWalk(session);
@@ -226,7 +226,7 @@ export function GameScreen({
       <div className={photo ? "hidden" : "contents"}>
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
           <div className="pointer-events-auto grid gap-2">
-            <TurnBar view={view} shout={shout} onFocus={inspect} />
+            <TurnBar view={view} shout={shout} away={away} onFocus={inspect} />
             <RoundLine view={view} secret={mustPass} audience={audience} />
             {!inspected && !showLog && loading === "no" && (
               <div className="max-sm:mt-15">

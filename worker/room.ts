@@ -334,6 +334,7 @@ export class Room extends DurableObject<Env> {
         log: fresh,
         acting: seat && actors(state).includes(seat) ? seat : null,
         clock: timeLeft(room.clock),
+        away: Object.keys(room.grace),
         ...(state.phase.kind === "over" && game && { game }),
       });
       if (fresh.length > 0) socket.serializeAttachment({ ...tie, heard: fresh.at(-1)!.id } satisfies Tie);
