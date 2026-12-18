@@ -269,7 +269,9 @@ export function GameScreen({
         </header>
 
         {loading === "no" && view.phase.kind !== "over" && (
-          <div className="pointer-events-none absolute inset-x-0 top-28 flex justify-center px-3 sm:top-3 sm:max-lg:top-25">
+          <div
+            className={`pointer-events-none absolute inset-x-0 top-28 flex justify-center px-3 sm:top-3 ${view.order.length > 3 ? "sm:max-[96rem]:top-25" : "sm:max-lg:top-25"}`}
+          >
             {!mustPass && <TurnStatus view={view} me={me} shared={shared} clock={clock} />}
           </div>
         )}
