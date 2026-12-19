@@ -73,6 +73,7 @@ const vary = (value: number, amount = 0.15) => value * (1 + (Math.random() * 2 -
 /** Every sound that is not one of the team's recordings. */
 export const SYNTH = {
   click: (m) => tone(m, { freq: 520, to: 320, length: 0.05, gain: 0.08, type: "triangle" }),
+  tick: (m) => tone(m, { freq: 1500, to: 1150, length: 0.035, gain: 0.16, type: "triangle" }),
   dice: (m) => {
     for (let i = 0; i < 9; i++) {
       const at = i * 0.055 + Math.random() * 0.03;

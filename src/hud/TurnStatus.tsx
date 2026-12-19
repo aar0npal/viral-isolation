@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { sfx } from "../audio/audio";
 import type { GameView, Player } from "../engine";
 import { currentPlayer, isSurvivor, legalSteps } from "../engine";
 import type { SessionSnapshot } from "../session/session";
@@ -6,6 +8,7 @@ import { useTimeLeft } from "./useTimeLeft";
 
 /** Nobody likes a clock over their shoulder, so it only shows near the end. */
 const SHOW_BELOW_S = 30;
+const TICK_BELOW_S = 10;
 
 function advice(view: GameView, me: Player): string {
   const { phase } = view;
@@ -40,6 +43,10 @@ interface TurnStatusProps {
 export function TurnStatus({ view, me, shared, clock }: TurnStatusProps) {
   const seconds = useTimeLeft(clock?.at ?? null);
   const late = seconds !== null && seconds <= SHOW_BELOW_S;
+  const hurry = me !== null && seconds !== null && seconds > 0 && seconds <= TICK_BELOW_S ? seconds : null;
+  useEffect(() => {
+    if (hurry !== null) sfx.play("tick");
+  }, [hurry]);
   const botPlays = clock !== null && clock.at === null;
 
   if (!me)
