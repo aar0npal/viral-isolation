@@ -8,9 +8,15 @@ now playable on screen, and the companion is still here for anyone with the real
 
 ![A game in progress](./screenshots/game.jpg)
 
+| ![The menu](./screenshots/menu.jpg) | ![An online room](./screenshots/room.jpg) |
+| ----------------------------------- | ----------------------------------------- |
+
 ## Ways to play
 
-- **Play now.** Any mix of people and bots on one screen.
+- **Play now.** Any mix of people and bots on one screen, with or without a connection.
+- **Play online.** Open a room, share its code, link or QR code, and play on your own screens. Latecomers can watch.
+- **Story.** Eight chapters with their own rules and three stars each.
+- **Daily game.** The same village, cards and dice for everybody, once a day.
 - **I have the board.** The original companion: turn order, houses, events, skill points and results.
 
 ## Run it
@@ -19,8 +25,9 @@ You need [Bun](https://bun.sh).
 
 ```sh
 bun install
-bun run dev     # the game, at localhost:5173
+bun run dev     # game and server together
 bun run check   # types, lint, formatting and tests
+bun run build && bun run e2e   # plays the built game in your Chrome
 ```
 
 ## How it is built
@@ -31,16 +38,27 @@ bun run check   # types, lint, formatting and tests
 | `src/engine`    | Every rule, as one pure function: `applyAction(state, player, action)`. Bots too. |
 | `src/scene`     | The 3D village. Every model is built in code, over the team's own painted board.  |
 | `src/hud`       | Cards, dice, skills, log and results                                              |
-| `src/session`   | Runs a local game: people share the screen, bots fill the other seats             |
+| `src/session`   | A local game, a replay and an online room behind one interface                    |
 | `src/audio`     | The team's event sounds, plus effects and ambience synthesized with Web Audio     |
 | `src/companion` | The mode for people with the physical board                                       |
+| `worker`        | The Cloudflare Worker: online rooms, open tables and the count of daily games     |
 
-People and bots share the same engine, so nobody can make an illegal move. Each player only sees what they are allowed to
+People, bots and the server share the same engine, so nobody can make an illegal move. Each player only sees what they are allowed to
 see.
 
 [`docs/architecture.md`](docs/architecture.md) explains how these fit together, and where to add things.
 
 `bun scripts/assets.ts` rebuilds the web images from the original art, which is kept outside the repository.
+
+## Deploy
+
+The app is one Cloudflare Worker with static assets, managed with the
+[`cf` CLI](https://www.npmjs.com/package/cf).
+
+```sh
+bunx cf auth login
+bun run deploy
+```
 
 ## The 2023 version
 
