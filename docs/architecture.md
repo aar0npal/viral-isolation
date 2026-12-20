@@ -39,6 +39,28 @@ houses. Components only ever get a `GameView`. A mistake in the interface can lo
 | --------------- | --------------------------------------------- |
 | `LocalSession`  | People at this screen, and bots on a timer    |
 | `ReplaySession` | A finished game, which can jump to any moment |
+| `OnlineSession` | A WebSocket to a room on the server           |
+
+## The server is a referee
+
+`worker` is one Cloudflare Worker. It serves the built game, and answers `/api/*` with the help of Durable Objects:
+small programs with their own storage, of which exactly one exists for each name.
+
+| Object       | One for each | What it does                                                            |
+| ------------ | ------------ | ----------------------------------------------------------------------- |
+| `Room`       | room code    | Runs the game with the same engine, moves the bots and keeps the clock  |
+| `DailyCount` | day          | Plays a finished daily game again, and counts the result if it was real |
+| `Tables`     | (only one)   | Lists the rooms that anybody may join                                   |
+
+Browsers send intentions ("roll", "step to n42"), never results. The room checks each one with `applyAction` and sends
+everybody their own `viewFor`. So a changed browser can neither cheat nor peek.
+
+A room sleeps between messages and costs nothing while people think. What a socket must remember through that sleep (whose
+it is, which log entries it has) lives in its attachment. Everything timed shares the object's one alarm: bot moves,
+the turn clock, the 20 seconds before a bot takes over a lost player's seat, and the clean-up of empty rooms.
+
+The parts without any Cloudflare API (`lobby.ts`, `clock.ts`, `judge.ts`, `preview.ts`) have plain unit tests.
+`e2e/game.test.ts` plays the whole thing in real browsers.
 
 ## The village is code
 
@@ -60,12 +82,13 @@ older version or a damaged file, so `readStored` returns `null` for anything tha
 
 ## Where do I put…
 
-| You want to add | Start in                                                                   |
-| --------------- | -------------------------------------------------------------------------- |
-| A rule          | `src/engine/rules.test.ts`, then `actions.ts` or `turn.ts`                 |
-| An event        | `src/engine/events.ts`; it needs a name, a text, a chance and a sound      |
-| A character     | `src/scene/people.ts`, and a portrait in `public/pieces`                   |
-| A hat           | `src/scene/hats.ts`                                                        |
-| A medal         | `src/session/medals.ts`; it reads the finished game, so no counters needed |
-| A sound         | `src/audio/synth.ts`, with a caption in `captions.ts`                      |
-| A setting       | `src/ui/settings.ts`, with a default so older browsers keep theirs         |
+| You want to add | Start in                                                                     |
+| --------------- | ---------------------------------------------------------------------------- |
+| A rule          | `src/engine/rules.test.ts`, then `actions.ts` or `turn.ts`                   |
+| An event        | `src/engine/events.ts`; it needs a name, a text, a chance and a sound        |
+| A character     | `src/scene/people.ts`, and a portrait in `public/pieces`                     |
+| A hat           | `src/scene/hats.ts`                                                          |
+| A medal         | `src/session/medals.ts`; it reads the finished game, so no counters needed   |
+| A sound         | `src/audio/synth.ts`, with a caption in `captions.ts`                        |
+| A message       | `src/session/protocol.ts`, then `worker/room.ts` and `src/session/online.ts` |
+| A setting       | `src/ui/settings.ts`, with a default so older browsers keep theirs           |
