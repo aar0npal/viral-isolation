@@ -4,6 +4,7 @@ import type { Group } from "three";
 import { sfx } from "../audio/audio";
 import { NODES } from "../board/board";
 import { Snow } from "./Atmosphere";
+import { FairyTree } from "./FairyTree";
 import { model } from "./kit";
 import { once } from "./once";
 import { onGround } from "./terrain";
@@ -96,6 +97,7 @@ export const Winter = () => (
   <>
     <Snow />
     <Snowman />
+    <FairyTree />
     <Inked geometry={buildParcels()} fine />
   </>
 );
