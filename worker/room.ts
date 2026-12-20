@@ -163,11 +163,16 @@ export class Room extends DurableObject<Env> {
     if (message.type === "leave") return this.#leave(room, socket, me);
     if (message.type === "action") return this.#act(room, me, message.action);
     if (message.type === "shout") return this.#shout(socket, message.shout);
+    if (message.type === "again") {
+      if (room.state?.phase.kind === "over" && !lobby.again.includes(me)) lobby.again.push(me);
+      return;
+    }
     if (message.type === "rematch") {
       if (lobby.host !== me) throw new LobbyError("Only the host can do that.");
       if (room.state?.phase.kind !== "over") throw new LobbyError("Finish this game first.");
       room.state = null;
       room.game = null;
+      lobby.again = [];
       room.botAt = null;
       for (const seat of lobby.seats.filter((other) => !other.bot && !this.#isConnected(other.id))) {
         delete room.grace[seat.id];

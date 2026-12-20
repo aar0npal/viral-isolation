@@ -19,6 +19,7 @@ export interface Lobby {
   level: BotLevel;
   limit: TimeLimit;
   open: boolean;
+  again: string[];
 }
 
 export class LobbyError extends Error {
@@ -35,6 +36,7 @@ export const createLobby = (code: string): Lobby => ({
   level: "sharp",
   limit: 120,
   open: false,
+  again: [],
 });
 
 const count = (lobby: Lobby, role: Seat["role"]) => lobby.seats.filter((seat) => seat.role === role).length;
@@ -193,5 +195,6 @@ export const publicLobby = (
   level: lobby.level,
   limit: lobby.limit,
   open: lobby.open,
+  again: lobby.again,
   seats: lobby.seats.map(({ token: _, ...seat }) => ({ ...seat, connected: seat.bot || isConnected(seat.id) })),
 });

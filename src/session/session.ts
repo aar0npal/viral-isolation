@@ -15,6 +15,8 @@ export interface SessionSnapshot {
   clock: { who: PlayerId; at: number | null } | null;
   /** Players whose line dropped, online only. */
   away: readonly PlayerId[];
+  /** Who asked for another game, online only. */
+  again: readonly PlayerId[];
   /** How many people look on, online only. */
   audience: number;
 }
@@ -39,6 +41,8 @@ export interface Session {
   /** Takes back the last step, while nothing has come of it. */
   undo?(): void;
   readonly canUndo?: boolean;
+  /** Asks whoever decides for another game. */
+  askAgain?(): void;
   /** True for somebody who came too late to play. */
   readonly watching?: boolean;
   /** Calls something out to the others. */
@@ -56,6 +60,7 @@ export class SnapshotStore {
     audience: 0,
     clock: null,
     away: [],
+    again: [],
   };
   #listeners = new Set<() => void>();
 

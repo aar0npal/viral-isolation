@@ -110,7 +110,7 @@ export function GameScreen({
   setup,
   paths,
 }: GameScreenProps) {
-  const { view, acting, notice, connected, shout, audience, clock, away } = useSnapshot(session);
+  const { view, acting, notice, connected, shout, audience, clock, away, again } = useSnapshot(session);
   const story = useStory(session);
   const banner = story?.entry;
   const { walking, walk } = useWalk(session);
@@ -350,7 +350,8 @@ export function GameScreen({
           replay={replay}
           setup={setup}
           onAgain={onAgain}
-          waiting={session.mode === "online" && !onAgain}
+          again={again}
+          onAsk={onAgain || session.watching ? undefined : session.askAgain?.bind(session)}
           onLeave={onLeave}
         />
       )}

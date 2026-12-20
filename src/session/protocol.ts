@@ -84,6 +84,8 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("action"), action: actionSchema }),
   z.object({ type: z.literal("shout"), shout: z.enum(SHOUT_IDS) }),
+  /** Tells the host that you want another game. */
+  z.object({ type: z.literal("again") }),
   z.object({ type: z.literal("rematch") }),
   z.object({ type: z.literal("leave") }),
 ]);
@@ -114,6 +116,8 @@ export interface LobbyState {
   limit: TimeLimit;
   /** Strangers may find this room. */
   open: boolean;
+  /** Who asked for another game after this one. */
+  again: PlayerId[];
 }
 
 /** A room that anybody may join. */

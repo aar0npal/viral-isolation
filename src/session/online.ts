@@ -121,6 +121,10 @@ export class OnlineSession implements Session {
   shout(shout: ShoutId) {
     this.#post({ type: "shout", shout });
   }
+  /** After a game ends: tells the host you want another. */
+  askAgain() {
+    this.#post({ type: "again" });
+  }
   /** Host only, after a game ends: everyone returns to the lobby. */
   rematch() {
     this.#post({ type: "rematch" });
@@ -202,7 +206,7 @@ export class OnlineSession implements Session {
           this.sawTheGame = false;
           this.#store.update({ view: null, acting: null });
         }
-        this.#store.update({ audience: message.lobby.watching });
+        this.#store.update({ audience: message.lobby.watching, again: message.lobby.again });
         return this.#updateLobby({ lobby: message.lobby });
       case "view":
         this.#log = [...this.#log, ...message.log];
