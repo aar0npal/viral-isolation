@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createGame } from "../engine";
-import { dailySetup, dailyStreak, dayOf, daysBefore, monthOf } from "./daily";
+import { dailySetup, dailyStreak, dayOf, daysBefore, minutesLeft, monthOf } from "./daily";
 
 const played = (...days: string[]) =>
   days.map((daily) => ({ role: "survivor" as const, won: true, rounds: 8, medals: [], daily }));
@@ -31,6 +31,11 @@ describe("the daily game", () => {
     expect(daysBefore("2026-03-01", 1)).toBe("2026-02-28");
     expect(monthOf("2028-02-10")).toHaveLength(29);
     expect(monthOf("2026-12-10").at(-1)).toBe("2026-12-31");
+  });
+
+  test("the next game comes at midnight", () => {
+    expect(minutesLeft(new Date(2026, 11, 31, 22, 30))).toBe(90);
+    expect(minutesLeft(new Date(2026, 3, 9, 23, 59, 30))).toBe(1);
   });
 
   test("a streak survives until today is over", () => {

@@ -23,6 +23,12 @@ export function daysBefore(day: string, count: number): string {
   return dayOf(date);
 }
 
+/** Whole minutes until the next daily game, on the player's own clock. */
+export function minutesLeft(now: Date): number {
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return Math.ceil((midnight.getTime() - now.getTime()) / 60_000);
+}
+
 /** Every day of the month that `day` is in. */
 export function monthOf(day: string): string[] {
   const [year, month] = [Number(day.slice(0, 4)), Number(day.slice(5, 7))];

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useNavigate } from "react-router";
 import { describeLook } from "../scene/people";
-import { dailyResult, dailySetup, dailyStreak, dateOf, dayOf, monthOf } from "../session/daily";
+import { dailyResult, dailySetup, dailyStreak, dateOf, dayOf, minutesLeft, monthOf } from "../session/daily";
 import { loadStats } from "../session/dailyStats";
 import type { DailyStats } from "../session/protocol";
 import type { GameRecord } from "../session/record";
@@ -21,7 +21,7 @@ const monthName = new Intl.DateTimeFormat(undefined, { month: "long", year: "num
 
 export default function Daily() {
   const navigate = useNavigate();
-  const [today] = useState(() => dayOf(new Date()));
+  const [today, setToday] = useState(() => dayOf(new Date()));
   const [record] = useState(loadRecord);
   const [copied, setCopied] = useState(false);
   const setup = dailySetup(today);
@@ -100,6 +100,7 @@ export default function Daily() {
               </Button>
             )}
           </div>
+          {result && <NextGame onDawn={() => setToday(dayOf(new Date()))} />}
           <output className="sr-only">{copied && "The result is copied."}</output>
         </div>
       </section>
@@ -110,6 +111,29 @@ export default function Daily() {
         {days > 1 && <p className="mt-3 text-center text-xl font-semibold">{days} days in a row</p>}
       </Month>
     </main>
+  );
+}
+
+/** Counts down to midnight, then opens the new day. */
+function NextGame({ onDawn }: { onDawn: () => void }) {
+  const [left, setLeft] = useState(() => minutesLeft(new Date()));
+  const dawn = useEffectEvent(onDawn);
+  useEffect(() => {
+    let before = Infinity;
+    const timer = setInterval(() => {
+      const now = minutesLeft(new Date());
+      if (now > before) dawn();
+      before = now;
+      setLeft(now);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+  const [hours, minutes] = [Math.floor(left / 60), left % 60];
+  return (
+    <p className="text-bone/75 tabular-nums">
+      The next game starts in {hours > 0 && `${hours} h `}
+      {minutes} min.
+    </p>
   );
 }
 
