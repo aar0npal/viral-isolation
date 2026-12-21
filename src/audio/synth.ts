@@ -126,6 +126,10 @@ export const SYNTH = {
       noise(m, { at, length: 0.22, gain: 0.05, freq: 1500, to: 1050, q: 5 });
     }
   },
+  whee: (m) => {
+    tone(m, { freq: 520, to: 980, length: 0.22, gain: 0.1, type: "triangle" });
+    tone(m, { freq: 980, to: 430, length: 0.5, gain: 0.1, type: "triangle", at: 0.2 });
+  },
   squeak: (m) => {
     tone(m, { freq: 900, to: 1500, length: 0.09, gain: 0.12, type: "square" });
     tone(m, { at: 0.12, freq: 1500, to: 800, length: 0.16, gain: 0.12, type: "square" });

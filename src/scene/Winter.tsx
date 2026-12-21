@@ -7,6 +7,7 @@ import { Snow } from "./Atmosphere";
 import { FairyTree } from "./FairyTree";
 import { model } from "./kit";
 import { once } from "./once";
+import { Sled } from "./Sled";
 import { onGround } from "./terrain";
 import { Inked } from "./toon";
 
@@ -98,6 +99,7 @@ export const Winter = () => (
     <Snow />
     <Snowman />
     <FairyTree />
+    <Sled />
     <Inked geometry={buildParcels()} fine />
   </>
 );
