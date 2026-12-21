@@ -156,29 +156,31 @@ export function Results({ view, replay, setup, onAgain, again, onAsk, onLeave }:
         {setup && me && won !== null && (
           <ShareChallenge challenge={{ ...setup, from: me.name, won, rounds: view.round }} />
         )}
-        <output className="text-center text-xl font-semibold empty:hidden">
-          {again.length > 0 &&
-            `${names.format(again.map((id) => (id === view.viewer ? "You" : view.players[id]!.name)))} ${again.length === 1 && again[0] !== view.viewer ? "wants" : "want"} to play again`}
-        </output>
-        <div className="flex gap-3 pb-[env(safe-area-inset-bottom)]">
-          {onAgain && (
-            <Button variant="primary" className="min-h-14 grow text-2xl" onClick={onAgain}>
-              Play again
+        <div className="bg-night sticky bottom-0 z-10 -mx-4 mt-1 -mb-4 grid gap-2 border-t-2 border-black p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <output className="text-center text-xl font-semibold empty:hidden">
+            {again.length > 0 &&
+              `${names.format(again.map((id) => (id === view.viewer ? "You" : view.players[id]!.name)))} ${again.length === 1 && again[0] !== view.viewer ? "wants" : "want"} to play again`}
+          </output>
+          <div className="flex gap-3">
+            {onAgain && (
+              <Button variant="primary" className="min-h-14 grow text-2xl" onClick={onAgain}>
+                Play again
+              </Button>
+            )}
+            {onAsk && (
+              <Button
+                variant="primary"
+                className="min-h-14 grow text-2xl"
+                disabled={view.viewer !== null && again.includes(view.viewer)}
+                onClick={onAsk}
+              >
+                Ask for another
+              </Button>
+            )}
+            <Button className="min-h-14 grow" onClick={onLeave}>
+              Main menu
             </Button>
-          )}
-          {onAsk && (
-            <Button
-              variant="primary"
-              className="min-h-14 grow text-2xl"
-              disabled={view.viewer !== null && again.includes(view.viewer)}
-              onClick={onAsk}
-            >
-              Ask for another
-            </Button>
-          )}
-          <Button className="min-h-14 grow" onClick={onLeave}>
-            Main menu
-          </Button>
+          </div>
         </div>
       </div>
     </section>
