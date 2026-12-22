@@ -5,7 +5,7 @@ import type { Seat } from "../engine";
 import { SettingsForm } from "../hud/SettingsForm";
 import { loadCast, newGame } from "../session/cast";
 import { dailyResult, dayOf } from "../session/daily";
-import { heldRoom } from "../session/online";
+import { heldRoom, loadTables } from "../session/online";
 import { loadRecord } from "../session/record";
 import { loadGame } from "../session/save";
 import { buttonClass } from "../ui/Button";
@@ -44,12 +44,20 @@ export default function Home() {
   const [saved] = useState(loadGame);
   const [cast] = useState(loadCast);
   const [room] = useState(heldRoom);
+  const [tables, setTables] = useState(0);
   const navigate = useNavigate();
   const known = saved ?? cast;
   useEffect(() => {
     setTheme(true);
     return () => setTheme(false);
   }, []);
+  useEffect(() => {
+    // The menu comes first. This can wait until it stands.
+    if (!settled) return;
+    const page = new AbortController();
+    void loadTables(page.signal).then((open) => setTables(open?.length ?? 0));
+    return () => page.abort();
+  }, [settled]);
   const rows = known ? 2 : 1;
 
   return (
@@ -111,6 +119,12 @@ export default function Home() {
               >
                 <Icon name="people" />
                 {room ? `Back to ${room}` : "Play online"}
+                {!room && tables > 0 && (
+                  <span className="bg-gate animate-stamp ml-auto grid h-7 min-w-7 place-items-center rounded-full border-2 border-black px-1.5 text-lg leading-none font-bold text-black">
+                    {tables}
+                    <span className="sr-only"> open {tables === 1 ? "table" : "tables"}</span>
+                  </span>
+                )}
               </Link>
             </li>
             {LINKS.map(({ to, icon, label }, i) => (
