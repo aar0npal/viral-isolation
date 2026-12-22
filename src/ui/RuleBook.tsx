@@ -31,6 +31,7 @@ const SECTIONS = [
   { id: "skills", title: "Viral skills" },
   { id: "events", title: "Random events" },
   { id: "house", title: "House rules" },
+  { id: "online", title: "Playing online" },
 ] as const;
 
 const NODES: { kind: DiscKind; name: string; text: string }[] = [
@@ -43,6 +44,26 @@ const NODES: { kind: DiscKind; name: string; text: string }[] = [
     kind: "house",
     name: "House",
     text: "Uses up your steps. Search each house once. Safe until the Viral learns Apex.",
+  },
+];
+
+const ONLINE = [
+  {
+    name: "Somebody takes too long",
+    text: "The host sets a time for each move. When it runs out, a bot moves until that person acts again.",
+  },
+  {
+    name: "Somebody loses their connection",
+    text: "Their seat waits 20 seconds, then a bot plays on. They get it back the moment they return.",
+  },
+  {
+    name: "Somebody comes too late",
+    text: "They watch without seeing any cards, and get a free seat in the next game.",
+  },
+  { name: "Somebody leaves", text: "A bot keeps their seat until the game ends." },
+  {
+    name: "Nobody else is there",
+    text: "Let anybody join, or pick one of the open tables. Bots fill the empty seats.",
   },
 ];
 
@@ -234,6 +255,20 @@ export function RuleBook() {
               <strong>Fast mutation:</strong> the Viral gains {POINTS_PER_TURN * 2} points each turn.
             </li>
           </Points>
+        </Section>
+
+        <Section index={8}>
+          <p>
+            Everybody plays on their own screen. The server deals the cards and rolls the dice, so nobody can cheat.
+          </p>
+          <dl className="grid gap-3">
+            {ONLINE.map(({ name, text }) => (
+              <div key={name}>
+                <dt className="font-bold">{name}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+          </dl>
         </Section>
       </div>
     </>
