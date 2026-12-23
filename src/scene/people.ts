@@ -22,10 +22,7 @@ export const JOINTS = {
   legRight: [0.1, 0.34, 0],
 } as const satisfies Record<keyof Body, readonly [number, number, number]>;
 
-export interface Look {
-  title: string;
-  /** One line for the character screen. It has no effect on the rules. */
-  about: string;
+interface Look {
   skin: string;
   top: string;
   sleeve: string;
@@ -62,10 +59,9 @@ const tie = (kit: Kit, color: string) => {
 };
 
 /** The eight survivors, modelled from the team's character art. */
-export const SURVIVOR_LOOKS: readonly Look[] = [
+const SURVIVOR_LOOKS: readonly Look[] = [
+  // The Student
   {
-    title: "The Student",
-    about: "Missed the last bus out. Still has homework due on Monday.",
     skin: "#d8a98c",
     top: "#cfcbd8",
     sleeve: "#cfcbd8",
@@ -85,9 +81,8 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
       for (const x of [-0.13, 0.13]) kit.box(0.05, 0.34, 0.31, "#5a4031", { at: [x, 0.18, 0] });
     },
   },
+  // The Prefect
   {
-    title: "The Prefect",
-    about: "Knows every rule in the handbook. None of them cover this.",
     skin: "#d9ae90",
     top: "#d5d1de",
     sleeve: "#d5d1de",
@@ -101,9 +96,8 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
     },
     torso: (kit) => tie(kit, "#c2a13a"),
   },
+  // The Militiaman
   {
-    title: "The Militiaman",
-    about: "Stayed at the post when the others ran. Regrets it a little.",
     skin: "#b9805f",
     top: "#3f7a45",
     sleeve: "#3f7a45",
@@ -122,9 +116,8 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
       kit.box(0.08, 0.42, 0.33, "#2f5c36", { at: [0, 0.2, 0], turn: [0, 0, 0.6] });
     },
   },
+  // The Elder
   {
-    title: "The Elder",
-    about: "Has outlived three doctors. Does not plan to stop now.",
     skin: "#c99a80",
     top: "#4d3a58",
     sleeve: "#5c4469",
@@ -142,9 +135,8 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
       kit.box(0.5, 0.2, 0.36, "#4d3a58", { at: [0, -0.02, 0] });
     },
   },
+  // The Brawler
   {
-    title: "The Brawler",
-    about: "Banned from two taverns. Finally hitting something useful.",
     skin: "#c08d72",
     top: "#a83a2c",
     sleeve: "#c08d72",
@@ -170,9 +162,8 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
       kit.box(0.34, 0.14, 0.31, "#3f3a3c", { at: [0, 0.07, 0] });
     },
   },
+  // The Runner
   {
-    title: "The Runner",
-    about: "Fastest in the village, and first to hear the screaming.",
     skin: "#8a5a41",
     top: "#1f4f9c",
     sleeve: "#1f4f9c",
@@ -188,9 +179,8 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
       kit.ring(0.15, 0.06, "#17407f", { at: [0, 0.37, -0.06], turn: [1.2, 0, 0] });
     },
   },
+  // The Florist
   {
-    title: "The Florist",
-    about: "Grew half the flowers on the plateau. Wants the garden back.",
     skin: "#dcae8c",
     top: "#75922c",
     sleeve: "#8aa836",
@@ -205,9 +195,8 @@ export const SURVIVOR_LOOKS: readonly Look[] = [
         kit.ball(0.09, "#8a5529", { at: [x, 0.08, 0.04], size: [0.8, 2.3, 0.8], rough: 0.02 });
     },
   },
+  // The Professor
   {
-    title: "The Professor",
-    about: "Wrote the paper on this virus. Nobody read it.",
     skin: "#7a5138",
     top: "#d9d9de",
     sleeve: "#d9d9de",
@@ -244,10 +233,9 @@ const wounds = (kit: Kit) => {
   }
 };
 
-export const VIRAL_LOOKS: readonly Look[] = [
+const VIRAL_LOOKS: readonly Look[] = [
+  // The First Subject
   {
-    title: "The First Subject",
-    about: "Signed up for a paid trial. Read the small print too late.",
     skin: "#4f7f56",
     top: "#4f7f56",
     sleeve: "#4f7f56",
@@ -267,9 +255,8 @@ export const VIRAL_LOOKS: readonly Look[] = [
       kit.box(0.2, 0.12, 0.05, "#7d2a2a", { at: [0.06, 0.08, 0.14], rough: 0.02 });
     },
   },
+  // The Scientist
   {
-    title: "The Scientist",
-    about: "Swore the containment was perfect. Tested it personally.",
     skin: "#58904a",
     top: "#b9c0c6",
     sleeve: "#b9c0c6",
@@ -290,9 +277,8 @@ export const VIRAL_LOOKS: readonly Look[] = [
       kit.box(0.12, 0.09, 0.03, "#8f1a1c", { at: [-0.16, 0.1, 0.16] });
     },
   },
+  // The Butcher
   {
-    title: "The Butcher",
-    about: "Always said he knew what was in the sausages. He was wrong.",
     skin: "#6d8a4c",
     top: "#6b2b2b",
     sleeve: "#6b2b2b",
@@ -314,9 +300,8 @@ export const VIRAL_LOOKS: readonly Look[] = [
       kit.box(0.07, 0.07, 0.03, "#a3232b", { at: [-0.08, 0.02, 0.2], rough: 0.02 });
     },
   },
+  // The Bride
   {
-    title: "The Bride",
-    about: "The wedding was on Saturday. She is still waiting for the toast.",
     skin: "#7fa27c",
     top: "#e4dfe6",
     sleeve: "#e4dfe6",
@@ -338,9 +323,8 @@ export const VIRAL_LOOKS: readonly Look[] = [
       kit.box(0.1, 0.1, 0.03, "#8f1a1c", { at: [-0.07, 0.26, 0.15], rough: 0.02 });
     },
   },
+  // The Postman
   {
-    title: "The Postman",
-    about: "Neither snow nor rain nor death. Your parcel is still out for delivery.",
     skin: "#5f8f7c",
     top: "#2f4f86",
     sleeve: "#2f4f86",
@@ -435,9 +419,4 @@ export function bodyFor(role: "survivor" | "viral", look: number, infected = fal
   );
   cache.set(key, body);
   return body;
-}
-
-export function describeLook(role: "survivor" | "viral", look: number): Pick<Look, "title" | "about"> {
-  const looks = role === "viral" ? VIRAL_LOOKS : SURVIVOR_LOOKS;
-  return looks[(look - 1) % looks.length]!;
 }

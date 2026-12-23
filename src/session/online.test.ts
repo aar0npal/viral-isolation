@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createGame, viewFor } from "../engine";
-import { heldRoom, OnlineSession } from "./online";
+import { heldRoom } from "./rooms";
+import { OnlineSession } from "./online";
 import type { LobbyState, ServerMessage } from "./protocol";
 import { CLOSE } from "./protocol";
 

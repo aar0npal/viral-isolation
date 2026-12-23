@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadTables } from "../session/online";
+import { loadTables } from "../session/rooms";
 import type { OpenTable } from "../session/protocol";
 import { Button } from "../ui/Button";
 

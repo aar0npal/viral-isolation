@@ -4,7 +4,7 @@ import type { BotLevel, HouseRules, Seat } from "../engine";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
 import { randomInt, shuffle } from "../engine/rng";
 import { sfx } from "../audio/audio";
-import { SURVIVOR_LOOKS, VIRAL_LOOKS } from "../scene/people";
+import { CHARACTERS } from "../session/characters";
 import { loadCast, newGame, saveCast } from "../session/cast";
 import { loadRecord, tally } from "../session/record";
 import { ownedHats } from "../session/wardrobe";
@@ -66,7 +66,8 @@ export default function NewGame() {
 
   const add = () => {
     const index = START.findIndex((start) => !seats.some((other) => other.id === start.id));
-    const free = SURVIVOR_LOOKS.findIndex((_, i) => !seats.some((s) => s.role === "survivor" && s.look === i + 1)) + 1;
+    const free =
+      CHARACTERS.survivor.findIndex((_, i) => !seats.some((s) => s.role === "survivor" && s.look === i + 1)) + 1;
     const joined = { ...survivorSeat(index, true), look: free };
     setSeats((all) => [...all.slice(0, -1), joined, all.at(-1)!]);
     setSelectedId(joined.id);
@@ -77,7 +78,7 @@ export default function NewGame() {
     const rng = { rng: crypto.getRandomValues(new Int32Array(1))[0]! };
     const faces = shuffle(
       rng,
-      SURVIVOR_LOOKS.map((_, i) => i + 1),
+      CHARACTERS.survivor.map((_, i) => i + 1),
     );
     const hats = [undefined, ...ownedHats().map((hat) => hat.id)];
     sfx.play("dice");
@@ -87,7 +88,7 @@ export default function NewGame() {
         name,
         role,
         bot,
-        look: role === "viral" ? randomInt(rng, 1, VIRAL_LOOKS.length) : faces[i]!,
+        look: role === "viral" ? randomInt(rng, 1, CHARACTERS.viral.length) : faces[i]!,
         hat: hats[randomInt(rng, 0, hats.length - 1)],
       })),
     );

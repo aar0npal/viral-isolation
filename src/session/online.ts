@@ -1,6 +1,7 @@
 import type { Action, LogEntry, PlayerId } from "../engine";
-import type { ClientMessage, LobbyState, OpenTable, ServerMessage, TimeLeft } from "./protocol";
+import type { ClientMessage, LobbyState, ServerMessage, TimeLeft } from "./protocol";
 import { CLOSE, PING, PONG } from "./protocol";
+import { tokenKey } from "./rooms";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
 import type { SavedGame } from "./setup";
@@ -23,36 +24,6 @@ const FINAL_CODES: readonly number[] = Object.values(CLOSE);
 /** Both clocks may disagree about the hour, so the server says how long, not until when. */
 const ends = (clock: TimeLeft | null) =>
   clock && { who: clock.who, at: clock.left === 0 ? null : Date.now() + clock.left };
-
-const SEAT = "viral-isolation:seat:";
-const tokenKey = (code: string) => SEAT + code;
-
-/** The room this tab still holds a seat in, if any. */
-export function heldRoom(): string | null {
-  for (let i = 0; i < sessionStorage.length; i++) {
-    const key = sessionStorage.key(i);
-    if (key?.startsWith(SEAT)) return key.slice(SEAT.length);
-  }
-  return null;
-}
-
-/** Asks the server for a new room and returns its code. */
-export async function createRoom(): Promise<string> {
-  const response = await fetch("/api/rooms", { method: "POST" }).catch(() => null);
-  if (response?.status === 429) throw new Error("Too many new rooms. Wait a minute, then try again.");
-  if (!response?.ok) throw new Error("Could not reach the server. Check your connection and try again.");
-  return ((await response.json()) as { code: string }).code;
-}
-
-/** The rooms that anybody may join. Null when the server cannot say. */
-export async function loadTables(signal: AbortSignal): Promise<OpenTable[] | null> {
-  try {
-    const response = await fetch("/api/tables", { signal });
-    return response.ok ? ((await response.json()) as OpenTable[]) : null;
-  } catch {
-    return null;
-  }
-}
 
 /** A seat in an online room. Before the game starts, use `getLobby` and the lobby methods. */
 export class OnlineSession implements Session {

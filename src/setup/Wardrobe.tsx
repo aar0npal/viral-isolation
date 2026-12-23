@@ -3,7 +3,7 @@ import type { Seat } from "../engine";
 import { HatRack } from "../ui/HatRack";
 import { portraitSrc } from "../ui/Portrait";
 import { Segmented } from "../ui/Segmented";
-import { looksFor } from "./Showcase";
+import { CHARACTERS } from "../session/characters";
 
 interface WardrobeProps {
   seat: Pick<Seat, "role" | "look" | "hat">;
@@ -27,7 +27,7 @@ export function Wardrobe({ seat, onLook, onHat }: WardrobeProps) {
       />
       {rack === "characters" ? (
         <ul className="grid grid-cols-8 gap-1 wide:grid-cols-4 wide:gap-2" aria-label="Characters">
-          {looksFor(seat.role).map((option, i) => (
+          {CHARACTERS[seat.role].map((option, i) => (
             <li key={option.title}>
               <button
                 type="button"

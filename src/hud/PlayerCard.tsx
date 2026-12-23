@@ -1,6 +1,6 @@
 import type { GameView, Player } from "../engine";
 import { isSurvivor, SKILLS, viralDice } from "../engine";
-import { describeLook } from "../scene/people";
+import { describeLook } from "../session/characters";
 import { Icon } from "../ui/Icon";
 import { Portrait } from "../ui/Portrait";
 

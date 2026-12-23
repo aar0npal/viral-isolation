@@ -2,14 +2,12 @@ import type { ReactNode } from "react";
 import { lazy, Suspense } from "react";
 import type { Seat } from "../engine";
 import { sfx } from "../audio/audio";
-import { describeLook, SURVIVOR_LOOKS, VIRAL_LOOKS } from "../scene/people";
+import { CHARACTERS, describeLook } from "../session/characters";
 import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
 import { useKey } from "../ui/useShortcut";
 
 const CharacterStage = lazy(() => import("../scene/CharacterStage"));
-
-export const looksFor = (role: Seat["role"]) => (role === "viral" ? VIRAL_LOOKS : SURVIVOR_LOOKS);
 
 interface ShowcaseProps {
   seat: Pick<Seat, "role" | "look" | "hat">;
@@ -23,7 +21,7 @@ interface ShowcaseProps {
 /** The chosen character on a stage, with a way to turn through the others. */
 export function Showcase({ seat, onLook, children, note }: ShowcaseProps) {
   const { title, about } = describeLook(seat.role, seat.look);
-  const { length } = looksFor(seat.role);
+  const { length } = CHARACTERS[seat.role];
   const turn = (by: 1 | -1) => {
     onLook(((seat.look - 1 + by + length) % length) + 1);
     sfx.play("card");

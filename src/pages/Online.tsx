@@ -1,7 +1,7 @@
 import type { SubmitEvent } from "react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { createRoom, heldRoom } from "../session/online";
+import { createRoom, heldRoom } from "../session/rooms";
 import { OpenTables } from "../setup/OpenTables";
 import { CODE_LENGTH, NAME_LENGTH, ROOM_CODE } from "../session/protocol";
 import { Button, buttonClass } from "../ui/Button";

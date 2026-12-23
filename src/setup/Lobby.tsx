@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
 import { useSnapshot } from "../hud/useSession";
 import { sfx } from "../audio/audio";
-import { describeLook } from "../scene/people";
+import { describeLook } from "../session/characters";
 import type { OnlineSession } from "../session/online";
 import type { LobbySeat, LobbyState } from "../session/protocol";
 import { Button } from "../ui/Button";

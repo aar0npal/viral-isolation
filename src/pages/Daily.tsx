@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useNavigate } from "react-router";
-import { describeLook } from "../scene/people";
+import { describeLook } from "../session/characters";
 import { dailyResult, dailySetup, dailyStreak, dateOf, dayOf, minutesLeft, monthOf } from "../session/daily";
 import { loadStats } from "../session/dailyStats";
 import type { DailyStats } from "../session/protocol";
@@ -169,7 +169,7 @@ function Month({ today, record, children }: MonthProps) {
               key={day}
               style={i === 0 ? { gridColumnStart: first + 1 } : undefined}
               aria-current={day === today ? "date" : undefined}
-              className={`relative grid h-11 place-items-center rounded-md text-xl font-semibold tabular-nums sm:h-13 ${day === today ? "outline-3 -outline-offset-3 outline-black" : "bg-black/5"} ${day > today ? "opacity-40" : ""}`}
+              className={`relative grid h-11 place-items-center rounded-md text-xl font-semibold tabular-nums sm:h-13 ${day === today ? "outline-3 -outline-offset-3 outline-black" : "bg-black/5"} ${day > today ? "opacity-65" : ""}`}
             >
               {i + 1}
               {game && (

@@ -5,7 +5,7 @@ import type { Seat } from "../engine";
 import { SettingsForm } from "../hud/SettingsForm";
 import { loadCast, newGame } from "../session/cast";
 import { dailyResult, dayOf } from "../session/daily";
-import { heldRoom, loadTables } from "../session/online";
+import { heldRoom, loadTables } from "../session/rooms";
 import { loadRecord } from "../session/record";
 import { loadGame } from "../session/save";
 import { buttonClass } from "../ui/Button";
