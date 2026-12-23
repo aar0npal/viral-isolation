@@ -32,6 +32,7 @@ export const SHORTCUTS = shortcuts({
   further: { name: "Step back from the board", key: "-" },
   centre: { name: "Find your character", key: "V" },
   board: { name: "Show the whole board", key: "M" },
+  shout: { name: "Call out to the others, online", key: "T" },
   log: { name: "Open the game log", key: "L" },
   mute: { name: "Turn the sound off or on", key: "N" },
   keys: { name: "Show the keys", key: "?" },
