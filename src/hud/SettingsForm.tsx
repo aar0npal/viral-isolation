@@ -92,10 +92,11 @@ export function SettingsForm() {
       {tab === "play" && (
         <>
           <Segmented
-            label="Bot speed"
+            label="Speed of the bots"
+            titled
             value={speed}
             options={[
-              { value: "calm", label: "Slow bots" },
+              { value: "calm", label: "Slow" },
               { value: "normal", label: "Normal" },
               { value: "fast", label: "Fast" },
             ]}
@@ -141,9 +142,10 @@ export function SettingsForm() {
         <>
           <Segmented
             label="Graphics"
+            titled
             value={graphics}
             options={[
-              { value: "full", label: "Full graphics" },
+              { value: "full", label: "Full" },
               { value: "simple", label: "Save battery" },
             ]}
             onChange={(value) => changeSettings({ graphics: value })}
@@ -162,9 +164,10 @@ export function SettingsForm() {
           </label>
           <Segmented
             label="Text size"
+            titled
             value={textSize}
             options={[
-              { value: "normal", label: "Text" },
+              { value: "normal", label: "Normal" },
               { value: "large", label: "Large" },
               { value: "largest", label: "Largest" },
             ]}
@@ -172,6 +175,7 @@ export function SettingsForm() {
           />
           <Segmented
             label="Dice"
+            titled
             value={dice}
             options={Object.entries(DICE).map(([value, { name }]) => ({
               value: value as keyof typeof DICE,

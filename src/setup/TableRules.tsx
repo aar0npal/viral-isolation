@@ -40,10 +40,11 @@ export function HouseRulesForm({ rules, onChange }: { rules: HouseRules; onChang
 export const TimeLimits = ({ limit, onChange }: { limit: TimeLimit; onChange: (limit: TimeLimit) => void }) => (
   <Segmented
     label="Time for a move"
+    titled
     value={`${limit}`}
     options={TIME_LIMITS.map((seconds) => ({
       value: `${seconds}`,
-      label: seconds ? `${seconds / 60} min a move` : "No clock",
+      label: seconds ? `${seconds / 60} min` : "No clock",
     }))}
     onChange={(value) => onChange(Number(value) as TimeLimit)}
   />
@@ -51,7 +52,8 @@ export const TimeLimits = ({ limit, onChange }: { limit: TimeLimit; onChange: (l
 
 export const BotLevels = ({ level, onChange }: { level: BotLevel; onChange: (level: BotLevel) => void }) => (
   <Segmented
-    label="Bots play"
+    label="How the bots play"
+    titled
     value={level}
     options={[
       { value: "relaxed", label: "Relaxed" },
