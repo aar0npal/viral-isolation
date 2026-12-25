@@ -1,3 +1,5 @@
+import { seasonOn } from "../scene/season";
+import { dayOf } from "../session/daily";
 import type { Mixer } from "./context";
 import { whenUnlocked } from "./context";
 
@@ -42,6 +44,13 @@ const BASS: readonly (readonly [beat: number, semitone: number])[] = [
   [24, -7],
   [30, -5],
 ];
+/** Beats of a bar on which the sleigh shakes, and how hard. */
+const SHAKES = [
+  [0, 1],
+  [1, 0.45],
+  [2, 0.7],
+  [2.5, 0.35],
+] as const;
 /** Beats before it starts again, with a rest at the end. */
 const LENGTH = 42;
 
@@ -67,6 +76,22 @@ function pluck({ ctx }: Mixer, out: AudioNode, at: number, semitone: number, gai
   }
 }
 
+/** A strap of small bells: high notes that do not agree, shaken once. */
+function jingle({ ctx }: Mixer, out: AudioNode, at: number, gain: number) {
+  const level = ctx.createGain();
+  level.gain.setValueAtTime(0.0001, at);
+  level.gain.exponentialRampToValueAtTime(gain, at + 0.008);
+  level.gain.exponentialRampToValueAtTime(0.0001, at + 0.28);
+  level.connect(out);
+  for (const freq of [4180, 5270, 6130, 7460]) {
+    const osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(level);
+    osc.start(at);
+    osc.stop(at + 0.28);
+  }
+}
+
 function start(mixer: Mixer) {
   const { ctx, music } = mixer;
   const out = ctx.createGain();
@@ -79,6 +104,10 @@ function start(mixer: Mixer) {
     const time = (beat: number) => from + beat * BEAT + (beat / LENGTH) ** 3 * 1.6;
     for (const [beat, semitone] of TUNE) pluck(mixer, out, time(beat), semitone, 0.14, 1.8);
     for (const [beat, semitone] of BASS) pluck(mixer, out, time(beat), semitone, 0.1, 3.2);
+    if (seasonOn(dayOf(new Date())) === "winter") {
+      for (let bar = 0; bar < 36; bar += 3)
+        for (const [beat, force] of SHAKES) jingle(mixer, out, time(bar + beat), 0.018 * force);
+    }
     timer = setTimeout(play, LENGTH * BEAT * 1000 + 1600);
   };
   play();
