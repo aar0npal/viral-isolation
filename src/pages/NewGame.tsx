@@ -189,7 +189,7 @@ export default function NewGame() {
         {people < seats.length && <BotLevels level={level} onChange={setLevel} />}
         <HouseRulesForm rules={rules} onChange={setRules} />
 
-        <div className="flex gap-2">
+        <div className="bg-night sticky bottom-0 short:-bottom-5 -m-3 flex gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-m-5 sm:p-5">
           <Button className="min-h-14 px-4" aria-label="New faces for everybody" onClick={mixUp}>
             <Icon name="shuffle" />
           </Button>
