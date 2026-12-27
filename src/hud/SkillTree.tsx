@@ -2,6 +2,8 @@ import type { SkillId, Viral } from "../engine";
 import { canLearn, SKILL_COST, SKILLS } from "../engine";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
+import { WhyNot } from "../ui/WhyNot";
+import { whyNotSkill } from "./reasons";
 
 const BRANCHES: SkillId[][] = [
   ["pathfinder", "acidReflux", "agility"],
@@ -31,10 +33,14 @@ export function SkillTree({ viral, canSpend, onLearn, onClose }: SkillTreeProps)
           <p className="text-bone/80 text-base leading-tight">{skill.effect}</p>
           {owned ? (
             <p className="text-virus mt-1 font-semibold">Learned</p>
-          ) : (
-            <Button className="mt-2 min-h-10 text-lg" variant="primary" disabled={!open} onClick={() => onLearn(id)}>
+          ) : open ? (
+            <Button className="mt-2 min-h-10 text-lg" variant="primary" onClick={() => onLearn(id)}>
               Learn for {SKILL_COST}
             </Button>
+          ) : (
+            <WhyNot why={whyNotSkill(viral, id, canSpend)} className="mt-2 min-h-10 text-lg">
+              Learn for {SKILL_COST}
+            </WhyNot>
           )}
         </div>
       </li>

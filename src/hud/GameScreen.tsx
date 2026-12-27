@@ -34,6 +34,8 @@ import { Notice } from "./Notice";
 import { PassPrompt } from "./PassPrompt";
 import { PhotoMode } from "./PhotoMode";
 import { PlayerCard } from "./PlayerCard";
+import { whyNotNode } from "./reasons";
+import { Refusal } from "./Refusal";
 import { Results } from "./Results";
 import { RollTotal } from "./RollTotal";
 import { RoundCard } from "./RoundCard";
@@ -129,6 +131,8 @@ export function GameScreen({
   const [spitting, setSpitting] = useState(false);
   /** A far node tapped on a touch screen. The walk starts when they confirm it. */
   const [aimed, setAimed] = useState<NodeId | null>(null);
+  /** Why the last thing they tried is against the rules. */
+  const [refusal, setRefusal] = useState<{ id: number; why: string } | null>(null);
   const [looking, setLooking] = useState<NodeId | null>(null);
   const [inspected, setInspected] = useState<string | null>(null);
   const [recenter, setRecenter] = useState(0);
@@ -163,7 +167,11 @@ export function GameScreen({
   const mustPass = shared && me !== null && me.id !== holder;
   const choice = me && !mustPass && !walking && !rolling && !photo ? choiceFor(view, spitting) : null;
   const way = (aimed && choice?.routes?.get(aimed)) || null;
+  const refuse = (why: string) => setRefusal((last) => ({ id: (last?.id ?? 0) + 1, why }));
+  // Only somebody whose decision it is can break a rule.
+  const mayTry = me !== null && !mustPass && !walking && !rolling && !photo && !banner && loading === "no";
   const send = (action: Action) => {
+    setRefusal(null);
     setAimed(null);
     setSpitting(false);
     setInspected(null);
@@ -173,6 +181,7 @@ export function GameScreen({
   const pick = (node: NodeId) => {
     setLooking(null);
     setAimed(null);
+    setRefusal(null);
     if (view.phase.kind === "moving") walk(choice?.routes?.get(node) ?? []);
     else if (view.phase.kind === "push") send({ type: "push", to: node });
     else send({ type: "spit", node });
@@ -215,6 +224,14 @@ export function GameScreen({
           onPick={pick}
           aim={way && aimed}
           onAim={setAimed}
+          onForbidden={
+            mayTry
+              ? (node) => {
+                  const why = whyNotNode(view, me, node, spitting);
+                  if (why) refuse(why);
+                }
+              : null
+          }
           onInspect={inspect}
           focus={focus}
           mine={focus === me?.pos}
@@ -314,6 +331,7 @@ export function GameScreen({
         <RoundCard view={view} />
         <SecretFound />
         <Notice notice={notice} connected={connected} />
+        {refusal && me && <Refusal key={refusal.id} why={refusal.why} onClose={() => setRefusal(null)} />}
 
         <footer className="bg-night/95 absolute inset-x-0 bottom-0 not-empty:border-t-2 border-black">
           {overview && !banner && <Legend />}
@@ -356,6 +374,7 @@ export function GameScreen({
                       view={view}
                       me={me}
                       send={send}
+                      refuse={refuse}
                       spitting={spitting}
                       setSpitting={setSpitting}
                       undo={session.canUndo && !walking ? () => session.undo?.() : null}

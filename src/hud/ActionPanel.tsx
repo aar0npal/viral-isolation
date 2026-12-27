@@ -26,9 +26,11 @@ import { Portrait } from "../ui/Portrait";
 import { useSettings } from "../ui/settings";
 import { useShake } from "../ui/shake";
 import { useShortcut } from "../ui/useShortcut";
+import { WhyNot } from "../ui/WhyNot";
 import type { Advice } from "./advice";
 import { advise } from "./advice";
 import { Hand } from "./Hand";
+import { SKIPPED, whyNotCard } from "./reasons";
 import { SkillTree } from "./SkillTree";
 
 /** Long enough to stop it with "Stay put". */
@@ -38,6 +40,8 @@ interface PanelProps {
   view: GameView;
   me: Player;
   send: (action: Action) => void;
+  /** Tells the player why something is against the rules. */
+  refuse: (why: string) => void;
   spitting: boolean;
   setSpitting: (on: boolean) => void;
   /** Takes back the last step. Null when there is none to take back. */
@@ -114,7 +118,7 @@ export function Prompt({ title, text }: { title: string; text?: string }) {
   );
 }
 
-function DefendPanel({ me, send }: PanelProps & { me: Survivor }) {
+function DefendPanel({ view, me, send, refuse }: PanelProps & { me: Survivor }) {
   const weapons = weaponsOf(me);
   return (
     <>
@@ -122,6 +126,8 @@ function DefendPanel({ me, send }: PanelProps & { me: Survivor }) {
       <Hand
         survivor={me}
         verb="Swing"
+        whyNot={(item) => whyNotCard(view, me, item)}
+        onRefuse={refuse}
         onPlay={(item) => {
           const weapon = weapons.find((id) => id === item);
           return weapon ? () => send({ type: "defend", player: me.id, item: weapon }) : null;
@@ -134,23 +140,29 @@ function DefendPanel({ me, send }: PanelProps & { me: Survivor }) {
   );
 }
 
-function DiscardPanel({ me, send }: PanelProps & { me: Survivor }) {
+function DiscardPanel({ view, me, send, refuse }: PanelProps & { me: Survivor }) {
   return (
     <>
       <Prompt title="Too many cards" text="Pick one to throw away." />
-      <Hand survivor={me} verb="Discard" onPlay={(item) => () => send({ type: "discard", item })} />
+      <Hand
+        survivor={me}
+        verb="Discard"
+        onPlay={(item) => () => send({ type: "discard", item })}
+        whyNot={(item) => whyNotCard(view, me, item)}
+        onRefuse={refuse}
+      />
     </>
   );
 }
 
-function RollButtons({ view, send }: Pick<PanelProps, "view" | "send">) {
+function RollButtons({ view, send, refuse }: Pick<PanelProps, "view" | "send" | "refuse">) {
   const dice = diceCount(view);
   const bites = biteable(view).length > 0;
   const roll = () => send({ type: "roll" });
   const stay = () => send({ type: "skip" });
   useShortcut("roll", roll);
   useShake(useSettings().shake, roll);
-  useShortcut("stay", canSkip(view) ? stay : null);
+  useShortcut("stay", canSkip(view) ? stay : () => refuse(SKIPPED));
   return (
     <div className="flex flex-wrap gap-2">
       <Button
@@ -163,20 +175,21 @@ function RollButtons({ view, send }: Pick<PanelProps, "view" | "send">) {
         {!bites && <DieIcons count={dice} />}
         <Key name="roll" />
       </Button>
-      <Button
-        className="min-h-14"
-        disabled={!canSkip(view)}
-        title={canSkip(view) ? "Stay put and draw a random event" : "You can only skip every other round"}
-        onClick={stay}
-      >
-        Stay put
-        <Key name="stay" />
-      </Button>
+      {canSkip(view) ? (
+        <Button className="min-h-14" title="Stay put and draw a random event" onClick={stay}>
+          Stay put
+          <Key name="stay" />
+        </Button>
+      ) : (
+        <WhyNot why={SKIPPED} className="min-h-14" align="right">
+          Stay put
+        </WhyNot>
+      )}
     </div>
   );
 }
 
-function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
+function SurvivorPanel({ view, me, send, refuse }: PanelProps & { me: Survivor }) {
   const [aim, setAim] = useState<Aim | null>(null);
   const [trading, setTrading] = useState(false);
   const ready = view.phase.kind === "ready";
@@ -214,12 +227,12 @@ function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
 
   return (
     <>
-      <Hand survivor={me} onPlay={play} />
+      <Hand survivor={me} onPlay={play} whyNot={(item) => whyNotCard(view, me, item)} onRefuse={refuse} />
       {walking && !mustEnd && me.items.length + me.keycards === 0 && (
         <p className="text-bone/75 hidden grow text-lg leading-tight phone:block">Tap a glowing node, near or far.</p>
       )}
       <div className="flex flex-wrap gap-2">
-        {ready && <RollButtons view={view} send={send} />}
+        {ready && <RollButtons view={view} send={send} refuse={refuse} />}
         {canTrade && <Button onClick={() => setTrading(true)}>Give a card</Button>}
         {mustEnd && (
           <Button variant="primary" onClick={() => send({ type: "end" })}>
@@ -309,7 +322,7 @@ function TradeDialog({ me, friends, onGive, onClose }: TradeDialogProps) {
   );
 }
 
-function ViralPanel({ view, me, send, spitting, setSpitting }: PanelProps & { me: Viral }) {
+function ViralPanel({ view, me, send, refuse, spitting, setSpitting }: PanelProps & { me: Viral }) {
   const [open, setOpen] = useState<"skills" | "peek" | null>(null);
   const ready = view.phase.kind === "ready";
   const isMine = currentPlayer(view).id === me.id;
@@ -324,21 +337,25 @@ function ViralPanel({ view, me, send, spitting, setSpitting }: PanelProps & { me
             <img src="/tokens/rat.webp" alt="" className="size-8" /> Eat rat ({me.rats})
           </Button>
         )}
-        {ready && me.skills.includes("acidReflux") && !view.flags.spat && (
-          <Button
-            aria-pressed={spitting}
-            variant={spitting ? "primary" : "ghost"}
-            disabled={spitTargets(view).length === 0}
-            onClick={() => setSpitting(!spitting)}
-          >
-            {spitting ? "Pick a node" : "Spit acid"}
-          </Button>
-        )}
+        {ready &&
+          me.skills.includes("acidReflux") &&
+          !view.flags.spat &&
+          (spitTargets(view).length === 0 ? (
+            <WhyNot why="There is no empty node next to you.">Spit acid</WhyNot>
+          ) : (
+            <Button
+              aria-pressed={spitting}
+              variant={spitting ? "primary" : "ghost"}
+              onClick={() => setSpitting(!spitting)}
+            >
+              {spitting ? "Pick a node" : "Spit acid"}
+            </Button>
+          ))}
         {ready && me.skills.includes("mindsEye") && !peeked && (
           <Button onClick={() => setOpen("peek")}>Read a mind</Button>
         )}
       </div>
-      {ready && <RollButtons view={view} send={send} />}
+      {ready && <RollButtons view={view} send={send} refuse={refuse} />}
       {peeked && isSurvivor(peeked) && (
         <p className="bg-slate rounded-md border-2 border-black px-3 py-1.5">
           {peeked.name} holds {peeked.items.length > 0 ? peeked.items.join(", ") : "nothing"}.

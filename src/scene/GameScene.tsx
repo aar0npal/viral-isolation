@@ -26,6 +26,7 @@ import { Birds } from "./Birds";
 import { Cat } from "./Cat";
 import type { CameraMoves } from "./CameraRig";
 import { CameraRig } from "./CameraRig";
+import { Forbidden } from "./Forbidden";
 import { Mist } from "./Mist";
 import { ObstaclePiece } from "./Obstacle";
 import { onGround as onIsland, PIER_LAMPS, SHORE } from "./pier/island";
@@ -67,6 +68,8 @@ interface GameSceneProps {
   /** Somebody clicked a character. */
   onInspect: (player: Player) => void;
   onPick: (node: NodeId) => void;
+  /** Somebody tapped a node they may not pick. Null while nobody has a choice to make. */
+  onForbidden: ((node: NodeId) => void) | null;
   /** The far node somebody wants to walk to, once they confirm it. */
   aim: NodeId | null;
   onAim: (node: NodeId) => void;
@@ -104,6 +107,7 @@ export function GameScene({
   state,
   choice,
   onPick,
+  onForbidden,
   onInspect,
   aim,
   onAim,
@@ -202,6 +206,7 @@ export function GameScene({
       {state.obstacles.map((obstacle) => (
         <ObstaclePiece key={`${obstacle.node}-${obstacle.kind}`} {...obstacle} fresh={begun} />
       ))}
+      {onForbidden && <Forbidden map={map} onTap={onForbidden} />}
       {choice && (
         <Targets from={choice.from} nodes={choice.nodes} color={choice.color} blocked={blocked} onPick={onPick} />
       )}
