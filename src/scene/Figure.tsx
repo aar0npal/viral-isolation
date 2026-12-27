@@ -22,8 +22,8 @@ interface FigureProps {
 /** One character who breathes, looks around and swings their limbs. */
 export function Figure({ role, look, infected = false, hat, stride }: FigureProps) {
   const limbs = useRef<Partial<Record<keyof Body, Group | null>>>({});
-  const body = bodyFor(role, look, infected);
   const headwear = hatGeometry(hat);
+  const body = bodyFor(role, look, infected, headwear ? hat : undefined);
   const undead = role === "viral" || infected;
 
   useFrame(({ clock }) => {
@@ -31,10 +31,12 @@ export function Figure({ role, look, infected = false, hat, stride }: FigureProp
     const step = stride?.current ?? 0;
     const breath = Math.sin(time * (undead ? 1.6 : 2.4));
     const { armLeft, armRight, legLeft, legRight, head, torso } = limbs.current;
-    armLeft?.rotation.set(undead ? -1.35 + breath * 0.1 : step * 0.9, 0, undead ? 0.1 : -0.12 - breath * 0.03);
-    armRight?.rotation.set(undead ? -1.1 - breath * 0.14 : -step * 0.9, 0, undead ? -0.1 : 0.12 + breath * 0.03);
-    legLeft?.rotation.set(-step * 0.8, 0, 0);
-    legRight?.rotation.set(step * 0.8, 0, 0);
+    armLeft?.rotation.set(undead ? -1.35 + breath * 0.1 : step * 0.9, 0, undead ? -0.09 : -0.12 - breath * 0.03);
+    armRight?.rotation.set(undead ? -1.1 - breath * 0.14 : -step * 0.9, 0, undead ? 0.09 : 0.12 + breath * 0.03);
+    // Long coats and gowns leave little room for the legs.
+    const swing = step * (look === 4 ? (role === "viral" ? 0.22 : 0.42) : 0.8);
+    legLeft?.rotation.set(-swing, 0, 0);
+    legRight?.rotation.set(swing, 0, 0);
     head?.rotation.set(undead ? 0.12 : 0, Math.sin(time * 0.7) * 0.14, undead ? Math.sin(time * 0.9) * 0.16 : 0);
     torso?.scale.setY(1 + breath * 0.015);
   });
@@ -60,8 +62,8 @@ export function Figure({ role, look, infected = false, hat, stride }: FigureProp
 
 /** Eyes that catch the light, so you see the undead coming on the darkest night. */
 const Eyes = () =>
-  [-0.1, 0.1].map((x) => (
-    <mesh key={x} position={[x, 0.28, 0.25]} scale={[0.042, 0.06, 0.03]}>
+  [-0.108, 0.108].map((x) => (
+    <mesh key={x} position={[x, 0.234, 0.25]} scale={[0.044, 0.053, 0.021]}>
       <sphereGeometry args={[1, 8, 6]} />
       <meshBasicMaterial color="#fff27a" />
     </mesh>

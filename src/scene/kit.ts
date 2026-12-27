@@ -118,6 +118,36 @@ export class Kit {
     );
   }
 
+  /** Stack elliptical sections from the feet up. Each row gives y, radii, then optional z and x offsets. */
+  profile(color: string, rows: readonly (readonly [number, number, number, number?, number?])[], sides = 12) {
+    const vertices: number[] = [];
+    const faces: number[] = [];
+    for (const [row, [y, w, d, z = 0, x = 0]] of rows.entries()) {
+      for (let i = 0; i < sides; i++) {
+        const angle = (i * 2 * Math.PI) / sides;
+        vertices.push(x + w * Math.sin(angle), y, z + d * Math.cos(angle));
+        const a = row * sides + i,
+          b = row * sides + ((i + 1) % sides);
+        if (row) faces.push(a - sides, b - sides, a, a, b - sides, b);
+        if (i > 0 && i < sides - 1) {
+          if (!row) faces.push(0, b, a);
+          if (row === rows.length - 1) faces.push(row * sides, a, b);
+        }
+      }
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(new Float32Array(vertices), 3));
+    geometry.setIndex(faces);
+    return this.#add(geometry, color, {});
+  }
+
+  /** Scale the ink on small details without splitting them into another mesh. */
+  ink(width: number, draw: () => void) {
+    const start = this.#outlines.length;
+    draw();
+    for (let i = start; i < this.#outlines.length; i++) this.#outlines[i] = this.#outlines[i]! * width;
+  }
+
   #add(source: BufferGeometry, hex: string, place: Place) {
     const geometry = source.index ? source.toNonIndexed() : source;
     const position = geometry.getAttribute("position");
