@@ -25,7 +25,7 @@ import { useSettings } from "../ui/settings";
 const LONG = 1.5;
 
 /** Pieces on one node stand in a small circle instead of inside each other. */
-function standingSpot(node: NodeId, slot: number, crowd: number) {
+export function standingSpot(node: NodeId, slot: number, crowd: number) {
   const [x, y, z] = toWorld(getNode(node));
   const isHouse = getNode(node).kind === "house";
   const spread = crowd > 1 ? 0.34 : 0;

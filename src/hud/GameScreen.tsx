@@ -202,6 +202,7 @@ export function GameScreen({
     setRecenter((n) => n + 1);
   };
   const viewer = view.viewer ? view.players[view.viewer]! : null;
+  const gift = banner?.type === "give" && viewer?.id === banner.target ? banner : null;
   // A new card always goes to the end of the hand.
   const found =
     banner?.type === "house" && banner.found !== "nothing" && viewer?.id === banner.player && isSurvivor(viewer)
@@ -331,7 +332,21 @@ export function GameScreen({
         )}
 
         {found && banner?.type === "house" && (
-          <FoundCard key={banner.id} find={banner} card={found} time={story!.time} />
+          <FoundCard
+            key={banner.id}
+            card={found}
+            caption={found === "keycard" ? "Your keycard" : `In house ${banner.house}`}
+            time={story!.time}
+          />
+        )}
+        {gift && (
+          <FoundCard
+            key={gift.id}
+            card={gift.what}
+            caption={`A gift from ${view.players[gift.player]!.name}`}
+            giver={view.players[gift.player]}
+            time={story!.time}
+          />
         )}
         {me &&
           !mustPass &&
@@ -340,7 +355,7 @@ export function GameScreen({
           view.phase.kind === "ready" &&
           loading === "no" &&
           lastTurn && <TurnCard key={lastTurn.id} player={me} view={view} />}
-        {roll && !rolling && roll.id !== firstRoll && <RollTotal key={roll.id} roll={roll} view={view} />}
+        {roll && !rolling && !gift && roll.id !== firstRoll && <RollTotal key={roll.id} roll={roll} view={view} />}
         <RoundCard view={view} />
         <SecretFound />
         <Notice notice={notice} connected={connected} />
@@ -366,7 +381,7 @@ export function GameScreen({
             </div>
           )}
           {captions && <Captions />}
-          {story && !found && (
+          {story && !found && !gift && (
             <Banner key={story.entry.id} entry={story.entry} view={view} time={story.time} onClose={story.close} />
           )}
           {me && !mustPass && !banner && !overview && <Coach view={view} me={me} />}

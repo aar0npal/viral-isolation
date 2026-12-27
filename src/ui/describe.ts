@@ -19,6 +19,8 @@ export function explain(entry: LogEntry): string | null {
       return SKILLS[entry.skill].effect;
     case "item":
       return ITEMS[entry.item].effect;
+    case "give":
+      return entry.what === "keycard" ? "One keycard opens the gate for everybody." : null;
     case "infect":
       return "They hunt with the Viral now, until somebody cures them.";
     case "blocked":
@@ -47,7 +49,7 @@ export function describe(entry: LogEntry, state: Pick<GameState, "players">): st
     case "item":
       return `${name(entry.player)} used ${itemName(entry.item)}${entry.target ? ` on ${name(entry.target)}` : ""}`;
     case "give":
-      return `${name(entry.player)} gave ${itemName(entry.what)} to ${name(entry.target)}`;
+      return `${name(entry.player)} gave ${entry.what === "keycard" ? "the keycard" : itemName(entry.what)} to ${name(entry.target)}`;
     case "block":
       return entry.tanked
         ? `${name(entry.player)} swung a ${itemName(entry.item)}, but the Viral shrugged it off`

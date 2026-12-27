@@ -24,6 +24,8 @@ export function actsFor(entry: LogEntry, viralId: PlayerId): { who: PlayerId; ac
       return entry.found === "nothing" ? [] : [{ who: entry.player, act: "cheer" }];
     case "item":
       return entry.item === "cure" && entry.target ? [{ who: entry.target, act: "cheer" }] : [];
+    case "give":
+      return [{ who: entry.target, act: "cheer" }];
     case "blocked":
       return [{ who: entry.player, act: entry.tanked ? "swing" : "hurt" }];
     case "skill":

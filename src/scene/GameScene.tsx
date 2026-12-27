@@ -21,6 +21,7 @@ import { Lanterns } from "./Lanterns";
 import { Fireworks } from "./Fireworks";
 import { Grave } from "./Grave";
 import { Fox } from "./Fox";
+import { Gifts } from "./Gift";
 import { Goals } from "./Goals";
 import { Birds } from "./Birds";
 import { Cat } from "./Cat";
@@ -30,7 +31,7 @@ import { Forbidden } from "./Forbidden";
 import { Mist } from "./Mist";
 import { ObstaclePiece } from "./Obstacle";
 import { onGround as onIsland, PIER_LAMPS, SHORE } from "./pier/island";
-import { Piece } from "./Piece";
+import { Piece, standingSpot } from "./Piece";
 import { Quake } from "./Quake";
 import { Rats } from "./Rat";
 import { Ready } from "./Ready";
@@ -148,6 +149,18 @@ export function GameScene({
   const map = mapOf(state).id;
   const pier = map === "pier";
   const crowds = byNode(players);
+  const spotOf = (id: PlayerId) => {
+    const { pos } = state.players[id]!;
+    const crowd = crowds.get(pos) ?? [];
+    return standingSpot(
+      pos,
+      Math.max(
+        0,
+        crowd.findIndex((other) => other.id === id),
+      ),
+      crowd.length,
+    );
+  };
   // A trap is too flat to hide the marks.
   const blocked = new Set(state.obstacles.flatMap(({ node, kind }) => (kind === "trap" ? [] : [node])));
   const viewed = state.players[activeId ?? ""];
@@ -254,6 +267,7 @@ export function GameScene({
       )}
       <Ears night={state.rain === null ? night : 0} water={pier ? SHORE : STREAM} />
       <Bursts state={state} />
+      <Gifts log={state.log} spotOf={spotOf} />
       <Doors state={state} />
       <Rats state={state} />
       {simple ? <AutoQuality best={1} fps={CALM_FPS} /> : <AutoQuality best={1.75} />}
