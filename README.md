@@ -15,7 +15,7 @@ now playable on screen, and the companion is still here for anyone with the real
 
 - **Play now.** Any mix of people and bots on one screen, with or without a connection.
 - **Play online.** Open a room, share its code, link or QR code, and play on your own screens. Latecomers can watch.
-- **Story.** Eight chapters with their own rules and three stars each.
+- **Story.** Nine chapters with their own rules and three stars each.
 - **Daily game.** The same village, cards and dice for everybody, once a day.
 - **I have the board.** The original companion: turn order, houses, events, skill points and results.
 

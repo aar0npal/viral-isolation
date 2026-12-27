@@ -78,6 +78,8 @@ interface GameSceneProps {
   moves: Ref<CameraMoves>;
   /** Where everybody has walked, for a replay. */
   paths?: ReadonlyMap<PlayerId, readonly NodeId[]> | undefined;
+  /** Dresses the village for another day than today. */
+  day?: string | undefined;
 }
 
 /** One for each survivor. The Viral leaves green. */
@@ -101,6 +103,7 @@ export function GameScene({
   shutter,
   moves,
   paths,
+  day,
 }: GameSceneProps) {
   const players = state.order
     .map((id) => state.players[id]!)
@@ -140,7 +143,7 @@ export function GameScene({
       <Lights rain={state.rain !== null} night={night} />
       <Suspense fallback={null}>
         <Quake state={state}>
-          <Village />
+          <Village day={day} />
           <HouseNumbers searched={searched} />
           {searched.map((house) => (
             <Shutters key={house} house={house} />

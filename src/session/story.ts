@@ -15,11 +15,13 @@ interface Chapter {
   level: BotLevel;
   rules: HouseRules;
   seed: number;
+  /** The village as it looks on this day, instead of today. */
+  day?: string;
   /** Winning is the first star. A medal each earns the other two. */
   goals: readonly [medal: string, medal: string];
 }
 
-/** One night in the village, told from both sides. */
+/** One night in the village, told from both sides, and the winter after it. */
 export const CHAPTERS: readonly Chapter[] = [
   {
     id: "alarm",
@@ -108,6 +110,18 @@ export const CHAPTERS: readonly Chapter[] = [
     rules: { dark: true, scarce: true, fierce: true },
     seed: 8807,
     goals: ["medic", "clean"],
+  },
+  {
+    id: "snow",
+    title: "First snow",
+    text: "December. The village has stood empty for months, and you came back for what you left behind. Then the gate fell shut. There are tracks in the snow, and they are not the cat's.",
+    role: "survivor",
+    survivors: 4,
+    level: "sharp",
+    rules: { scarce: true, fierce: true },
+    seed: 9901,
+    day: "2026-12-24",
+    goals: ["burglar", "everyone"],
   },
 ];
 

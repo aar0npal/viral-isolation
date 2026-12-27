@@ -183,9 +183,10 @@ function Beacon(props: ThreeElements["mesh"]) {
   );
 }
 
-/** Everything that never changes during a game. */
-export function Village() {
-  const [today] = useState(() => dayOf(new Date()));
+/** Everything that never changes during a game, dressed for the day. */
+export function Village({ day }: { day?: string | undefined }) {
+  const [now] = useState(() => dayOf(new Date()));
+  const today = day ?? now;
   const season = seasonOn(today);
   useLayoutEffect(() => void (snow.value = Number(season === "winter")), [season]);
   return (

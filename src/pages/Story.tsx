@@ -8,7 +8,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { portraitSrc } from "../ui/Portrait";
 import { Stars } from "../ui/Stars";
 
-/** The night in eight chapters. One is open at a time, like a book. */
+/** The story, chapter by chapter. One is open at a time, like a book. */
 export default function Story() {
   const navigate = useNavigate();
   const [record] = useState(loadRecord);

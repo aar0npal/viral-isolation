@@ -9,6 +9,7 @@ import { GameScene } from "../scene/GameScene";
 import type { CameraMoves } from "../scene/CameraRig";
 import type { Shutter } from "../scene/Shutter";
 import type { Setup } from "../session/setup";
+import { findChapter } from "../session/story";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -211,6 +212,7 @@ export function GameScreen({
           shutter={camera}
           moves={moves}
           paths={paths}
+          day={findChapter(setup?.chapter)?.day}
         />
       </div>
 
