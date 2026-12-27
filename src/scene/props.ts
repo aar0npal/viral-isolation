@@ -28,6 +28,8 @@ const C = {
 export type Prop = (kit: Kit) => void;
 
 export const house: Prop = (kit) => {
+  // The foundation goes deep, for houses on a slope.
+  kit.box(1.3, 0.8, 1.15, C.stoneDark, { at: [0, -0.36, 0], rough: 0.03 });
   kit.box(1.35, 0.16, 1.2, C.stoneDark, { at: [0, 0.06, 0], rough: 0.03 });
   kit.box(1.2, 0.8, 1.02, C.plaster, { at: [0, 0.5, 0], rough: 0.02 });
   for (const [x, z] of [
@@ -280,8 +282,8 @@ export const gondola: Prop = (kit) => {
   kit.box(0.8, 0.1, 0.6, C.woodDark, { at: [0, 0, 0] });
   for (const z of [-0.28, 0.28]) kit.box(0.8, 0.26, 0.05, C.wood, { at: [0, 0.18, z] });
   for (const x of [-0.38, 0.38]) kit.box(0.05, 0.26, 0.6, C.wood, { at: [x, 0.18, 0] });
-  for (const x of [-0.36, 0.36]) kit.beam([x, 0.28, 0], [0, 1.0, 0], 0.025, C.rope, 4);
-  kit.box(0.2, 0.12, 0.12, C.metalDark, { at: [0, 1.02, 0] });
+  for (const x of [-0.36, 0.36]) kit.beam([x, 0.28, 0], [x * 0.7, 1.5, 0], 0.025, C.rope, 4);
+  kit.box(0.62, 0.1, 0.12, C.metalDark, { at: [0, 1.52, 0] });
 };
 
 export const post: Prop = (kit) => {

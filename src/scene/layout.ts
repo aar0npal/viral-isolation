@@ -1,11 +1,13 @@
-import type { BoardEdge } from "../board/board";
-import { getNode, NODES, SHORTCUTS, toWorld } from "../board/board";
+import { Vector3 } from "three";
+import { getNode, NODES, toWorld } from "../board/board";
 import type { Kit } from "./kit";
 import { model } from "./kit";
 import type { Prop } from "./props";
 import * as props from "./props";
 import { onGround, RIVER } from "./terrain";
 import { once } from "./once";
+import type { Ladder, Rope } from "./spans";
+import { HANG, ladders, POST_SIZE, ropes } from "./spans";
 
 type Spot = [prop: Prop, x: number, y: number, turn?: number, size?: number];
 
@@ -22,36 +24,36 @@ const SCENERY: Spot[] = [
   [props.pine, 880, 290, 2, 0.75],
   [props.greenBush, 820, 280, 0, 1.2],
   [props.blueBush, 740, 195, 1, 0.9],
-  [props.pine, 955, 25, 2, 1.1],
+  [props.pine, 967, 25, 2, 1.1],
   [props.blueBush, 910, 20, 0.5, 1],
-  [props.blueBush, 600, 300, 1, 0.9],
+  [props.blueBush, 600, 284, 1, 0.9],
   [props.autumnBush, 1060, 130, 0, 0.9],
   [props.autumnBush, 1110, 120, 2, 0.75],
   [props.autumnBush, 755, 370, 0, 0.75],
-  [props.well, 717, 300, 0.4, 0.7],
-  [props.pine, 1455, 40, 1, 1.15],
+  [props.well, 703, 308, 0.4, 0.7],
+  [props.pine, 1469, 48, 1, 1.15],
   [props.pine, 1530, 85, 2, 1.25],
   [props.greenBush, 1420, 20, 0, 1],
   [props.autumnBush, 1530, 180, 1, 0.8],
-  [props.grave, 1300, 135, 0.2, 0.9],
-  [props.grave, 1350, 160, -0.3, 0.8],
+  [props.grave, 1305, 116, 0.2, 0.9],
+  [props.grave, 1350, 144, -0.3, 0.8],
   [props.rubble, 835, 35, 0, 0.8],
   [props.rock, 940, 395, 0, 0.6],
   // North yard
   [props.spool, 437, 510, 0.3, 0.95],
   [props.cart, 350, 572, 0.6, 0.95],
-  [props.crate, 48, 505, 0.2, 0.9],
-  [props.crate, 142, 535, 0.8, 0.75],
+  [props.crate, 46, 508, 0.2, 0.9],
+  [props.crate, 146, 535, 0.8, 0.75],
   [props.crate, 228, 675, 0.5, 0.95],
   [props.crate, 257, 640, 1.1, 0.7],
   [props.rubble, 490, 400, 0, 0.9],
-  [props.signpost, 460, 440, 0.2, 1],
+  [props.signpost, 475, 449, 0.2, 1],
   // Town
   [props.radioTower, 668, 790, 0.3, 0.85],
-  [props.planks, 582, 755, 0.4, 0.8],
+  [props.planks, 580, 758, 0.4, 0.8],
   [props.planks, 805, 765, 1.8, 0.7],
   [props.planks, 868, 668, 0.2, 0.9],
-  [props.planks, 425, 780, 1, 0.65],
+  [props.planks, 427, 772, 1, 0.65],
   [props.planks, 408, 948, 0.2, 0.7],
   [props.rubble, 715, 712, 0, 0.8],
   [props.crate, 757, 797, 0.2, 0.8],
@@ -59,36 +61,36 @@ const SCENERY: Spot[] = [
   [props.brickPile, 1065, 815, 0, 1],
   [props.barrel, 404, 988, 0, 0.8],
   [props.crate, 445, 985, 0.7, 0.6],
-  [props.barrel, 585, 710, 0, 0.7],
+  [props.barrel, 609, 710, 0, 0.7],
   [props.grave, 905, 880, 0.2, 0.9],
   [props.grave, 950, 885, -0.2, 0.85],
   [props.well, 516, 1112, 0.3, 0.9],
   // East yard
   [props.pool, 1465, 838, 0, 1.05],
   [props.brickPile, 1240, 840, 1, 1.1],
-  [props.barrel, 1535, 880, 0, 0.8],
+  [props.barrel, 1531, 880, 0, 0.8],
   [props.barrel, 1560, 850, 1, 0.9],
   [props.crate, 1382, 890, 0.6, 0.6],
-  [props.crate, 1515, 962, 0.2, 0.6],
+  [props.crate, 1522, 966, 0.2, 0.6],
   // Southern plateau
   [props.greenBush, 920, 1035, 0, 0.85],
   [props.planter, 1088, 1092, 0, 0.95],
   [props.planter, 1250, 1108, 0, 0.95],
-  [props.planks, 930, 1172, 0.3, 0.7],
+  [props.planks, 934, 1157, 0.3, 0.7],
   [props.autumnBush, 990, 1165, 0, 0.7],
-  [props.planks, 1290, 1058, 1, 0.7],
+  [props.planks, 1298, 1072, 1, 0.7],
   [props.greenBush, 1350, 1205, 1, 0.95],
-  [props.blueBush, 1405, 1218, 0, 0.7],
+  [props.blueBush, 1404, 1214, 0, 0.7],
   [props.deadTree, 1565, 1150, 1.2, 0.75],
   [props.pine, 1580, 1240, 0, 1],
-  [props.autumnBush, 1575, 1310, 0.4, 0.9],
+  [props.autumnBush, 1559, 1310, 0.4, 0.9],
   // South
   [props.rubble, 470, 1235, 0, 1.25],
   [props.rubble, 520, 1285, 1, 0.5],
   [props.rock, 715, 1300, 0, 0.7],
   [props.campfire, 955, 1280, 0, 1.1],
   [props.crate, 703, 1145, 0.3, 0.55],
-  [props.crate, 730, 1178, 0.9, 0.7],
+  [props.crate, 733, 1175, 0.9, 0.7],
   [props.rock, 617, 1395, 0.6, 1.5],
   [props.rock, 680, 1412, 0, 0.5],
   [props.planks, 808, 1355, 0.6, 0.7],
@@ -97,18 +99,18 @@ const SCENERY: Spot[] = [
   [props.barrel, 1235, 1345, 0, 0.8],
   [props.barrel, 1262, 1352, 0, 0.85],
   [props.barrel, 1285, 1338, 0, 0.75],
-  [props.crate, 1250, 1440, 0.1, 0.7],
+  [props.crate, 1251, 1444, 0.1, 0.7],
   [props.rubble, 1140, 1452, 0, 1.1],
   [props.greenBush, 1440, 1370, 0.5, 0.95],
   [props.autumnBush, 1425, 1335, 0, 0.6],
   [props.pine, 1405, 1445, 0, 0.95],
-  [props.blueBush, 1555, 1535, 0, 0.6],
-  [props.rock, 670, 1545, 0.3, 0.5],
+  [props.blueBush, 1563, 1535, 0, 0.6],
+  [props.rock, 663, 1549, 0.3, 0.5],
   // South-west
   [props.cart, 30, 1340, 1.3, 0.8],
   [props.brickPile, 290, 1572, 0, 0.8],
   [props.rock, 415, 1395, 0, 0.35],
-  [props.deadTree, 215, 1240, 3, 0.7],
+  [props.deadTree, 218, 1238, 3, 0.7],
 ];
 
 /** A clearing in the south where somebody keeps a fire going. */
@@ -139,13 +141,21 @@ const REEDS: Spot[] = RIVER.slice(1)
       return [props.reeds, x, y, step, 0.8 + ((step * 3) % 4) * 0.12];
     });
   })
-  .filter(([, x, y]) => x > 10 && y < 1590 && NODES.every((node) => Math.hypot(node.x - x, node.y - y) > 42));
+  .filter(
+    ([, x, y]) =>
+      x > 10 &&
+      y < 1590 &&
+      NODES.every((node) => Math.hypot(node.x - x, node.y - y) > (node.kind === "house" ? 68 : 42)),
+  );
 
 /** Tunnels, boats and the pump house of the gondola. */
 const HATCHES: Spot[] = [
   [props.hatch, 1309, 325, 0, 1],
   [props.hatch, 178, 1507, 0.5, 1],
 ];
+
+/** Every house has a street lamp, clear of its eaves. */
+export const lampBy = ({ x, y }: { x: number; y: number }) => onGround(x - 53, y + 25);
 
 const put = (kit: Kit, prop: Prop, at: [number, number, number], turn = 0, size = 1) =>
   kit.group({ at, turn: [0, turn, 0], size }, () => kit.sway(SWAY.get(prop) ?? 0, () => prop(kit)));
@@ -221,7 +231,7 @@ export const buildScenery = once(() =>
     for (const [prop, x, y, turn, size] of [...SCENERY, ...HATCHES, ...REEDS])
       put(kit, prop, onGround(x, y), turn, size);
     for (const node of NODES.filter((n) => n.kind === "house")) {
-      put(kit, props.lantern, onGround(node.x - 48, node.y + 30), 0, 0.85);
+      put(kit, props.lantern, lampBy(node), 0, 0.85);
     }
   }),
 );
@@ -281,8 +291,8 @@ export const buildWalls = once(() =>
     }
     stoneRow(kit, [1140, 514], [1598, 514], 0.2, 0.16, top);
     stoneRow(kit, [1198, 572], [1598, 572], 0.2, 0.16, top);
-    stoneRow(kit, [1138, 514], [1138, 625], 0.2, 0.16, top);
-    stoneRow(kit, [1138, 665], [1138, 1065], 0.2, 0.16, top);
+    stoneRow(kit, [1138, 514], [1138, 632], 0.2, 0.16, top);
+    stoneRow(kit, [1138, 676], [1138, 1065], 0.2, 0.16, top);
     stoneRow(kit, [1198, 572], [1198, 1065], 0.2, 0.16, top);
     // Gate towers
     for (const y of [512, 574]) {
@@ -347,23 +357,27 @@ export const buildDecks = once(() =>
   }),
 );
 
-function spanLadder(kit: Kit, { from, to }: BoardEdge) {
-  const [a, b] = [toWorld(getNode(from)), toWorld(getNode(to))];
-  const [low, high] = a[1] < b[1] ? [a, b] : [b, a];
-  // Start and stop short of the nodes so nobody stands inside the ladder.
-  const lerp = (t: number, i: 0 | 1 | 2) => low[i] + (high[i] - low[i]) * t;
-  const foot = [lerp(0.3, 0), low[1], lerp(0.3, 2)] as const;
-  const head = [lerp(0.72, 0), high[1] + 0.35, lerp(0.72, 2)] as const;
-  const flat = Math.hypot(head[0] - foot[0], head[2] - foot[2]);
-  const rise = head[1] - foot[1];
-  const length = Math.hypot(flat, rise);
-  const heading = Math.atan2(head[0] - foot[0], head[2] - foot[2]);
-  kit.group({ at: [foot[0], foot[1], foot[2]], turn: [0, heading, 0] }, () =>
-    kit.group({ turn: [Math.atan2(flat, rise), 0, 0] }, () => props.ladder(length)(kit)),
+function buildLadder(kit: Kit, { foot, head }: Ladder) {
+  const flat = Math.hypot(head.x - foot.x, head.z - foot.z);
+  const rise = head.y - foot.y;
+  const heading = Math.atan2(head.x - foot.x, head.z - foot.z);
+  kit.group({ at: [foot.x, foot.y, foot.z], turn: [0, heading, 0] }, () =>
+    kit.group({ turn: [Math.atan2(flat, rise), 0, 0] }, () => props.ladder(Math.hypot(flat, rise))(kit)),
   );
 }
 
-export const ROPE_HEIGHT = 1.35;
+const ROPE_PARTS = 16;
+
+function buildRope(kit: Kit, { at, over, posts: [a, b] }: Rope) {
+  const points = Array.from({ length: ROPE_PARTS + 1 }, (_, i) =>
+    at(new Vector3(), -over + (i / ROPE_PARTS) * (1 + 2 * over)).toArray(),
+  );
+  for (let i = 1; i < points.length; i++) kit.beam(points[i - 1]!, points[i]!, 0.035, props.PALETTE.rope, 5);
+  const turn = Math.atan2(b.x - a.x, b.z - a.z);
+  for (const post of [a, b]) put(kit, props.post, post.toArray(), turn, POST_SIZE);
+  // The knots.
+  for (const end of [points[0]!, points.at(-1)!]) kit.ball(0.11, props.PALETTE.rope, { at: end }, 0);
+}
 
 /** Where the two boats lie moored, and which way they point. */
 export const MOORINGS = [
@@ -373,33 +387,19 @@ export const MOORINGS = [
 
 export const buildBoat = once(() => model((kit) => kit.group({ size: 1.05 }, () => props.boat(kit))));
 
+/** The gondola waits a third of the way down its rope. */
+const PARKED = 0.34;
+
 /** Ladders and ropes: the shortcuts printed on the board. */
 export const buildShortcuts = once(() =>
   model((kit) => {
-    for (const edge of SHORTCUTS) {
-      if (edge.kind === "ladder") spanLadder(kit, edge);
-      if (edge.kind === "zipline" || edge.kind === "gondola") {
-        const [a, b] = [toWorld(getNode(edge.from)), toWorld(getNode(edge.to))];
-        const sag = 14;
-        let last: [number, number, number] | null = null;
-        for (let i = 0; i <= sag; i++) {
-          const t = i / sag;
-          const dip = Math.sin(t * Math.PI) * 0.45;
-          const point: [number, number, number] = [
-            a[0] + (b[0] - a[0]) * t,
-            a[1] + (b[1] - a[1]) * t + ROPE_HEIGHT - dip,
-            a[2] + (b[2] - a[2]) * t,
-          ];
-          if (last) kit.beam(last, point, 0.035, props.PALETTE.rope, 5);
-          last = point;
-        }
-        for (const end of [a, b]) {
-          const turn = Math.atan2(b[0] - a[0], b[2] - a[2]);
-          put(kit, props.post, [end[0] - Math.cos(turn) * 0.5, end[1], end[2] + Math.sin(turn) * 0.5], turn, 0.95);
-        }
-      }
-    }
-    put(kit, props.gondola, toWorld({ x: 322, y: 292, z: 1.05 }), -0.85, 0.85);
+    for (const ladder of ladders.values()) buildLadder(kit, ladder);
+    for (const rope of ropes.values()) buildRope(kit, rope);
+    const rope = ropes.get("a3-b5")!;
+    const [a, b] = rope.posts;
+    const at = rope.at(new Vector3(), PARKED);
+    at.y -= HANG;
+    put(kit, props.gondola, at.toArray(), Math.atan2(b.x - a.x, b.z - a.z) - Math.PI / 2);
   }),
 );
 

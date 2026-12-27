@@ -3,13 +3,13 @@ import { useRef } from "react";
 import type { InstancedMesh, MeshBasicMaterial } from "three";
 import { AdditiveBlending, CanvasTexture, MathUtils, Matrix4 } from "three";
 import { NODES } from "../board/board";
-import { onGround } from "./terrain";
+import { lampBy } from "./layout";
 import { once } from "./once";
 
 const POOL = 1.5;
 /** A flat pool of light under the lantern of every house. They hang a little to the right of the post. */
-const POOLS = NODES.filter((node) => node.kind === "house").map(({ x, y }) => {
-  const [px, py, pz] = onGround(x - 48, y + 30);
+const POOLS = NODES.filter((node) => node.kind === "house").map((node) => {
+  const [px, py, pz] = lampBy(node);
   return new Matrix4().makeRotationX(-Math.PI / 2).setPosition(px + 0.2, py + 0.07, pz + 0.1);
 });
 
