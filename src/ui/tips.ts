@@ -27,4 +27,20 @@ export const TIPS: readonly { picture: string; text: string }[] = [
     picture: "/skills/onslaught.webp",
     text: "After an attack, Onslaught gives the Viral another turn. Keep your distance.",
   },
+  {
+    picture: "/pieces/survivor-7.webp",
+    text: "Lost the line in an online game? Open the same link. Your seat waits for you.",
+  },
+  {
+    picture: "/pieces/survivor-3.webp",
+    text: "Call out to the others with the speech bubble. The Viral hears you too.",
+  },
+  {
+    picture: "/pieces/survivor-8.webp",
+    text: "Drag to look around the village, and tap what you find. Some of it answers.",
+  },
+  {
+    picture: "/pieces/viral-2.webp",
+    text: "The daily game is the same for everybody. See how the others did when it is over.",
+  },
 ];
