@@ -144,6 +144,8 @@ export function GameScene({
   const map = mapOf(state).id;
   const pier = map === "pier";
   const crowds = byNode(players);
+  // A trap is too flat to hide the marks.
+  const blocked = new Set(state.obstacles.flatMap(({ node, kind }) => (kind === "trap" ? [] : [node])));
   const viewed = state.players[activeId ?? ""];
   const searched = viewed && isSurvivor(viewed) ? viewed.visited : [];
 
@@ -200,12 +202,15 @@ export function GameScene({
       {state.obstacles.map((obstacle) => (
         <ObstaclePiece key={`${obstacle.node}-${obstacle.kind}`} {...obstacle} fresh={begun} />
       ))}
-      {choice && <Targets from={choice.from} nodes={choice.nodes} color={choice.color} onPick={onPick} />}
+      {choice && (
+        <Targets from={choice.from} nodes={choice.nodes} color={choice.color} blocked={blocked} onPick={onPick} />
+      )}
       {choice?.routes && (
         <RouteTargets
           routes={choice.routes}
           steps={phase.kind === "moving" ? phase.steps : 0}
           color={choice.color}
+          blocked={blocked}
           aim={aim}
           onAim={onAim}
           onPick={onPick}

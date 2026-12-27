@@ -6,6 +6,7 @@ import { getNode, linksFrom, toWorld } from "../board/board";
 import type { Routes } from "../engine";
 import { useMedia } from "../ui/useMedia";
 import { groundNumber } from "./signs";
+import { OVER } from "./Targets";
 
 /** Ziplines and tunnels use up the whole roll. */
 const drains = (path: readonly NodeId[], at: number) =>
@@ -16,6 +17,8 @@ interface RouteTargetsProps {
   /** Steps left before the walk. */
   steps: number;
   color: string;
+  /** Nodes with something lying on them, so the marks go on top. */
+  blocked: ReadonlySet<NodeId>;
   /** Where a finger pointed first. A second tap goes there. */
   aim: NodeId | null;
   onAim: (node: NodeId) => void;
@@ -23,7 +26,7 @@ interface RouteTargetsProps {
 }
 
 /** Marks everything the roll can reach beyond the next step. Pointing at a node shows the way there and counts the steps down. A finger cannot point, so its first tap does. */
-export function RouteTargets({ routes, steps, color, aim, onAim, onPick }: RouteTargetsProps) {
+export function RouteTargets({ routes, steps, color, blocked, aim, onAim, onPick }: RouteTargetsProps) {
   const [hot, setHot] = useState<NodeId | null>(null);
   const touch = useMedia("(pointer: coarse)");
   const goal = aim ?? hot;
@@ -62,7 +65,7 @@ export function RouteTargets({ routes, steps, color, aim, onAim, onPick }: Route
           </mesh>
           <mesh
             rotation={[-Math.PI / 2, 0, 0]}
-            position={[0, 0.1, isHouse ? 0.9 : 0]}
+            position={[0, blocked.has(node) ? OVER : 0.1, isHouse ? 0.9 : 0]}
             scale={onPath ? 2.4 : touch ? 1.5 : 1}
           >
             {/* A dark edge, or the dot is lost on a pale node. */}
@@ -73,9 +76,13 @@ export function RouteTargets({ routes, steps, color, aim, onAim, onPick }: Route
             <circleGeometry args={[isHouse ? 0.26 : 0.17, 20]} />
             <meshBasicMaterial color={color} transparent depthWrite={false} />
           </mesh>
-          {node === aim && <Goal color={color} height={isHouse ? 2.9 : 1.3} />}
+          {node === aim && <Goal color={color} height={isHouse ? 2.9 : blocked.has(node) ? 1.3 + OVER : 1.3} />}
           {onPath && (
-            <sprite position={[0, 0.35, isHouse ? 0.9 : 0]} scale={0.8} renderOrder={2}>
+            <sprite
+              position={[0, blocked.has(node) ? OVER + 0.25 : 0.35, isHouse ? 0.9 : 0]}
+              scale={0.8}
+              renderOrder={2}
+            >
               <spriteMaterial map={groundNumber(drains(path, at) ? 0 : steps - at - 1)} depthTest={false} />
             </sprite>
           )}
