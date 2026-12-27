@@ -52,7 +52,7 @@ export function TurnBar({ view, shout, away, onFocus }: TurnBarProps) {
         const mark = lost ? { icon: "offline" as const, tone: "bg-gate text-black" } : sign(player);
         const isActing = acting.includes(id);
         return (
-          <li key={id} className="relative max-sm:min-w-0 max-sm:flex-1">
+          <li key={id} className="relative max-sm:max-w-13 max-sm:min-w-0 max-sm:flex-1">
             {shout?.who === id && (
               <output
                 key={shout.id}
