@@ -1,4 +1,5 @@
-import { seasonOn } from "../scene/season";
+import { getSettings } from "../ui/settings";
+import { seasonFor } from "../scene/season";
 import { dayOf } from "../session/daily";
 import type { Mixer } from "./context";
 import { whenUnlocked } from "./context";
@@ -104,7 +105,7 @@ function start(mixer: Mixer) {
     const time = (beat: number) => from + beat * BEAT + (beat / LENGTH) ** 3 * 1.6;
     for (const [beat, semitone] of TUNE) pluck(mixer, out, time(beat), semitone, 0.14, 1.8);
     for (const [beat, semitone] of BASS) pluck(mixer, out, time(beat), semitone, 0.1, 3.2);
-    if (seasonOn(dayOf(new Date())) === "winter") {
+    if (seasonFor(dayOf(new Date()), getSettings().village) === "winter") {
       for (let bar = 0; bar < 36; bar += 3)
         for (const [beat, force] of SHAKES) jingle(mixer, out, time(bar + beat), 0.018 * force);
     }

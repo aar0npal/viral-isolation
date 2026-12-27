@@ -29,6 +29,7 @@ export function SettingsForm() {
     textSize,
     dice,
     graphics,
+    village,
     lessMotion,
     leftHanded,
     contrast,
@@ -149,6 +150,18 @@ export function SettingsForm() {
               { value: "simple", label: "Save battery" },
             ]}
             onChange={(value) => changeSettings({ graphics: value })}
+          />
+          <Segmented
+            label="Village"
+            titled
+            value={village}
+            options={[
+              { value: "date", label: "By date" },
+              { value: "plain", label: "Plain" },
+              { value: "winter", label: "Snow" },
+              { value: "pumpkins", label: "Pumpkins" },
+            ]}
+            onChange={(value) => changeSettings({ village: value })}
           />
           <label className="grid grid-cols-[6rem_1fr] items-center gap-3">
             Brightness

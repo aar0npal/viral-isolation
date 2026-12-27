@@ -1,4 +1,5 @@
 import { dateOf } from "../session/daily";
+import type { Settings } from "../ui/settings";
 
 export type Season = "winter" | "pumpkins" | null;
 
@@ -11,4 +12,10 @@ export function seasonOn(day: string): Season {
   if (month === 12 || (month === 1 && date <= 6)) return "winter";
   if ((month === 10 && date >= 24) || (month === 11 && date <= 2)) return "pumpkins";
   return null;
+}
+
+/** The season to show: the player's choice, or else what the calendar says. */
+export function seasonFor(day: string, village: Settings["village"]): Season {
+  if (village === "date") return seasonOn(day);
+  return village === "plain" ? null : village;
 }

@@ -11,8 +11,9 @@ import { Flags } from "./Flags";
 import { Ground } from "./Ground";
 import { Pumpkins } from "./Pumpkins";
 import { River } from "./River";
-import { isNewYear, seasonOn } from "./season";
+import { isNewYear, seasonFor } from "./season";
 import { snow } from "./wind";
+import { useSettings } from "../ui/settings";
 import { dayOf } from "../session/daily";
 import { Windmill } from "./Windmill";
 import { Winter } from "./Winter";
@@ -187,7 +188,8 @@ function Beacon(props: ThreeElements["mesh"]) {
 export function Village({ day }: { day?: string | undefined }) {
   const [now] = useState(() => dayOf(new Date()));
   const today = day ?? now;
-  const season = seasonOn(today);
+  const { village } = useSettings();
+  const season = seasonFor(today, village);
   useLayoutEffect(() => void (snow.value = Number(season === "winter")), [season]);
   return (
     <>

@@ -20,6 +20,8 @@ const settingsSchema = z.object({
   dice: z.enum(["bone", "blood", "slime", "ink"]).default("bone"),
   /** Simple graphics save the battery. */
   graphics: z.enum(["full", "simple"]).default("full"),
+  /** What the village wears: what the date brings, or always the same. */
+  village: z.enum(["date", "plain", "winter", "pumpkins"]).default("date"),
   /** How much light the village gets. 1 is as we painted it. */
   light: z.number().min(0.6).max(1.8).default(1),
   /** Black panels, pale edges and no faded text. */
@@ -50,6 +52,7 @@ const DEFAULTS: Settings = {
   textSize: "normal",
   dice: "bone",
   graphics: "full",
+  village: "date",
   light: 1,
   contrast: false,
   leftHanded: false,
