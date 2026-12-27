@@ -19,6 +19,7 @@ const INSET = 3;
 /** On a phone it stops earlier: more at the bottom, where a tall screen shows the most. */
 const PHONE_INSET = 4.5;
 const PHONE_FOOT = 5.5;
+const PHONE_HEAD = 4.5;
 const UP = new Vector3(0, 1, 0);
 
 /** What buttons and keys can do to the camera. */
@@ -112,8 +113,9 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
     goal.current = (overview ? new Vector3() : spot).add(below);
     if (portrait && !overview) {
       const down = below.normalize();
-      const past = goal.current.dot(down) - (BOARD_SIZE / 2 - PHONE_FOOT);
-      if (past > 0) goal.current.addScaledVector(down, -past);
+      const reach = goal.current.dot(down);
+      const wanted = MathUtils.clamp(reach, PHONE_HEAD - BOARD_SIZE / 2, BOARD_SIZE / 2 - PHONE_FOOT);
+      goal.current.addScaledVector(down, wanted - reach);
     }
     // `recenter` is a signal: bumping it glides back to the same node.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies

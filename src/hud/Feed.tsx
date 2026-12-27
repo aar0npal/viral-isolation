@@ -14,8 +14,7 @@ export function Feed({ view, onOpen }: { view: GameView; onOpen: () => void }) {
   return (
     <ul aria-live="polite" aria-label="What just happened" className="grid w-60 gap-1 sm:w-72">
       {lines.map((entry) => (
-        // Phones have room for two.
-        <li key={entry.id} className="animate-note max-sm:nth-last-[n+3]:hidden">
+        <li key={entry.id} className="animate-note short:nth-last-[n+2]:hidden">
           <button
             type="button"
             onClick={onOpen}
@@ -24,7 +23,7 @@ export function Feed({ view, onOpen }: { view: GameView; onOpen: () => void }) {
             <EntryIcon entry={entry} />
             <span>
               <span className="block font-semibold">{describe(entry, view)}</span>
-              <span className="text-bone/75 block max-sm:hidden">{explain(entry)}</span>
+              <span className="text-bone/75 block short:hidden">{explain(entry)}</span>
             </span>
           </button>
         </li>

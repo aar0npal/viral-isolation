@@ -64,6 +64,9 @@ interface GameSceneProps {
   /** Somebody clicked a character. */
   onInspect: (player: Player) => void;
   onPick: (node: NodeId) => void;
+  /** The far node somebody wants to walk to, once they confirm it. */
+  aim: NodeId | null;
+  onAim: (node: NodeId) => void;
   focus: NodeId | null;
   recenter: number;
   overview: boolean;
@@ -92,6 +95,8 @@ export function GameScene({
   choice,
   onPick,
   onInspect,
+  aim,
+  onAim,
   focus,
   recenter,
   overview,
@@ -187,6 +192,8 @@ export function GameScene({
           routes={choice.routes}
           steps={phase.kind === "moving" ? phase.steps : 0}
           color={choice.color}
+          aim={aim}
+          onAim={onAim}
           onPick={onPick}
         />
       )}

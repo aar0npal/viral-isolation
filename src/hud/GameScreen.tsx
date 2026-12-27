@@ -44,6 +44,7 @@ import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
 import { TurnStatus } from "./TurnStatus";
 import { useSnapshot, useStory } from "./useSession";
+import { WalkPrompt } from "./WalkPrompt";
 import { ViewControls } from "./ViewControls";
 import { useCallBack } from "./useCallBack";
 import { useLinger } from "./useLinger";
@@ -122,6 +123,8 @@ export function GameScreen({
   const followed = useLinger(view ? currentPlayer(view).id : null, LAST_STEP_MS);
   const [firstRoll] = useState(roll?.id);
   const [spitting, setSpitting] = useState(false);
+  /** A far node tapped on a touch screen. The walk starts when they confirm it. */
+  const [aimed, setAimed] = useState<NodeId | null>(null);
   const [looking, setLooking] = useState<NodeId | null>(null);
   const [inspected, setInspected] = useState<string | null>(null);
   const [recenter, setRecenter] = useState(0);
@@ -155,7 +158,9 @@ export function GameScreen({
   const shared = session.mode === "local" && Object.values(view.players).filter((player) => !player.bot).length > 1;
   const mustPass = shared && me !== null && me.id !== holder;
   const choice = me && !mustPass && !walking && !rolling && !photo ? choiceFor(view, spitting) : null;
+  const way = (aimed && choice?.routes?.get(aimed)) || null;
   const send = (action: Action) => {
+    setAimed(null);
     setSpitting(false);
     setInspected(null);
     setLooking(null);
@@ -163,6 +168,7 @@ export function GameScreen({
   };
   const pick = (node: NodeId) => {
     setLooking(null);
+    setAimed(null);
     if (view.phase.kind === "moving") walk(choice?.routes?.get(node) ?? []);
     else if (view.phase.kind === "push") send({ type: "push", to: node });
     else send({ type: "spit", node });
@@ -203,6 +209,8 @@ export function GameScreen({
           state={view}
           choice={choice}
           onPick={pick}
+          aim={way && aimed}
+          onAim={setAimed}
           onInspect={inspect}
           focus={focus}
           recenter={recenter}
@@ -301,7 +309,7 @@ export function GameScreen({
           {!showLog && view.phase.kind !== "over" && <Ticker view={view} onOpen={() => setShowLog(true)} />}
           {!showLog && (
             <div
-              className={`absolute bottom-full mb-2 sm:mb-3 ${leftHanded ? "left-2 sm:left-3" : "right-2 sm:right-3"}`}
+              className={`absolute bottom-full mb-2 short:hidden sm:mb-3 ${leftHanded ? "left-2 sm:left-3" : "right-2 sm:right-3"}`}
             >
               <ViewControls
                 camera={moves}
@@ -329,6 +337,8 @@ export function GameScreen({
                 (me ? (
                   mustPass ? (
                     <PassPrompt player={me} onTake={() => setHolder(me.id)} />
+                  ) : way ? (
+                    <WalkPrompt steps={way.length} onWalk={() => pick(way.at(-1)!)} onCancel={() => setAimed(null)} />
                   ) : (
                     <ActionPanel
                       key={me.id}

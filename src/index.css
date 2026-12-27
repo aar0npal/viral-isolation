@@ -17,8 +17,8 @@
 /* Phones held sideways. */
 @custom-variant short (@media (orientation: landscape) and (max-height: 520px));
 
-/* Phones, whichever way they are held. */
-@custom-variant phone (@media (max-width: 39.99rem) or ((orientation: landscape) and (max-height: 520px)));
+/* Phones held upright. */
+@custom-variant phone (@media (max-width: 39.99rem));
 
 /* Room for two columns: big screens, and tablets held sideways. */
 @custom-variant wide (@media (min-width: 64rem) or ((orientation: landscape) and (min-width: 48rem) and (min-height: 521px)));

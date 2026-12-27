@@ -68,7 +68,7 @@ export function TurnStatus({ view, me, shared, clock }: TurnStatusProps) {
   return (
     <div
       key={me.id}
-      className={`${plain ? "phone:hidden" : ""} animate-rise shadow-ink flex items-center gap-3 rounded-full border-3 border-black py-1 pr-5 pl-1.5 text-black ${viral ? "bg-virus" : "bg-gate"}`}
+      className={`${plain ? "phone:hidden short:hidden" : ""} animate-rise shadow-ink flex items-center gap-3 rounded-full border-3 border-black py-1 pr-5 pl-1.5 text-black ${viral ? "bg-virus" : "bg-gate"}`}
     >
       <Portrait player={me} className="size-11" />
       <div className="leading-none">

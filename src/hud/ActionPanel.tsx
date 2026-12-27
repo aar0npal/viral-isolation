@@ -207,13 +207,17 @@ function SurvivorPanel({ view, me, send }: PanelProps & { me: Survivor }) {
   }, [rollNow]);
 
   const canTrade = friends.length > 0 && me.items.length + me.keycards > 0;
-  const mustEnd = view.phase.kind === "moving" && legalSteps(view).length === 0;
+  const walking = view.phase.kind === "moving";
+  const mustEnd = walking && legalSteps(view).length === 0;
 
   useShortcut("end", mustEnd ? () => send({ type: "end" }) : null);
 
   return (
     <>
       <Hand survivor={me} onPlay={play} />
+      {walking && !mustEnd && me.items.length + me.keycards === 0 && (
+        <p className="text-bone/75 hidden grow text-lg leading-tight phone:block">Tap a glowing node, near or far.</p>
+      )}
       <div className="flex flex-wrap gap-2">
         {ready && <RollButtons view={view} send={send} />}
         {canTrade && <Button onClick={() => setTrading(true)}>Give a card</Button>}

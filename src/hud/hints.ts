@@ -16,7 +16,7 @@ export function hintFor(view: GameView, me: Player): { id: string; text: string 
     }
     return {
       id: "move",
-      text: "Tap any glowing node to walk there. You cannot step on the same node twice in a turn.",
+      text: "Pick any glowing node, near or far, to walk there. You cannot step on the same node twice in a turn.",
     };
   }
   if (phase.kind !== "ready") return null;
