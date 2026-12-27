@@ -1,4 +1,4 @@
-import type { PlayerId } from "../src/engine";
+import type { PlayerId } from "../engine";
 
 /** The time somebody has for their next move. */
 export interface Clock {

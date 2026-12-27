@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createGame } from "../src/engine";
+import { createGame } from "../engine";
 import {
   addBot,
   addPerson,

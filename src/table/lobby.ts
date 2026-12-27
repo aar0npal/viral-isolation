@@ -1,8 +1,8 @@
-import type { BotLevel, GameState, HouseRules, Seat } from "../src/engine";
-import { hasWon, MAX_SURVIVORS, MIN_SURVIVORS } from "../src/engine";
-import type { ClientMessage, LobbyState, OpenTable, TimeLimit } from "../src/session/protocol";
-import type { VillageLook } from "../src/session/villages";
-import { LOOKS, NAME_LENGTH } from "../src/session/protocol";
+import type { BotLevel, GameState, HouseRules, Seat } from "../engine";
+import { hasWon, MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
+import type { ClientMessage, LobbyState, OpenTable, TimeLimit } from "../session/protocol";
+import type { VillageLook } from "../session/villages";
+import { LOOKS, NAME_LENGTH } from "../session/protocol";
 
 /** Lobby rules, free of any Workers API so they run in plain unit tests. */
 

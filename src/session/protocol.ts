@@ -24,6 +24,9 @@ export type TimeLimit = (typeof TIME_LIMITS)[number];
 /** WebSocket close codes after which reconnecting is pointless. */
 export const CLOSE = { replaced: 4001, refused: 4003, notFound: 4004, left: 4005, removed: 4006 } as const;
 
+/** The usual WebSocket code for a message that is too long. */
+export const TOO_LARGE = 1009;
+
 /** Heartbeat frames. The server answers these without waking up. */
 export const PING = "ping";
 export const PONG = "pong";
