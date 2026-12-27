@@ -213,6 +213,7 @@ export function GameScreen({
           onAim={setAimed}
           onInspect={inspect}
           focus={focus}
+          mine={focus === me?.pos}
           recenter={recenter}
           overview={overview}
           begun={loading !== "yes"}

@@ -1,12 +1,13 @@
 import { MapControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { ComponentRef, Ref } from "react";
-import { useEffect, useEffectEvent, useImperativeHandle, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useRef } from "react";
 import { Fog, MathUtils, Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { BOARD_SIZE, getNode, toWorld } from "../board/board";
 import { shake } from "./shake";
 import { useReducedMotion } from "../ui/useMedia";
+import { useFingers } from "./useFingers";
 
 const MIN_DISTANCE = 7;
 const PORTRAIT_ROOM = 1.45;
@@ -20,6 +21,8 @@ const INSET = 3;
 const PHONE_INSET = 4.5;
 const PHONE_FOOT = 5.5;
 const PHONE_HEAD = 4.5;
+/** A drag this long means somebody wants to look around by themselves. */
+const DRAGGED = 0.5;
 const UP = new Vector3(0, 1, 0);
 
 /** What buttons and keys can do to the camera. */
@@ -31,8 +34,10 @@ export interface CameraMoves {
 }
 
 interface CameraRigProps {
-  /** The camera glides here when it changes. Dragging always wins over the glide. */
+  /** The camera glides here when it changes, unless the player looks around by themselves. */
   focus: NodeId | null;
+  /** It is the player's own turn, which always brings the camera back. */
+  mine: boolean;
   /** Bump to jump back to the focus on request. */
   recenter: number;
   /** Pulls back to show the whole board. */
@@ -44,7 +49,7 @@ interface CameraRigProps {
   ref?: Ref<CameraMoves>;
 }
 
-export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: CameraRigProps) {
+export function CameraRig({ focus, mine, recenter, overview, begun, jolt, ref }: CameraRigProps) {
   const controls = useRef<ComponentRef<typeof MapControls>>(null);
   const goal = useRef<Vector3 | null>(null);
   const portrait = useThree((state) => state.size.width < state.size.height);
@@ -53,10 +58,26 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
   const beforeOverview = useRef<number | null>(null);
   /** Radians still to go. */
   const turnLeft = useRef(0);
+  /** The player dragged the board, so the camera stays where they put it. */
+  const free = useRef(false);
+  const grabbedAt = useRef(new Vector3());
   /** Narrow screens start further back, so a phone shows more than two nodes. */
   const pulledBack = useRef(false);
   const calm = useReducedMotion();
   const farthest = portrait ? 82 : 38;
+
+  const held = useFingers({
+    onDown: () => {
+      if (controls.current) grabbedAt.current.copy(controls.current.target);
+    },
+    onUp: () => {
+      if (controls.current && controls.current.target.distanceTo(grabbedAt.current) > DRAGGED) free.current = true;
+    },
+    onTwist: (angle) => {
+      const rig = controls.current;
+      if (rig) turnAround(rig.object.position, rig.target, angle);
+    },
+  });
 
   useImperativeHandle(
     ref,
@@ -103,9 +124,15 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
     }
   }, [overview, farthest]);
 
-  useEffect(() => {
+  const request = `${recenter} ${overview}`;
+  const lastRequest = useRef(request);
+  const glide = useEffectEvent(() => {
     const rig = controls.current;
     if (!focus || !rig) return;
+    const asked = lastRequest.current !== request;
+    lastRequest.current = request;
+    if (!asked && (held.current || (free.current && !mine))) return;
+    free.current = false;
     const below = rig.object.position.clone().sub(rig.target).setY(0).setLength(FOOTER_ROOM);
     const [x, y, z] = toWorld(getNode(focus));
     const inside = (at: number, room: number) => MathUtils.clamp(at, room - BOARD_SIZE / 2, BOARD_SIZE / 2 - room);
@@ -117,9 +144,10 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
       const wanted = MathUtils.clamp(reach, PHONE_HEAD - BOARD_SIZE / 2, BOARD_SIZE / 2 - PHONE_FOOT);
       goal.current.addScaledVector(down, wanted - reach);
     }
-    // `recenter` is a signal: bumping it glides back to the same node.
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies
-  }, [focus, recenter, overview, portrait]);
+  });
+  // The effect only says when to glide: `glide` reads the rest by itself.
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies
+  useEffect(() => glide(), [focus, request, portrait]);
 
   useFrame(({ camera, clock, scene }, delta) => {
     const rig = controls.current;
@@ -141,8 +169,7 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
     if (Math.abs(turnLeft.current) > 0.001) {
       const step = turnLeft.current * (1 - Math.exp(-delta * 7));
       turnLeft.current -= step;
-      const arm = camera.position.clone().sub(rig.target).applyAxisAngle(UP, step);
-      camera.position.copy(rig.target).add(arm);
+      turnAround(camera.position, rig.target, step);
     }
     if (goal.current) {
       const step = goal.current
@@ -169,6 +196,14 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
     }
   });
 
+  // Must stay the same function. A new one makes the controls reconnect, and a finger that is down
+  // at that moment never comes up for them: every later drag then counts as two fingers.
+  const letGo = useCallback(() => {
+    goal.current = null;
+    wantedDistance.current = null;
+    turnLeft.current = 0;
+  }, []);
+
   return (
     <MapControls
       ref={controls}
@@ -180,11 +215,10 @@ export function CameraRig({ focus, recenter, overview, begun, jolt, ref }: Camer
       enableDamping
       dampingFactor={0.12}
       zoomToCursor
-      onStart={() => {
-        goal.current = null;
-        wantedDistance.current = null;
-        turnLeft.current = 0;
-      }}
+      onStart={letGo}
     />
   );
 }
+
+const turnAround = (position: Vector3, centre: Vector3, angle: number) =>
+  position.sub(centre).applyAxisAngle(UP, angle).add(centre);

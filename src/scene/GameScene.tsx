@@ -68,6 +68,8 @@ interface GameSceneProps {
   aim: NodeId | null;
   onAim: (node: NodeId) => void;
   focus: NodeId | null;
+  /** The player's own turn, so the camera follows them. */
+  mine: boolean;
   recenter: number;
   overview: boolean;
   /** The village is on screen, so the camera may fly in. */
@@ -98,6 +100,7 @@ export function GameScene({
   aim,
   onAim,
   focus,
+  mine,
   recenter,
   overview,
   begun,
@@ -233,7 +236,15 @@ export function GameScene({
       {state.rain !== null && <Rain />}
       {state.rain !== null && !simple && <Splashes />}
       <CameraShutter ref={shutter} />
-      <CameraRig ref={moves} focus={focus} recenter={recenter} overview={overview} begun={begun} jolt={jolt} />
+      <CameraRig
+        ref={moves}
+        focus={focus}
+        mine={mine}
+        recenter={recenter}
+        overview={overview}
+        begun={begun}
+        jolt={jolt}
+      />
     </Canvas>
   );
 }
