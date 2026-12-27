@@ -2,6 +2,8 @@ import * as z from "zod";
 import type { Action, BotLevel, GameView, HouseRules, LogEntry, PlayerId } from "../engine";
 import { BOT_LEVELS, ITEM_IDS, SKILL_IDS } from "../engine";
 import type { SavedGame } from "./setup";
+import type { VillageLook } from "./villages";
+import { VILLAGE_LOOKS } from "./villages";
 import type { ShoutId } from "./shouts";
 import { SHOUT_IDS } from "./shouts";
 
@@ -80,6 +82,7 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     level: z.enum(BOT_LEVELS).optional(),
     limit: z.literal(TIME_LIMITS).optional(),
     open: z.boolean().optional(),
+    village: z.enum(VILLAGE_LOOKS).optional(),
   }),
   z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("action"), action: actionSchema }),
@@ -116,6 +119,8 @@ export interface LobbyState {
   limit: TimeLimit;
   /** Strangers may find this room. */
   open: boolean;
+  /** What the village wears for everybody here. */
+  village: VillageLook;
   /** Who asked for another game after this one. */
   again: PlayerId[];
 }

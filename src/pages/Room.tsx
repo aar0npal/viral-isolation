@@ -86,7 +86,7 @@ function Connection({ code, name }: { code: string; name: string }) {
   if (closed) return <Closed reason={closed} />;
   if (view) {
     const again = lobby?.host === me ? () => session.rematch() : null;
-    return <GameScreen session={session} replay={replay} onAgain={again} onLeave={leave} />;
+    return <GameScreen session={session} look={lobby?.village} replay={replay} onAgain={again} onLeave={leave} />;
   }
   if (!lobby || !me) return <Loading label={`Looking for room ${code}`} />;
   return <Lobby session={session} lobby={lobby} me={me} onLeave={leave} />;

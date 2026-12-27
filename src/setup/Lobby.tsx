@@ -14,6 +14,8 @@ import { MOST_BYTES } from "../ui/qr";
 import { QrCode } from "../ui/QrCode";
 import { Segmented } from "../ui/Segmented";
 import { share } from "../ui/share";
+import { VillageLooks } from "../ui/VillageLooks";
+import { VILLAGES } from "../session/villages";
 import { useTitle } from "../ui/useTitle";
 import { Showcase } from "./Showcase";
 import { BotLevels, HouseRulesForm, TimeLimits, rulesInForce } from "./TableRules";
@@ -99,6 +101,7 @@ export function Lobby({ session, lobby, me, onLeave }: LobbyProps) {
             )}
             <Check label="Anybody may join" value={lobby.open} onChange={(open) => session.setTable({ open })} />
             {people > 1 && <TimeLimits limit={lobby.limit} onChange={(limit) => session.setTable({ limit })} />}
+            <VillageLooks look={lobby.village} onChange={(village) => session.setTable({ village })} />
             <HouseRulesForm rules={lobby.rules} onChange={(rules) => session.setTable({ rules })} />
             <Button
               variant="primary"
@@ -202,7 +205,10 @@ function SeatRow({ seat, mine, host, onRemove }: SeatRowProps) {
 
 /** For guests: what the host has chosen. */
 function TableRules({ lobby }: { lobby: LobbyState }) {
-  const rules = rulesInForce(lobby.rules);
+  const rules = [
+    ...(lobby.village === "plain" ? [] : [`Village: ${VILLAGES[lobby.village]}`]),
+    ...rulesInForce(lobby.rules),
+  ];
   return (
     <div className="bg-ink rounded-md border-2 border-black p-3">
       <p className="text-xl font-semibold">Waiting for the host to start…</p>

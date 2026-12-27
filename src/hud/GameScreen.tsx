@@ -1,3 +1,4 @@
+import type { VillageLook } from "../session/villages";
 import type { ReactNode } from "react";
 import { useCallback, useRef, useState } from "react";
 import type { NodeId } from "../board/board";
@@ -67,6 +68,8 @@ interface GameScreenProps {
   setup?: Setup;
   /** Dresses the village for another day than today. */
   day?: string | undefined;
+  /** What the village wears, instead of what the settings say. */
+  look?: VillageLook | undefined;
   /** Where everybody has walked, for a replay. */
   paths?: ReadonlyMap<PlayerId, readonly NodeId[]> | undefined;
 }
@@ -113,6 +116,7 @@ export function GameScreen({
   replay,
   setup,
   day,
+  look,
   paths,
 }: GameScreenProps) {
   const { view, acting, notice, connected, shout, audience, clock, away, again } = useSnapshot(session);
@@ -225,6 +229,7 @@ export function GameScreen({
           moves={moves}
           paths={paths}
           day={day}
+          look={look}
         />
       </div>
 

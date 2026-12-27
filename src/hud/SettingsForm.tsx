@@ -8,6 +8,7 @@ import { Segmented } from "../ui/Segmented";
 import { Dice } from "../ui/Dice";
 import { allowNotes, canNotify } from "../ui/notify";
 import { allowShaking, canShake } from "../ui/shake";
+import { VillageLooks } from "../ui/VillageLooks";
 import { buzz, changeSettings, DICE, useSettings } from "../ui/settings";
 
 const toggleFullscreen = () =>
@@ -151,17 +152,10 @@ export function SettingsForm() {
             ]}
             onChange={(value) => changeSettings({ graphics: value })}
           />
-          <Segmented
-            label="Village"
-            titled
-            value={village}
-            options={[
-              { value: "date", label: "By date" },
-              { value: "plain", label: "Plain" },
-              { value: "winter", label: "Snow" },
-              { value: "pumpkins", label: "Pumpkins" },
-            ]}
-            onChange={(value) => changeSettings({ village: value })}
+          <VillageLooks
+            label="Village in my own games"
+            look={village}
+            onChange={(look) => changeSettings({ village: look })}
           />
           <label className="grid grid-cols-[6rem_1fr] items-center gap-3">
             Brightness

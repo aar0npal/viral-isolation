@@ -13,6 +13,7 @@ import { Pumpkins } from "./Pumpkins";
 import { River } from "./River";
 import { isNewYear, seasonFor } from "./season";
 import { snow } from "./wind";
+import type { VillageLook } from "../session/villages";
 import { useSettings } from "../ui/settings";
 import { dayOf } from "../session/daily";
 import { Windmill } from "./Windmill";
@@ -185,16 +186,17 @@ function Beacon(props: ThreeElements["mesh"]) {
 }
 
 /** Everything that never changes during a game, dressed for the day. */
-export function Village({ day }: { day?: string | undefined }) {
+export function Village({ day, look }: { day?: string | undefined; look?: VillageLook | undefined }) {
   const [now] = useState(() => dayOf(new Date()));
   const today = day ?? now;
   const { village } = useSettings();
-  const season = seasonFor(today, village);
+  const wanted = look ?? village;
+  const season = seasonFor(today, wanted);
   useLayoutEffect(() => void (snow.value = Number(season === "winter")), [season]);
   return (
     <>
       {season === "winter" && <Winter />}
-      {isNewYear(today) && <NewYear />}
+      {wanted !== "plain" && isNewYear(today) && <NewYear />}
       {season === "pumpkins" && <Pumpkins />}
       <Ground />
       <Base />

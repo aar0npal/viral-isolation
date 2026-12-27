@@ -69,11 +69,13 @@ function LocalGame({ setup }: { setup: Setup }) {
     forgetGame();
     void navigate("/play", { replace: true, state: { ...setup } });
   };
+  const day = findChapter(setup.chapter)?.day;
   return (
     <GameScreen
       session={session}
       setup={setup}
-      day={findChapter(setup.chapter)?.day}
+      day={day}
+      look={day ? "date" : undefined}
       onReady={start}
       onAgain={again}
       onRestart={setup.daily ? null : restart}

@@ -15,7 +15,7 @@ interface Chapter {
   level: BotLevel;
   rules: HouseRules;
   seed: number;
-  /** The village as it looks on this day, instead of today. */
+  /** The village as it looks on this day, whatever the settings say. */
   day?: string;
   /** Winning is the first star. A medal each earns the other two. */
   goals: readonly [medal: string, medal: string];

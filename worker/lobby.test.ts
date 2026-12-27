@@ -123,11 +123,14 @@ describe("lobby", () => {
     expect(listing(lobby, false)).toBeNull();
   });
 
-  test("only the host changes the house rules", () => {
+  test("only the host changes the house rules and the village", () => {
     const lobby = room("ann", "ben");
     expect(() => setTable(lobby, "ben", { type: "table", rules: { dark: true } })).toThrow("host");
     setTable(lobby, "ann", { type: "table", rules: { dark: true } });
     setTable(lobby, "ann", { type: "table", level: "ruthless" });
-    expect(lobby).toMatchObject({ rules: { dark: true }, level: "ruthless" });
+    expect(lobby).toMatchObject({ rules: { dark: true }, level: "ruthless", village: "plain" });
+    expect(() => setTable(lobby, "ben", { type: "table", village: "winter" })).toThrow("host");
+    setTable(lobby, "ann", { type: "table", village: "winter" });
+    expect(lobby.village).toBe("winter");
   });
 });

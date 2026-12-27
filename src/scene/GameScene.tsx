@@ -1,3 +1,4 @@
+import type { VillageLook } from "../session/villages";
 import { Canvas } from "@react-three/fiber";
 import type { Ref } from "react";
 import { Suspense, useCallback, useState } from "react";
@@ -85,6 +86,8 @@ interface GameSceneProps {
   paths?: ReadonlyMap<PlayerId, readonly NodeId[]> | undefined;
   /** Dresses the village for another day than today. */
   day?: string | undefined;
+  /** What the village wears, instead of what the settings say. */
+  look?: VillageLook | undefined;
 }
 
 /** One for each survivor. The Viral leaves green. */
@@ -112,6 +115,7 @@ export function GameScene({
   moves,
   paths,
   day,
+  look,
 }: GameSceneProps) {
   const players = state.order
     .map((id) => state.players[id]!)
@@ -152,7 +156,7 @@ export function GameScene({
       <Lights rain={state.rain !== null} night={night} />
       <Suspense fallback={null}>
         <Quake state={state}>
-          <Village day={day} />
+          <Village day={day} look={look} />
           <HouseNumbers searched={searched} />
           {searched.map((house) => (
             <Shutters key={house} house={house} />

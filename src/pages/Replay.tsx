@@ -33,6 +33,8 @@ export function ReplayScreen({ game, day, leaveTo }: ReplayScreenProps) {
   const start = useCallback(() => replay?.open(), [replay]);
   useEffect(() => () => replay?.close(), [replay]);
 
+  const storyDay = findChapter(game.chapter)?.day;
+
   if (!replay) return <Navigate to={leaveTo} replace />;
   return (
     <GameScreen
@@ -41,7 +43,8 @@ export function ReplayScreen({ game, day, leaveTo }: ReplayScreenProps) {
       onAgain={null}
       onLeave={() => void navigate(leaveTo)}
       controls={<ReplayBar replay={replay} paths={paths} onPaths={setPaths} />}
-      day={findChapter(game.chapter)?.day ?? day}
+      day={storyDay ?? day}
+      look={storyDay ? "date" : undefined}
       paths={paths ? replay.paths : undefined}
     />
   );

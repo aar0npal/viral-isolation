@@ -15,6 +15,8 @@ import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
 import { Segmented } from "../ui/Segmented";
+import { VillageLooks } from "../ui/VillageLooks";
+import { changeSettings, useSettings } from "../ui/settings";
 import { useTitle } from "../ui/useTitle";
 
 const NAMES = ["Mara", "Theo", "Ines", "Cole"];
@@ -38,6 +40,7 @@ const START: Seat[] = [
 
 export default function NewGame() {
   useTitle("New game");
+  const { village } = useSettings();
   const navigate = useNavigate();
   const [last] = useState(loadCast);
   const [seats, setSeats] = useState(last?.seats ?? START);
@@ -187,6 +190,7 @@ export default function NewGame() {
         <Wardrobe seat={seat} onLook={wear} onHat={(hat) => update({ hat })} />
 
         {people < seats.length && <BotLevels level={level} onChange={setLevel} />}
+        <VillageLooks look={village} onChange={(look) => changeSettings({ village: look })} />
         <HouseRulesForm rules={rules} onChange={setRules} />
 
         <div className="bg-night sticky bottom-0 short:-bottom-5 -m-3 flex gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-m-5 sm:p-5">

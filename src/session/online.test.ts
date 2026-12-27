@@ -63,6 +63,7 @@ const lobby = (started: boolean): LobbyState => ({
   level: "sharp",
   limit: 120,
   open: false,
+  village: "plain",
   again: [],
 });
 

@@ -1,6 +1,7 @@
 import type { BotLevel, GameState, HouseRules, Seat } from "../src/engine";
 import { hasWon, MAX_SURVIVORS, MIN_SURVIVORS } from "../src/engine";
 import type { ClientMessage, LobbyState, OpenTable, TimeLimit } from "../src/session/protocol";
+import type { VillageLook } from "../src/session/villages";
 import { LOOKS, NAME_LENGTH } from "../src/session/protocol";
 
 /** Lobby rules, free of any Workers API so they run in plain unit tests. */
@@ -19,6 +20,7 @@ export interface Lobby {
   level: BotLevel;
   limit: TimeLimit;
   open: boolean;
+  village: VillageLook;
   again: string[];
 }
 
@@ -36,6 +38,7 @@ export const createLobby = (code: string): Lobby => ({
   level: "sharp",
   limit: 120,
   open: false,
+  village: "plain",
   again: [],
 });
 
@@ -124,13 +127,14 @@ export function pick(lobby: Lobby, by: string, change: Extract<ClientMessage, { 
 export function setTable(
   lobby: Lobby,
   by: string,
-  { rules, level, limit, open }: Extract<ClientMessage, { type: "table" }>,
+  { rules, level, limit, open, village }: Extract<ClientMessage, { type: "table" }>,
 ) {
   requireHost(lobby, by);
   if (rules) lobby.rules = rules;
   if (level) lobby.level = level;
   if (limit !== undefined) lobby.limit = limit;
   if (open !== undefined) lobby.open = open;
+  if (village) lobby.village = village;
 }
 
 function changeRole(lobby: Lobby, seat: RoomSeat, role: Seat["role"]) {
@@ -195,6 +199,8 @@ export const publicLobby = (
   level: lobby.level,
   limit: lobby.limit,
   open: lobby.open,
+  // Rooms from before this choice existed do not have one.
+  village: lobby.village ?? "plain",
   again: lobby.again,
   seats: lobby.seats.map(({ token: _, ...seat }) => ({ ...seat, connected: seat.bot || isConnected(seat.id) })),
 });
