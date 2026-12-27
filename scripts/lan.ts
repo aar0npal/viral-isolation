@@ -1,7 +1,7 @@
 /** Hosts the game on the network at home, with or without internet. Run with `bun run lan`. */
 import { networkInterfaces } from "node:os";
 import { $ } from "bun";
-import { qrCode } from "../src/ui/qr";
+import { encodeQR } from "qr";
 
 const PORT = 4321;
 
@@ -40,13 +40,12 @@ while (!(await fetch(address).then(Boolean, () => false))) {
 
 /** Two rows in one line of text, light on dark, inside the empty edge a camera needs. */
 function draw(text: string): string {
-  const rows = qrCode(text);
-  const EDGE = 2;
+  const rows = encodeQR(text, "raw", { ecc: "low", border: 2 });
   const light = (row: number, col: number) => !rows[row]?.[col];
-  const range = Array.from({ length: rows.length + 2 * EDGE }, (_, i) => i - EDGE);
-  return range
-    .filter((row) => (row + EDGE) % 2 === 0)
-    .map((row) => range.map((col) => " ▄▀█"[(light(row, col) ? 2 : 0) + (light(row + 1, col) ? 1 : 0)]).join(""))
+  return rows
+    .flatMap((row, y) =>
+      y % 2 === 0 ? [row.map((_, x) => " ▄▀█"[(light(y, x) ? 2 : 0) + (light(y + 1, x) ? 1 : 0)]).join("")] : [],
+    )
     .join("\n");
 }
 

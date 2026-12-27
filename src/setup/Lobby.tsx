@@ -10,7 +10,6 @@ import { Check } from "../ui/Check";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { portraitSrc } from "../ui/Portrait";
-import { MOST_BYTES } from "../ui/qr";
 import { QrCode } from "../ui/QrCode";
 import { Segmented } from "../ui/Segmented";
 import { share } from "../ui/share";
@@ -147,11 +146,9 @@ function Invitation({ code }: { code: string }) {
         <strong className="text-gate block text-5xl leading-none tracking-[0.12em]">{code}</strong>
       </p>
       <div className="flex gap-2">
-        {window.location.href.length <= MOST_BYTES && (
-          <Button className="px-3" aria-label="Show a code to scan" onClick={() => setScanning(true)}>
-            <Icon name="qr" />
-          </Button>
-        )}
+        <Button className="px-3" aria-label="Show a code to scan" onClick={() => setScanning(true)}>
+          <Icon name="qr" />
+        </Button>
         <Button onClick={() => void invite()}>
           <Icon name={copied ? "check" : "share"} />
           {copied ? "Link copied" : "Invite"}
