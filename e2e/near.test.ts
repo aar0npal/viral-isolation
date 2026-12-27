@@ -3,7 +3,8 @@ import type { Page } from "playwright-core";
 import { openBrowser } from "./browser";
 
 let browser: Awaited<ReturnType<typeof openBrowser>>;
-beforeAll(async () => void (browser = await openBrowser()));
+// The first start on a cold machine takes a while.
+beforeAll(async () => void (browser = await openBrowser()), 30_000);
 afterAll(() => browser.close());
 
 /** A phone with the whole game on it, whose camera sees whatever `look` holds in front of it. */
