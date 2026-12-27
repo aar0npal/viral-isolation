@@ -9,7 +9,6 @@ import { GameScene } from "../scene/GameScene";
 import type { CameraMoves } from "../scene/CameraRig";
 import type { Shutter } from "../scene/Shutter";
 import type { Setup } from "../session/setup";
-import { findChapter } from "../session/story";
 import type { Session } from "../session/session";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
@@ -64,6 +63,8 @@ interface GameScreenProps {
   /** Where to watch this game again, once it is over. */
   replay?: string;
   setup?: Setup;
+  /** Dresses the village for another day than today. */
+  day?: string | undefined;
   /** Where everybody has walked, for a replay. */
   paths?: ReadonlyMap<PlayerId, readonly NodeId[]> | undefined;
 }
@@ -109,6 +110,7 @@ export function GameScreen({
   controls,
   replay,
   setup,
+  day,
   paths,
 }: GameScreenProps) {
   const { view, acting, notice, connected, shout, audience, clock, away, again } = useSnapshot(session);
@@ -212,7 +214,7 @@ export function GameScreen({
           shutter={camera}
           moves={moves}
           paths={paths}
-          day={findChapter(setup?.chapter)?.day}
+          day={day}
         />
       </div>
 

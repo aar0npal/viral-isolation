@@ -10,6 +10,7 @@ import { countGame } from "../session/dailyStats";
 import { loadRecord, remember } from "../session/record";
 import { archive } from "../session/archive";
 import { setupSchema } from "../session/setup";
+import { findChapter } from "../session/story";
 import { forgetGame, loadGame, saveGame } from "../session/save";
 
 /** Picks the game up where it stopped, or starts it over if the rules have changed since. */
@@ -72,6 +73,7 @@ function LocalGame({ setup }: { setup: Setup }) {
     <GameScreen
       session={session}
       setup={setup}
+      day={findChapter(setup.chapter)?.day}
       onReady={start}
       onAgain={again}
       onRestart={setup.daily ? null : restart}

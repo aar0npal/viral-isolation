@@ -4,8 +4,10 @@ import { RuleError } from "../engine";
 import { GameScreen } from "../hud/GameScreen";
 import { ReplayBar } from "../hud/ReplayBar";
 import { findArchived } from "../session/archive";
+import { dayOf } from "../session/daily";
 import { ReplaySession } from "../session/replay";
 import type { SavedGame } from "../session/setup";
+import { findChapter } from "../session/story";
 
 function open(game: SavedGame) {
   try {
@@ -17,7 +19,14 @@ function open(game: SavedGame) {
   }
 }
 
-export function ReplayScreen({ game, leaveTo }: { game: SavedGame; leaveTo: string }) {
+interface ReplayScreenProps {
+  game: SavedGame;
+  /** When it was played, if known. */
+  day?: string;
+  leaveTo: string;
+}
+
+export function ReplayScreen({ game, day, leaveTo }: ReplayScreenProps) {
   const navigate = useNavigate();
   const [replay] = useState(() => open(game));
   const [paths, setPaths] = useState(false);
@@ -32,6 +41,7 @@ export function ReplayScreen({ game, leaveTo }: { game: SavedGame; leaveTo: stri
       onAgain={null}
       onLeave={() => void navigate(leaveTo)}
       controls={<ReplayBar replay={replay} paths={paths} onPaths={setPaths} />}
+      day={findChapter(game.chapter)?.day ?? day}
       paths={paths ? replay.paths : undefined}
     />
   );
@@ -40,5 +50,9 @@ export function ReplayScreen({ game, leaveTo }: { game: SavedGame; leaveTo: stri
 export default function Replay() {
   const { id } = useParams();
   const [game] = useState(() => findArchived(Number(id)));
-  return game ? <ReplayScreen game={game} leaveTo="/games" /> : <Navigate to="/games" replace />;
+  return game ? (
+    <ReplayScreen game={game} day={dayOf(new Date(game.at))} leaveTo="/games" />
+  ) : (
+    <Navigate to="/games" replace />
+  );
 }
