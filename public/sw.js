@@ -5,6 +5,13 @@
  */
 const CACHE = "viral-isolation-2";
 const FOR_EVER = /^\/assets\//;
+/** Every file of this version, written by the build. */
+const LIST = "/offline.json";
+/** Wi-Fi without internet can leave a request hanging. After this long, a copy is better. */
+const PATIENCE_MS = 3000;
+const AT_ONCE = 6;
+/** A copy is good for whoever asks, even when a server says that answers vary by origin. */
+const ANY = { ignoreVary: true };
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -33,6 +40,36 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(FOR_EVER.test(url.pathname) ? cacheFirst(key) : networkFirst(request, key));
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data === "keep") event.waitUntil(keepAll(event.source));
+});
+
+let keeping = Promise.resolve();
+
+/** Fetches what is missing, one request at a time from the page, and tells it how far along we are. */
+function keepAll(page) {
+  keeping = keeping.then(() => fetchMissing(page)).catch(() => {});
+  return keeping;
+}
+
+async function fetchMissing(page) {
+  const files = await (await networkFirst(LIST, LIST)).json();
+  const cache = await caches.open(CACHE);
+  const held = new Set((await cache.keys()).map((request) => new URL(request.url).pathname));
+  for (const path of held) if (FOR_EVER.test(path) && !files.includes(path)) await cache.delete(path);
+  const missing = files.filter((path) => !held.has(path));
+  const report = () => {
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A page of our own takes no origin.
+    page?.postMessage({ have: files.length - missing.length, of: files.length });
+  };
+  report();
+  while (missing.length > 0) {
+    await Promise.all(missing.slice(0, AT_ONCE).map((path) => cache.add(path)));
+    missing.splice(0, AT_ONCE);
+    report();
+  }
+}
+
 // A click on "It is your turn" goes back to the game that sent it.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
@@ -47,17 +84,15 @@ async function goBack(path) {
 }
 
 async function cacheFirst(request) {
-  return (await caches.match(request)) ?? save(request, await fetch(request));
+  return (await caches.match(request, ANY)) ?? save(request, await fetch(request));
 }
 
 async function networkFirst(request, key) {
-  try {
-    return await save(key, await fetch(request));
-  } catch (error) {
-    const copy = await caches.match(key);
-    if (copy) return copy;
-    throw error;
-  }
+  const fresh = fetch(request).then((response) => save(key, response));
+  const copy = await caches.match(key, ANY);
+  if (!copy) return fresh;
+  const late = new Promise((done) => setTimeout(done, PATIENCE_MS, copy));
+  return Promise.race([fresh.catch(() => copy), late]);
 }
 
 async function save(key, response) {
