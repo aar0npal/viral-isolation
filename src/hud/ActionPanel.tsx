@@ -18,6 +18,7 @@ import {
   weaponsOf,
 } from "../engine";
 import { Button } from "../ui/Button";
+import { DieIcons } from "../ui/DieIcons";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";
 import { Key } from "../ui/Key";
@@ -152,8 +153,14 @@ function RollButtons({ view, send }: Pick<PanelProps, "view" | "send">) {
   useShortcut("stay", canSkip(view) ? stay : null);
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="primary" className="min-h-14 px-6 text-2xl" onClick={roll}>
-        {bites ? "Bite" : `Roll ${dice} ${dice === 1 ? "die" : "dice"}`}
+      <Button
+        variant="primary"
+        className="min-h-14 px-6 text-2xl"
+        aria-label={bites ? "Bite" : `Roll ${dice} ${dice === 1 ? "die" : "dice"}`}
+        onClick={roll}
+      >
+        {bites ? "Bite" : "Roll"}
+        {!bites && <DieIcons count={dice} />}
         <Key name="roll" />
       </Button>
       <Button
