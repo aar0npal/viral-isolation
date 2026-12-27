@@ -10,7 +10,7 @@ import { once } from "./once";
 import { wind } from "./wind";
 
 const HALF = BOARD_SIZE / 2;
-const DROPS = 900;
+const DROPS = 1500;
 const MOTES = 70;
 
 /** Moves points on the graphics card. The browser uploads them once and never touches them again. */
@@ -30,7 +30,7 @@ const buildRain = once(() => {
   geometry.setAttribute("tip", new BufferAttribute(new Float32Array(drops.flatMap(() => [0, 1])), 1));
   return geometry;
 });
-const streaks = new LineBasicMaterial({ color: "#9fc4cf", transparent: true, opacity: 0.42 });
+const streaks = new LineBasicMaterial({ color: "#d3ecf5", transparent: true, opacity: 0.5 });
 streaks.onBeforeCompile = drift(
   "attribute float tip;",
   "transformed.y = mod(position.y - wind * 15.0, 12.3) - 0.3;\ntransformed += tip * vec3(-0.06, 0.55, 0.0);",
@@ -76,7 +76,7 @@ export const Snow = () => <points geometry={buildSnow()} material={flakes} frust
 const scratch = new Color();
 const DUSK = { sky: new Color("#a9a3d8"), sun: new Color("#ffdcb0") };
 const MIDNIGHT = { sky: new Color("#6f8fe0"), sun: new Color("#a9c4ff") };
-const STORM = { sky: new Color("#8fa3d8"), sun: new Color("#9db4d8") };
+const STORM = { sky: new Color("#b3c1ea"), sun: new Color("#c9d8f2") };
 
 interface LightsProps {
   rain: boolean;
@@ -84,7 +84,7 @@ interface LightsProps {
   night: number;
 }
 
-/** Dusk turns into a cold blue night as the game goes on. Rain dims everything. */
+/** Dusk turns into a cold blue night as the game goes on. Rain turns it grey, but never too dark to play. */
 export function Lights({ rain, night }: LightsProps) {
   const sky = useRef<HemisphereLight>(null);
   const sun = useRef<DirectionalLight>(null);
@@ -100,8 +100,8 @@ export function Lights({ rain, night }: LightsProps) {
     const mix = (from: Color, to: Color) => scratch.lerpColors(from, to, late);
     sky.current.color.lerp(rain ? STORM.sky : mix(DUSK.sky, MIDNIGHT.sky), ease);
     sun.current.color.lerp(rain ? STORM.sun : mix(DUSK.sun, MIDNIGHT.sun), ease);
-    sky.current.intensity = MathUtils.damp(sky.current.intensity, (rain ? 1.2 : 1.8 - late * 0.3) * light, 1.5, delta);
-    sun.current.intensity = MathUtils.damp(sun.current.intensity, (rain ? 1.5 : 2.6 - late * 0.5) * light, 1.5, delta);
+    sky.current.intensity = MathUtils.damp(sky.current.intensity, (rain ? 1.9 : 1.8 - late * 0.3) * light, 1.5, delta);
+    sun.current.intensity = MathUtils.damp(sun.current.intensity, (rain ? 2 : 2.6 - late * 0.5) * light, 1.5, delta);
     if (!rain || calm) return;
     if (clock.elapsedTime > nextFlash.current) {
       nextFlash.current = clock.elapsedTime + 5 + Math.random() * 9;

@@ -27,7 +27,7 @@ export function weather(shader: WebGLProgramParametersWithUniforms) {
        float hollow = patches(spot * 0.75) * 0.7 + patches(spot * 2.3) * 0.3;
        float puddle = step(0.94 - wetness * 0.25, hollow);
        float rim = step(0.92 - wetness * 0.25, hollow) - puddle;
-       diffuseColor.rgb *= 1.0 - wetness * 0.3 - rim * 0.4 * wetness;
+       diffuseColor.rgb *= 1.0 - wetness * 0.1 - rim * 0.4 * wetness;
        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.19, 0.26), puddle * 0.75 * smoothstep(0.0, 0.2, wetness));`,
   );
 }

@@ -25,7 +25,12 @@ export function RoundLine({ view, secret, audience }: RoundLineProps) {
           {risk > 0 && `, ${Math.max(1, Math.round(risk * 100))}% risk`}
         </span>
       )}
-      {view.rain && <span className="text-[#9fd0e0]">Rain: steps halved</span>}
+      {view.rain && (
+        <span className="flex items-center gap-1 rounded-full bg-[#9fd0e0] px-2 text-black">
+          <Icon name="rain" className="size-4" />
+          Rain: steps halved
+        </span>
+      )}
       {audience > 0 && (
         <span className="text-bone/75 flex items-center gap-1.5">
           <Icon name="people" className="size-5" />
