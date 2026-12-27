@@ -8,6 +8,11 @@ export function invitation(path: string): { title: string; text: string } | null
       title: `Join room ${room}`,
       text: "Your friends saved you a seat in Viral Isolation. Open the link to play.",
     };
+  if (path === "/changes")
+    return {
+      title: "What changed since the box",
+      text: "Viral Isolation is on screen now. See what is different from the board game, and tell us what you think.",
+    };
   if (path === "/daily")
     return {
       title: "Today's game",

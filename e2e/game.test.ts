@@ -84,6 +84,7 @@ const PAGES = [
   "/games",
   "/companion",
   "/rules",
+  "/changes",
   "/print",
   "/no-such-page",
 ];

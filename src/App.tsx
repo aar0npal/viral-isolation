@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from "react-router";
 import Home from "./pages/Home";
 import {
   Challenge,
+  Changes,
   Companion,
   Daily,
   Games,
@@ -49,6 +50,7 @@ export function App() {
             <Route path="companion" element={<Companion />} />
             <Route path="print" element={<Print />} />
             <Route path="rules" element={<Rules />} />
+            <Route path="changes" element={<Changes />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </ViewTransition>

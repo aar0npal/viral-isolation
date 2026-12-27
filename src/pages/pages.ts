@@ -19,6 +19,7 @@ const LOADERS = {
   challenge: () => import("./Challenge"),
   print: () => import("./Print"),
   rules: () => import("./Rules"),
+  changes: () => import("./Changes"),
 } satisfies Record<string, Load>;
 
 export const NewGame = lazy(LOADERS.new);
@@ -35,6 +36,7 @@ export const Watch = lazy(LOADERS.watch);
 export const Challenge = lazy(LOADERS.challenge);
 export const Print = lazy(LOADERS.print);
 export const Rules = lazy(LOADERS.rules);
+export const Changes = lazy(LOADERS.changes);
 export const NotFound = lazy(() => import("./NotFound"));
 
 /** The first part of a path, which picks the page. Home is "". */

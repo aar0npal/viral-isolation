@@ -3,6 +3,7 @@ import { invitation } from "./preview";
 
 test("an invitation names its room", () => {
   expect(invitation("/room/abcd")!.title).toBe("Join room ABCD");
+  expect(invitation("/changes")!.title).toContain("since the box");
   expect(invitation("/daily")!.title).toContain("Today");
 });
 

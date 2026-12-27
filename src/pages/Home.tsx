@@ -83,6 +83,9 @@ export default function Home() {
           <p className="animate-fade mt-3 max-w-md text-2xl short:text-lg">
             Up to four survivors look for a keycard and the way out. One Viral hunts them.
           </p>
+          <Link to="/changes" className="animate-fade inline-flex min-h-11 items-center underline underline-offset-4">
+            What changed since the box
+          </Link>
         </div>
         <nav aria-label="Main menu" className="w-full max-w-sm short:flex-1">
           <ul className="grid grid-cols-2 gap-2.5">

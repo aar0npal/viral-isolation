@@ -8,6 +8,9 @@ now playable on screen, and the companion is still here for anyone with the real
 
 ![A game in progress](./screenshots/game.jpg)
 
+[What changed since the box](CHANGELOG.md) lists every rule that differs from the printed game, and what was added. In the
+game it is at `/changes`, with a form for feedback.
+
 | ![The menu](./screenshots/menu.jpg) | ![An online room](./screenshots/room.jpg) |
 | ----------------------------------- | ----------------------------------------- |
 
@@ -65,6 +68,7 @@ it, allow incoming connections for `node` or `bun` in the computer's firewall.
 | `src/table`     | The referee of a game on several screens, for the server and for a host's phone   |
 | `src/near`      | Direct lines between phones in the same room, set up with QR codes                |
 | `src/audio`     | The team's event sounds, plus effects and ambience synthesized with Web Audio     |
+| `src/changes`   | The changelog from `CHANGELOG.md`, and the feedback form                          |
 | `src/companion` | The mode for people with the physical board                                       |
 | `worker`        | The Cloudflare Worker: online rooms, open tables and the count of daily games     |
 

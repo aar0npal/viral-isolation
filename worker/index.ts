@@ -2,6 +2,7 @@ import * as z from "zod";
 import { CODE_ALPHABET, CODE_LENGTH, ROOM_CODE } from "../src/session/protocol";
 import { moveSchema } from "../src/session/setup";
 import type { DailyCount } from "./daily";
+import { deliver } from "./feedback";
 import { isToday, judge } from "./judge";
 import { invitation } from "./preview";
 import type { Room } from "./room";
@@ -19,6 +20,11 @@ export interface Env {
   DAILY: DurableObjectNamespace<DailyCount>;
   COUNTED_GAMES: RateLimit;
   TABLES: DurableObjectNamespace<Tables>;
+  FEEDBACK: RateLimit;
+  ALL_FEEDBACK: RateLimit;
+  /** Missing at home, where nobody reads feedback. */
+  DISCORD_WEBHOOK?: string;
+  TURNSTILE_SECRET?: string;
 }
 
 const problem = (status: number, error: string) => Response.json({ error }, { status });
@@ -74,6 +80,17 @@ async function daily(request: Request, env: Env, day: string): Promise<Response>
   return Response.json(await count.add(verdict), { status: 201 });
 }
 
+async function feedback(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "POST") return problem(405, "Use POST to send feedback.");
+  const { DISCORD_WEBHOOK: webhook, TURNSTILE_SECRET: secret } = env;
+  if (!webhook || !secret) return problem(503, "This server does not take feedback.");
+  // One visitor cannot flood the channel, and neither can many at once.
+  if (!(await mayPass(request, env.FEEDBACK)) || !(await env.ALL_FEEDBACK.limit({ key: "all" })).success)
+    return problem(429, "Too many messages. Wait a minute, then try again.");
+  const { status, error } = await deliver(request, { webhook, secret, hostname: new URL(request.url).hostname });
+  return error ? problem(status, error) : Response.json({}, { status });
+}
+
 const set = (value: string) => ({ element: (tag: Element) => void tag.setAttribute("content", value) });
 
 /** The app, with link previews that fit the page. Chats want full addresses for pictures. */
@@ -97,6 +114,7 @@ export default {
       return request.method === "POST" ? createRoom(request, env) : problem(405, "Use POST to create a room.");
     }
     if (pathname === "/api/tables") return Response.json(await env.TABLES.getByName(ALL_TABLES).list());
+    if (pathname === "/api/feedback") return feedback(request, env);
     const day = /^\/api\/daily\/(\d{4}-\d\d-\d\d)$/.exec(pathname)?.[1];
     if (day) return daily(request, env, day);
     const code = /^\/api\/rooms\/([^/]+)\/ws$/.exec(pathname)?.[1]?.toUpperCase();
