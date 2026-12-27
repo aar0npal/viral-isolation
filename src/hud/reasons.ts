@@ -2,11 +2,17 @@ import type { NodeId } from "../board/board";
 import { getNode, isExit, linksFrom } from "../board/board";
 import { distancesTo } from "../board/distance";
 import type { GameView, ItemId, Player, SkillId, Survivor, Viral } from "../engine";
-import { inHouse, isSurvivor, isWeapon, itemTargets, obstacleAt, SKILL_COST, SKILLS } from "../engine";
+import { inHouse, isSurvivor, isWeapon, itemTargets, mayEnter, obstacleAt, SKILL_COST, SKILLS } from "../engine";
 
 /* Why the rules say no, in words for the player who just tried. */
 
 export const SKIPPED = "You stayed put a short while ago. You can only do that every other round.";
+
+/** Why an infected survivor smells nothing new. */
+export const whyNotSniff = ({ scent }: Pick<GameView, "scent">) =>
+  scent
+    ? "Everybody already knows how far the Viral goes next."
+    : "Your nose needs a rest. You can sniff every other round.";
 
 /** Why this card does nothing right now. */
 export function whyNotCard(view: GameView, me: Survivor, item: ItemId): string {
@@ -56,7 +62,7 @@ function whyNoWay(view: GameView, me: Player, node: NodeId, { steps, trail }: { 
   if (isSurvivor(me)) {
     if (isExit(node) && me.infected) return "The infected cannot leave. Find somebody with a cure first.";
     if (isExit(node) && !view.gateOpen && me.keycards === 0) return "The gate is locked. Find your keycard first.";
-    if (house && me.infected) return "The infected cannot go into houses.";
+    if (house && !mayEnter(view, me)) return "The infected cannot go into houses.";
     if (house && me.visited.includes(house)) return `You already searched house ${house}.`;
   } else {
     if (isExit(node)) return "The Viral cannot leave.";

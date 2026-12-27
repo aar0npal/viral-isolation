@@ -37,7 +37,7 @@ function whyThere(node: NodeId, view: GameView, id: PlayerId): string {
   const me = view.players[id]!;
   const { house } = getNode(node);
   if (isExit(node)) return "Go now. The exit is in reach!";
-  if (house) return `Search house ${house}.`;
+  if (house) return `Search house ${house}.${isSurvivor(me) && me.infected ? " A cure would heal you." : ""}`;
   const met = playersAt(view, node).find((other) => other.id !== id && isSurvivor(other) && !other.infected);
   if (met) return isSurvivor(me) ? `Meet ${met.name}.` : `Catch ${met.name}!`;
   if (!isSurvivor(me)) return "Land here, close to your prey.";
@@ -68,6 +68,8 @@ function say(action: Exclude<Action, { type: "step" }>, view: GameView, me: Play
       return `Cure ${name(action.target)} while you stand here.`;
     case "give":
       return `Give the ${action.what === "keycard" ? "keycard" : ITEMS[action.what].name} to ${name(action.target)}.`;
+    case "sniff":
+      return "Sniff first. It is free, and warns your friends.";
     case "roll":
       return role === "viral" ? "Roll, and go for the closest one." : "Roll now.";
     case "skip":

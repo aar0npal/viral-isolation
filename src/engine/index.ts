@@ -5,7 +5,7 @@ export * from "./items";
 export * from "./queries";
 export * from "./setup";
 export * from "./skills";
-export { chanceOfVisit } from "./odds";
+export { chanceOfVisit, scentSteps } from "./odds";
 export { routes } from "./routes";
 export type { Routes } from "./routes";
 export { viralStepsTo } from "./threat";

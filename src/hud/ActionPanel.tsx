@@ -3,6 +3,7 @@ import type { Action, GameView, ItemId, Player, PlayerId, Survivor, Viral } from
 import {
   biteable,
   canSkip,
+  canSniff,
   canUse,
   companions,
   cureTargets,
@@ -13,6 +14,7 @@ import {
   isSurvivor,
   itemTargets,
   legalSteps,
+  mayEnter,
   spitTargets,
   survivors,
   weaponsOf,
@@ -29,7 +31,7 @@ import { useShortcut } from "../ui/useShortcut";
 import { WhyNot } from "../ui/WhyNot";
 import type { Advice } from "./advice";
 import { Hand } from "./Hand";
-import { SKIPPED, whyNotCard } from "./reasons";
+import { SKIPPED, whyNotCard, whyNotSniff } from "./reasons";
 import { SkillTree } from "./SkillTree";
 
 /** Long enough to stop it with "Stay put". */
@@ -208,9 +210,10 @@ function SurvivorPanel({ view, me, send, refuse }: PanelProps & { me: Survivor }
     return () => setAim({ title, players: targets, pick: (target) => send({ type: "use", item, target }) });
   };
 
+  const nose = ready && canSniff(view, me);
   const { autoRoll } = useSettings();
   // Somebody without cards, friends or patients here has nothing to decide before the dice.
-  const rollNow = autoRoll && ready && me.items.length === 0 && friends.length === 0;
+  const rollNow = autoRoll && ready && me.items.length === 0 && friends.length === 0 && !nose;
   const roll = useEffectEvent(() => send({ type: "roll" }));
   useEffect(() => {
     if (!rollNow) return;
@@ -232,6 +235,23 @@ function SurvivorPanel({ view, me, send, refuse }: PanelProps & { me: Survivor }
       )}
       <div className="flex flex-wrap gap-2">
         {ready && <RollButtons view={view} send={send} refuse={refuse} />}
+        {ready &&
+          me.infected &&
+          mayEnter(view, me) &&
+          (nose ? (
+            <Button
+              className="min-h-14"
+              title="Learn how far the Viral goes next"
+              onClick={() => send({ type: "sniff" })}
+            >
+              <Icon name="nose" className="size-6 phone:hidden" />
+              Sniff
+            </Button>
+          ) : (
+            <WhyNot why={whyNotSniff(view)} className="min-h-14" align="right">
+              Sniff
+            </WhyNot>
+          ))}
         {canTrade && <Button onClick={() => setTrading(true)}>Give a card</Button>}
         {mustEnd && (
           <Button variant="primary" onClick={() => send({ type: "end" })}>

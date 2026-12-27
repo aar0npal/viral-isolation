@@ -1,4 +1,4 @@
-import type { GameView, LogEntry, Player, PlayerId } from "../engine";
+import type { Find, GameView, LogEntry, Player, PlayerId } from "../engine";
 import { isActive, isSurvivor } from "../engine";
 
 type Moment =
@@ -8,6 +8,8 @@ type Moment =
   | "empty"
   | "bitten"
   | "cured"
+  | "healed"
+  | "sniff"
   | "summon"
   | "swap"
   | "thanks"
@@ -18,12 +20,13 @@ type Moment =
   | "stuck"
   | "cramps";
 
-const SURVIVOR_LINES: Record<Exclude<Moment, "mutate">, readonly string[]> = {
+const SURVIVOR_LINES: Record<Exclude<Moment, "mutate" | "sniff">, readonly string[]> = {
   roll: ["Quiet now.", "Stay close.", "Did you hear that?", "Keep moving.", "Not that way."],
   key: ["I have it!", "The keycard!", "We can leave!"],
   item: ["This will do.", "Mine now.", "Good find."],
   empty: ["Empty.", "Somebody was here before.", "Nothing. Of course."],
   bitten: ["It got me!", "No, no, no.", "I feel cold."],
+  healed: ["A cure! I can breathe again.", "I am myself again!", "It was on the shelf all along!"],
   cured: ["I can breathe again.", "I owe you one."],
   summon: ["To me, {name}!", "I have you, {name}!", "Over here, {name}!"],
   swap: ["Trade you, {name}!", "Sorry, {name}. I need that spot!", "Blink, {name}!"],
@@ -61,9 +64,12 @@ const KEY_LINES = [
 
 const VIRAL_LINES: Partial<Record<Moment, readonly string[]>> = {
   roll: ["Hhhrr…", "Sniff… sniff…", "Fresh…", "Close…"],
+  sniff: ["Sniff… it comes…", "Sniff… I smell it…", "Sniff… run…"],
   mutate: ["GRAAAH!", "Mooore…"],
   stuck: ["RAAGH!", "Grrr…"],
 };
+
+const FIND_MOMENTS: Record<Find, Moment> = { keycard: "key", item: "item", nothing: "empty", cure: "healed" };
 
 /** Who spoke, and at which moment. Most entries pass in silence. */
 function momentOf(entry: LogEntry): { who: PlayerId; moment: Moment; to?: PlayerId } | null {
@@ -74,8 +80,10 @@ function momentOf(entry: LogEntry): { who: PlayerId; moment: Moment; to?: Player
     case "house":
       return {
         who: entry.player,
-        moment: entry.found === "keycard" ? "key" : entry.found === "item" ? "item" : "empty",
+        moment: FIND_MOMENTS[entry.found],
       };
+    case "sniff":
+      return { who: entry.player, moment: "sniff" };
     case "item":
       if (!entry.target) return null;
       if (entry.item === "summoner") return { who: entry.player, moment: "summon", to: entry.target };
@@ -143,7 +151,7 @@ export function lineFor(entry: LogEntry, view: Pick<GameView, "players">): { who
   const worry = moment === "roll" ? worryOf(who, view.players) : undefined;
   // The infected only growl.
   const undead = !isSurvivor(who) || (who.infected && moment !== "bitten");
-  const own = undead ? VIRAL_LINES[moment] : moment !== "mutate" && SURVIVOR_LINES[moment];
+  const own = undead ? VIRAL_LINES[moment] : moment !== "mutate" && moment !== "sniff" && SURVIVOR_LINES[moment];
   const leading = moment === "roll" && !undead && carriesTheKey(who, view.players);
   const lines = worry ? CARING_LINES : leading ? KEY_LINES : own;
   if (!lines) return null;

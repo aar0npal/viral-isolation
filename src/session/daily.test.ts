@@ -34,6 +34,11 @@ describe("the daily game", () => {
     expect(["2027-01-03", "2027-01-10"].map(map).toSorted()).toEqual(["pier", "village"]);
   });
 
+  test("lets the infected search houses from one day on, and leaves the days before that alone", () => {
+    const scavenges = (day: string) => dailySetup(day).rules!.scavenger;
+    expect(["2026-12-28", "2026-12-29"].map(scavenges)).toEqual([undefined, true]);
+  });
+
   test("days follow the calendar", () => {
     expect(dayOf(new Date(2026, 3, 9))).toBe("2026-04-09");
     expect(daysBefore("2026-03-01", 1)).toBe("2026-02-28");

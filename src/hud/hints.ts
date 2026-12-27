@@ -1,5 +1,5 @@
 import type { GameView, Player } from "../engine";
-import { biteable, canUse, companions, isSurvivor } from "../engine";
+import { biteable, canSniff, canUse, companions, isSurvivor, mayEnter } from "../engine";
 
 /** The one thing worth explaining to `me` right now, by name so each is shown only once. */
 export function hintFor(view: GameView, me: Player): { id: string; text: string } | null {
@@ -26,8 +26,16 @@ export function hintFor(view: GameView, me: Player): { id: string; text: string 
       return { id: "mutate", text: "You have enough points to mutate. Open Mutations and pick a skill." };
     return { id: "hunt", text: "Reach a survivor to bite them. You win by infecting enough of them." };
   }
-  if (me.infected)
-    return { id: "infected", text: "You roll one die now. Stand with a healthy survivor who holds a cure." };
+  if (me.infected) {
+    if (canSniff(view, me))
+      return {
+        id: "sniff",
+        text: "You smell the Viral. Sniff before you roll, and everybody knows how far it goes next.",
+      };
+    return mayEnter(view, me)
+      ? { id: "scavenge", text: "You roll one die. Search houses for your friends, and hope for a cure on a shelf." }
+      : { id: "infected", text: "You roll one die now. Stand with a healthy survivor who holds a cure." };
+  }
   if (me.keycards > 0)
     return { id: "exit", text: "You have a keycard. Climb to the wall and run for the yellow exit." };
   if (me.items.some((item) => canUse(view, item)))

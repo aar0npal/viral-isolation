@@ -134,6 +134,8 @@ export function passTurn(draft: GameState) {
   for (const survivor of survivors(draft)) survivor.shielded = false;
 
   const player = currentPlayer(draft);
+  // A Viral that did not roll leaves nothing to smell.
+  if (isViral(player) && draft.scent) draft.scent = null;
   const again =
     isViral(player) &&
     draft.flags.attacked &&

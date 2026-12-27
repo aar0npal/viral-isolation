@@ -9,6 +9,7 @@ import {
   biteable,
   canBite,
   canSkip,
+  canSniff,
   canUse,
   companions,
   cureTargets,
@@ -25,6 +26,7 @@ import {
   pushTargets,
   spitTargets,
   viral,
+  viralDice,
 } from "./queries";
 import { randomInt, rollDie, shuffle } from "./rng";
 import { canLearn, SKILL_COST } from "./skills";
@@ -40,7 +42,7 @@ import {
   restartTurn,
   settle,
 } from "./turn";
-import type { Action, GameState, PlayerId, Survivor, Viral } from "./types";
+import type { Action, Find, GameState, PlayerId, Survivor, Viral } from "./types";
 import { RuleError } from "./types";
 
 function rule(condition: unknown, message: string): asserts condition {
@@ -98,6 +100,8 @@ function perform(draft: GameState, by: PlayerId, action: Action) {
       return give(draft, action.target, action.what);
     case "cure":
       return cure(draft, action.target);
+    case "sniff":
+      return sniff(draft);
     case "roll":
       return roll(draft);
     case "skip":
@@ -212,13 +216,24 @@ function cure(draft: GameState, targetId: PlayerId) {
   restartTurn(draft);
 }
 
+/** The Viral's next dice are thrown early, so what the survivors hear is what will happen. */
+function sniff(draft: GameState) {
+  const player = currentSurvivor(draft);
+  rule(draft.phase.kind === "ready" && canSniff(draft, player), "You cannot smell the Viral now.");
+  player.lastSniff = draft.round;
+  draft.scent = Array.from({ length: viralDice(viral(draft)) }, () => rollDie(draft));
+  log(draft, { type: "sniff", player: player.id });
+}
+
 function roll(draft: GameState) {
   rule(draft.phase.kind === "ready", "You already rolled.");
   const player = currentPlayer(draft);
   // Protection can wear off while a survivor still shares the Viral's node. It bites instead of walking.
   const prey = biteable(draft);
   if (prey.length > 0) return attack(draft, prey, 0, [player.pos]);
-  const dice = Array.from({ length: diceCount(draft) }, () => rollDie(draft));
+  const foreseen = isViral(player) ? draft.scent : null;
+  const dice = Array.from({ length: diceCount(draft) }, (_, i) => foreseen?.[i] ?? rollDie(draft));
+  if (foreseen) draft.scent = null;
   let steps = dice.reduce((sum, die) => sum + die, 0);
   if (draft.flags.adrenaline) steps *= 2;
   if (draft.rain) steps = Math.max(1, Math.floor(steps / 2));
@@ -308,7 +323,7 @@ function hitObstacle(draft: GameState, node: NodeId) {
 
 function searchHouse(draft: GameState, player: Survivor, house: number) {
   player.visited.push(house);
-  let found: "keycard" | "item" | "nothing" = "nothing";
+  let found: Find = "nothing";
   if (player.keycardHouse === house) {
     player.keycards++;
     found = "keycard";
@@ -316,8 +331,16 @@ function searchHouse(draft: GameState, player: Survivor, house: number) {
     const item = drawItem(draft);
     if (item) {
       draft.houses[house - 1]!--;
-      player.items.push(item);
-      found = "item";
+      if (player.infected && item === "cure") {
+        // Nobody would carry this one to a friend first.
+        draft.discard.push(item);
+        player.infected = false;
+        player.immuneRound = draft.round;
+        found = "cure";
+      } else {
+        player.items.push(item);
+        found = "item";
+      }
     }
   }
   log(draft, { type: "house", player: player.id, house, found });

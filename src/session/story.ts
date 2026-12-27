@@ -1,4 +1,5 @@
 import type { BotLevel, HouseRules, Seat } from "../engine";
+import { STANDARD } from "../engine";
 import type { MedalInfo } from "./medals";
 import { MEDALS } from "./medals";
 import type { GameRecord } from "./record";
@@ -147,7 +148,7 @@ export function chapterSetup({ id, role, survivors, level, rules, seed }: Chapte
     seats: [...seats, { id: "viral", name: "The Viral", role: "viral", look: 2, bot: role !== "viral" }],
     seed,
     level,
-    rules,
+    rules: { ...STANDARD, ...rules },
     chapter: id,
   };
 }

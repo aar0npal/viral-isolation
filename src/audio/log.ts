@@ -1,8 +1,10 @@
-import type { GameView, LogEntry } from "../engine";
+import type { Find, GameView, LogEntry } from "../engine";
 import { EVENT_INFO } from "../engine";
 import type { SoundName } from "./sfx";
 import { isSoundName, sfx } from "./sfx";
 import { announce } from "./speech";
+
+const FIND_SOUNDS: Record<Find, SoundName[]> = { nothing: [], keycard: ["gate"], item: ["card"], cure: ["cure"] };
 
 /** What a log entry sounds like. Kept apart from playback so it can be tested without audio. */
 export function soundsFor(entry: LogEntry, view: Pick<GameView, "viewer" | "players">): SoundName[] {
@@ -20,7 +22,9 @@ export function soundsFor(entry: LogEntry, view: Pick<GameView, "viewer" | "play
       return name !== "rain" && isSoundName(name) ? [name] : [];
     }
     case "house":
-      return entry.found === "nothing" ? ["door"] : entry.found === "keycard" ? ["door", "gate"] : ["door", "card"];
+      return ["door", ...FIND_SOUNDS[entry.found]];
+    case "sniff":
+      return ["sniff"];
     case "item":
       return [entry.item === "cure" ? "cure" : entry.item === "trap" ? "trap" : "card"];
     case "give":

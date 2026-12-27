@@ -167,7 +167,10 @@ export function RuleBook() {
               Share a node with the Viral and it bites. A weapon blocks the bite and protects everyone on that node.
             </li>
             <li>Whoever blocks chooses where the Viral is pushed. It takes the full distance if it can.</li>
-            <li>Infected survivors cannot use items, enter houses or escape. They break obstacles without stopping.</li>
+            <li>
+              Infected survivors cannot use items or escape. They break obstacles without stopping. In the box they
+              cannot enter houses either. See the house rules.
+            </li>
             <li>A cured survivor is immune for the rest of the round. The healer starts a fresh turn.</li>
             <li>Vomit always infects. Weapons do not help.</li>
             <li>Bear traps stop only the Viral. Boulders and trees stop anyone. All of them vanish once hit.</li>
@@ -245,12 +248,17 @@ export function RuleBook() {
 
         <Section index={7}>
           <p className="max-w-prose">
-            These are not in the box. Switch them when you set up a game. Only the first one is on from the start.
+            These are not in the box. Switch them when you set up a game. Only the first two are on from the start.
           </p>
           <Points>
             <li>
               <strong>Summoner indoors:</strong> you may use the Summoner from inside a house, and cure whoever arrives.
               The box says you have to stand outside.
+            </li>
+            <li>
+              <strong>Scavengers:</strong> the infected search houses too. They cannot use what they find, but they can
+              give it to a friend, and a cure they draw heals them at once. Every other round they may also sniff before
+              they roll. Then every survivor knows how far the Viral goes next.
             </li>
             <li>
               <strong>Darkness:</strong> healthy survivors see the Viral only while it is within {SIGHT} steps of one of

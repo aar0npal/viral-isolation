@@ -19,6 +19,7 @@ function mark(entry: LogEntry): { who: PlayerId; icon: IconName; tone: Moment["t
     case "escape":
       return { who: entry.player, icon: "door", tone: "good" };
     case "house":
+      if (entry.found === "cure") return { who: entry.player, icon: "heart", tone: "good" };
       return entry.found === "keycard" ? { who: entry.player, icon: "card", tone: "good" } : null;
     case "item":
       return entry.item === "cure" && entry.target ? { who: entry.target, icon: "heart", tone: "good" } : null;

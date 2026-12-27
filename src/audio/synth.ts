@@ -109,6 +109,11 @@ export const SYNTH = {
     SYNTH.bite(m);
     tone(m, { at: 0.35, freq: 90, to: 28, length: 1.4, gain: 0.5 });
   },
+  /** Two quick breaths through the nose. */
+  sniff: (m) => {
+    for (const at of [0, 0.2])
+      noise(m, { at, length: 0.15, gain: 0.35, filter: "bandpass", freq: vary(1300, 0.1), to: 2900, q: 1.5 });
+  },
   vomit: (m) => {
     for (let i = 0; i < 5; i++) {
       noise(m, { at: i * 0.07, length: 0.14, gain: 0.3, freq: vary(700, 0.4), to: 180, q: 5 });

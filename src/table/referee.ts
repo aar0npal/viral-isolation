@@ -1,5 +1,15 @@
 import type { Action, GameState } from "../engine";
-import { actors, applyAction, chooseAction, createGame, getPlayer, rideBetween, RuleError, viewFor } from "../engine";
+import {
+  actors,
+  applyAction,
+  chooseAction,
+  createGame,
+  getPlayer,
+  rideBetween,
+  RuleError,
+  STANDARD,
+  viewFor,
+} from "../engine";
 import type { ClientMessage, ServerMessage, TimeLeft } from "../session/protocol";
 import { CLOSE, clientMessageSchema, MAX_MESSAGE_LENGTH, TOO_LARGE } from "../session/protocol";
 import type { SavedGame } from "../session/setup";
@@ -172,8 +182,9 @@ export class Referee<L extends Line> {
 
     const seats = seatsToStart(lobby, me);
     const seed = crypto.getRandomValues(new Int32Array(1))[0]!;
-    room.state = createGame(seats, seed, lobby.rules);
-    room.game = { seats, seed, rules: lobby.rules, level: lobby.level, moves: [] };
+    const rules = { ...STANDARD, ...lobby.rules };
+    room.state = createGame(seats, seed, rules);
+    room.game = { seats, seed, rules, level: lobby.level, moves: [] };
   }
 
   #join(room: RoomData, socket: L, { name, token }: Extract<ClientMessage, { type: "join" }>) {

@@ -21,8 +21,12 @@ export function explain(entry: LogEntry): string | null {
       return ITEMS[entry.item].effect;
     case "give":
       return entry.what === "keycard" ? "One keycard opens the gate for everybody." : null;
+    case "sniff":
+      return "Every survivor now knows how far it goes next.";
+    case "house":
+      return entry.found === "cure" ? "A cure on the shelf works at once." : null;
     case "infect":
-      return "They hunt with the Viral now, until somebody cures them.";
+      return "They roll one die and cannot leave, until somebody cures them.";
     case "blocked":
       return entry.tanked ? null : "The walk ends here.";
     default:
@@ -43,9 +47,12 @@ export function describe(entry: LogEntry, state: Pick<GameState, "players">): st
     case "event":
       return `${EVENT_INFO[entry.event].name}: ${name(entry.player)}`;
     case "house":
-      return entry.found === "nothing"
-        ? `${name(entry.player)} searched house ${entry.house}. Empty.`
-        : `${name(entry.player)} found ${entry.found === "keycard" ? "a keycard" : "an item"} in house ${entry.house}`;
+      if (entry.found === "nothing") return `${name(entry.player)} searched house ${entry.house}. Empty.`;
+      if (entry.found === "cure")
+        return `${name(entry.player)} found a cure in house ${entry.house} and is healthy again`;
+      return `${name(entry.player)} found ${entry.found === "keycard" ? "a keycard" : "an item"} in house ${entry.house}`;
+    case "sniff":
+      return `${name(entry.player)} sniffed out the Viral`;
     case "item":
       return `${name(entry.player)} used ${itemName(entry.item)}${entry.target ? ` on ${name(entry.target)}` : ""}`;
     case "give":

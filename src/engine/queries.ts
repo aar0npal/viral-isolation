@@ -74,6 +74,10 @@ export function biteable(state: GameState): Survivor[] {
 
 export const weaponsOf = (survivor: Survivor) => (survivor.infected ? [] : survivor.items.filter(isWeapon));
 
+/** The infected only look for things in houses where the table lets them. */
+export const mayEnter = ({ rules }: Pick<GameState, "rules">, survivor: Survivor) =>
+  !survivor.infected || Boolean(rules.scavenger);
+
 function canCross(state: GameState, player: Player, link: Link): boolean {
   const target = getNode(link.to);
   if (isViral(player)) {
@@ -83,7 +87,7 @@ function canCross(state: GameState, player: Player, link: Link): boolean {
   }
   if (link.reverse) return false;
   if (isExit(link.to)) return !player.infected && (state.gateOpen || player.keycards > 0);
-  if (target.kind === "house") return !player.infected && !player.visited.includes(target.house!);
+  if (target.kind === "house") return mayEnter(state, player) && !player.visited.includes(target.house!);
   return true;
 }
 
@@ -130,6 +134,16 @@ export function spitTargets(state: GameState): NodeId[] {
 }
 
 export const canSkip = (state: GameState) => state.round - currentPlayer(state).lastSkip >= 2;
+
+/** Rounds from one sniff to the next. */
+export const SNIFF_EVERY = 2;
+
+/** Whether an infected survivor's nose is ready again. */
+export const canSniff = (state: GameState, survivor: Survivor) =>
+  survivor.infected &&
+  Boolean(state.rules.scavenger) &&
+  !state.scent &&
+  state.round - (survivor.lastSniff ?? -SNIFF_EVERY) >= SNIFF_EVERY;
 
 /** Survivors sharing a node with the current survivor. */
 export function companions(state: GameState): Survivor[] {

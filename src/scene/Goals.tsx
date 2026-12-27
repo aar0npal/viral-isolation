@@ -5,7 +5,7 @@ import { AdditiveBlending, DoubleSide } from "three";
 import type { NodeId } from "../board/board";
 import { getNode, houseNode, toWorld } from "../board/board";
 import type { GameView } from "../engine";
-import { isActive, isSurvivor, mapOf, survivors } from "../engine";
+import { isActive, isSurvivor, mapOf, mayEnter, survivors } from "../engine";
 import { model } from "./kit";
 import { Inked } from "./toon";
 import { once } from "./once";
@@ -60,10 +60,11 @@ function Beam({ node, color }: { node: NodeId; color: string }) {
 /** Points at what matters now: announced keycards, and the exit once somebody can use it. */
 export function Goals({ view }: { view: GameView }) {
   const map = mapOf(view);
-  const running = survivors(view).filter((survivor) => isActive(survivor) && !survivor.infected);
+  const active = survivors(view).filter(isActive);
+  const running = active.filter((survivor) => !survivor.infected);
   const viewer = view.viewer === null ? undefined : view.players[view.viewer];
   // Only announced houses are known here. The view hides the others as house 0.
-  const hidden = running.filter((s) => s.keycardHouse > 0 && !s.visited.includes(s.keycardHouse));
+  const hidden = active.filter((s) => mayEnter(view, s) && s.keycardHouse > 0 && !s.visited.includes(s.keycardHouse));
   const mayLeave = viewer && isSurvivor(viewer) ? [viewer].filter((s) => running.includes(s)) : running;
   const exitOpen = view.gateOpen ? mayLeave.length > 0 : mayLeave.some((s) => s.keycards > 0);
   return (

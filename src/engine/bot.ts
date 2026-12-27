@@ -3,8 +3,10 @@ import { getNode, houseNode, isExit } from "../board/board";
 import type { Travel } from "../board/distance";
 import { distancesTo } from "../board/distance";
 import type { ItemId } from "./items";
+import { HAND_LIMIT } from "./items";
 import {
   canBite,
+  canSniff,
   canUse,
   companions,
   cureTargets,
@@ -20,11 +22,10 @@ import {
   stepsFrom,
   survivors,
   viral,
-  viralDice,
   weaponsOf,
 } from "./queries";
 import { inTheDark } from "./darkness";
-import { chanceToRoll } from "./odds";
+import { chanceOfSteps } from "./odds";
 import type { SkillId } from "./skills";
 import { canLearn } from "./skills";
 import { viralTravel } from "./threat";
@@ -108,6 +109,42 @@ function rescueGoal(state: GameState, me: Survivor): NodeId | null {
   return patient.bot ? null : nearestTo(me.pos, unsearched(state, me));
 }
 
+/* ---------- Infected ---------- */
+
+/** Cards worth a detour to a friend. */
+const WORTH_A_VISIT = 2;
+
+/** Something an infected survivor can put in the hands of a friend on the same node. */
+function handOver(state: GameState, me: Survivor): Action | null {
+  if (!me.infected) return null;
+  const friends = companions(state).filter((s) => !s.infected);
+  const target = friends[0];
+  if (!target) return null;
+  if (me.items.includes("cure")) return { type: "give", target: target.id, what: "cure" };
+  if (me.keycards > 0 && !state.gateOpen) return { type: "give", target: target.id, what: "keycard" };
+  const roomy = friends.find((s) => s.items.length < HAND_LIMIT);
+  const card = me.items.toSorted((a, b) => KEEP_ORDER.indexOf(b) - KEEP_ORDER.indexOf(a))[0];
+  return state.rules.scavenger && roomy && card ? { type: "give", target: roomy.id, what: card } : null;
+}
+
+/** To a friend with whatever helps them, or else to the next house. */
+function infectedGoal(state: GameState, me: Survivor): NodeId {
+  const friend = closestTo(me, healthyFriends(state, me))?.pos ?? me.pos;
+  if (!state.rules.scavenger) return friend;
+  const loaded = me.items.includes("cure") || (me.keycards > 0 && !state.gateOpen) || me.items.length >= WORTH_A_VISIT;
+  if (loaded) return friend;
+  if (state.announced && !state.gateOpen && !me.visited.includes(me.keycardHouse)) {
+    return houseNode(mapOf(state).id, me.keycardHouse).id;
+  }
+  // A house on the way is worth a look, but a friend may bring a cure.
+  return (
+    nearestTo(
+      me.pos,
+      [friend, ...unsearched(state, me)].filter((node) => node !== me.pos),
+    ) ?? friend
+  );
+}
+
 /* ---------- The way out ---------- */
 
 /** Steps to the exit within reach of one roll, more or less. */
@@ -156,6 +193,7 @@ function shortenTheWay(state: GameState, me: Survivor): Action | null {
 /* ---------- Before rolling ---------- */
 
 function prepareSurvivor(state: GameState, me: Survivor): Action {
+  if (canSniff(state, me)) return { type: "sniff" };
   const here = cureChoice(state);
   if (here) return { type: "cure", target: here.id };
   const patient = patientOf(state, me);
@@ -198,10 +236,7 @@ function prepareViral(state: GameState, me: Viral): Action {
 /* ---------- Moving ---------- */
 
 function survivorGoal(state: GameState, me: Survivor): NodeId {
-  if (me.infected) {
-    const healthy = survivors(state).filter((s) => s.id !== me.id && isActive(s) && !s.infected);
-    return closestTo(me, healthy)?.pos ?? me.pos;
-  }
+  if (me.infected) return infectedGoal(state, me);
   const rescue = rescueGoal(state, me);
   if (rescue && (me.items.includes("cure") || me.keycards > 0 || state.gateOpen)) return rescue;
   if (me.keycards > 0 || state.gateOpen) return mapOf(state).exit;
@@ -234,8 +269,10 @@ function judgeSurvivor(state: GameState, me: Survivor, ruthless: boolean): Judge
     if (!isFinal) return score;
     const threat = distance(hunter.pos, node, travel);
     const indoors = getNode(node).kind === "house" && !travel.houses;
-    if (ruthless && !indoors) score -= chanceToRoll(threat, viralDice(hunter)) * (weaponsOf(me).length > 0 ? 6 : 22);
-    else if (threat < 8 && !indoors) score -= (8 - threat) * 1.5;
+    // Everybody listens once somebody has sniffed out the next roll.
+    if ((ruthless || state.scent) && !indoors) {
+      score -= chanceOfSteps(state, threat) * (weaponsOf(me).length > 0 ? 6 : 22);
+    } else if (threat < 8 && !indoors) score -= (8 - threat) * 1.5;
     return score - distance(node, goal, SURVIVOR_TRAVEL) + (node === goal ? 5 : 0);
   };
 }
@@ -270,10 +307,8 @@ function move(state: GameState, me: Player, level: BotLevel): Action {
   if (isSurvivor(me)) {
     const patient = cureChoice(state);
     if (patient) return { type: "cure", target: patient.id };
-    // An infected survivor hands cures and keycards to someone who can still use them.
-    const helper = me.infected && companions(state).find((s) => !s.infected);
-    if (helper && me.items.includes("cure")) return { type: "give", target: helper.id, what: "cure" };
-    if (helper && me.keycards > 0 && !state.gateOpen) return { type: "give", target: helper.id, what: "keycard" };
+    const gift = handOver(state, me);
+    if (gift) return gift;
   }
 
   const options = legalSteps(state);

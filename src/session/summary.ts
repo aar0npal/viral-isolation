@@ -7,7 +7,10 @@ const SQUARES: readonly [square: string, happened: (entry: LogEntry) => boolean]
   ["⬛", (entry) => entry.type === "kill"],
   ["🟥", (entry) => entry.type === "infect"],
   ["🟨", (entry) => entry.type === "house" && entry.found === "keycard"],
-  ["🟩", (entry) => entry.type === "item" && entry.item === "cure"],
+  [
+    "🟩",
+    (entry) => (entry.type === "item" && entry.item === "cure") || (entry.type === "house" && entry.found === "cure"),
+  ],
 ];
 const QUIET = "⬜";
 

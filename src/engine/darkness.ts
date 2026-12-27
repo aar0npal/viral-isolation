@@ -7,12 +7,14 @@ export const SIGHT = 6;
 
 const ON_FOOT = { shortcuts: false, climbs: false, houses: true };
 
-/** Remembers whether any healthy survivor sees the Viral right now, and where they last did. */
+/** Remembers whether any healthy survivor sees or smells the Viral right now, and where they last did. */
 export function lookAround(draft: GameState) {
   if (!draft.rules.dark) return;
   const { pos } = viral(draft);
   const steps = distancesTo(pos, ON_FOOT);
-  const now = survivors(draft).some((s) => isActive(s) && !s.infected && (steps.get(s.pos) ?? Infinity) <= SIGHT);
+  const now =
+    Boolean(draft.scent) ||
+    survivors(draft).some((s) => isActive(s) && !s.infected && (steps.get(s.pos) ?? Infinity) <= SIGHT);
   draft.sighting = { at: now ? pos : draft.sighting.at, now };
 }
 

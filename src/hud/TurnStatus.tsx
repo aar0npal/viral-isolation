@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { sfx } from "../audio/audio";
 import type { GameView, Player } from "../engine";
-import { currentPlayer, isSurvivor, legalSteps } from "../engine";
+import { currentPlayer, isSurvivor, legalSteps, mayEnter } from "../engine";
 import type { SessionSnapshot } from "../session/session";
 import { Portrait } from "../ui/Portrait";
 import { useTimeLeft } from "./useTimeLeft";
@@ -20,7 +20,7 @@ function advice(view: GameView, me: Player): string {
   if (phase.kind === "push") return "Shove the Viral";
   if (phase.kind === "discard") return "Throw one card away";
   if (!isSurvivor(me)) return "Mutate, then roll";
-  if (me.infected) return "Find somebody with a cure";
+  if (me.infected) return mayEnter(view, me) ? "Find a cure, or somebody with one" : "Find somebody with a cure";
   return me.items.length > 0 ? "Play cards, then roll" : "Roll the dice";
 }
 

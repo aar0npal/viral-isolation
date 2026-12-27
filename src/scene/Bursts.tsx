@@ -7,13 +7,15 @@ import type { GameState, LogEntry } from "../engine";
 const SPARKS = 16;
 const SECONDS = 0.9;
 
+const FIND_COLORS = { keycard: "#d8cf3a", item: "#e8e0d0", cure: "#7fe3ff" };
+
 /** What flies off a piece when something happens to it. */
 function colorOf(entry: LogEntry) {
   if (entry.type === "infect" || entry.type === "kill") return "#ff3b30";
   if (entry.type === "block") return "#ffe27a";
-  if (entry.type === "skill") return "#6fe04f";
+  if (entry.type === "skill" || entry.type === "sniff") return "#6fe04f";
   if (entry.type === "item" && entry.item === "cure") return "#7fe3ff";
-  if (entry.type === "house" && entry.found !== "nothing") return entry.found === "keycard" ? "#d8cf3a" : "#e8e0d0";
+  if (entry.type === "house" && entry.found !== "nothing") return FIND_COLORS[entry.found];
   return null;
 }
 

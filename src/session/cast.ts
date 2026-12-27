@@ -1,5 +1,5 @@
 import type * as z from "zod";
-import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
+import { MAX_SURVIVORS, MIN_SURVIVORS, STANDARD } from "../engine";
 import { readStored, writeStored } from "../ui/storage";
 import type { Setup } from "./setup";
 import { setupSchema } from "./setup";
@@ -18,6 +18,10 @@ export function isFullCast({ seats }: Pick<Setup, "seats">): boolean {
 
 export const loadCast = () => readStored(KEY, castSchema);
 /** A new village for the same people. */
-export const newGame = (cast: Cast): Setup => ({ ...cast, seed: crypto.getRandomValues(new Uint32Array(1))[0]! });
+export const newGame = (cast: Cast): Setup => ({
+  ...cast,
+  rules: { ...STANDARD, ...cast.rules },
+  seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
+});
 
 export const saveCast = (cast: Cast) => writeStored(KEY, cast);

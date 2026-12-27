@@ -29,7 +29,7 @@ export function pulseFor(entry: LogEntry, me: PlayerId | null): number[] | null 
     case "event":
       return PULSE.trouble;
     case "house":
-      return entry.found === "keycard" ? PULSE.found : null;
+      return entry.found === "keycard" || entry.found === "cure" ? PULSE.found : null;
     case "escape":
       return PULSE.free;
     default:

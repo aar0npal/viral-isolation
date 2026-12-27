@@ -42,6 +42,7 @@ export const actionSchema: z.ZodType<Action> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("use"), item, target: id.optional() }),
   z.object({ type: z.literal("give"), target: id, what: z.union([item, z.literal("keycard")]) }),
   z.object({ type: z.literal("cure"), target: id }),
+  z.object({ type: z.literal("sniff") }),
   z.object({ type: z.literal("roll") }),
   z.object({ type: z.literal("skip") }),
   z.object({ type: z.literal("step"), to: id }),
@@ -54,6 +55,7 @@ export const actionSchema: z.ZodType<Action> = z.discriminatedUnion("type", [
 export const rulesSchema = z.object({
   map: z.enum(MAP_IDS).optional(),
   indoors: z.boolean().optional(),
+  scavenger: z.boolean().optional(),
   known: z.boolean().optional(),
   calm: z.boolean().optional(),
   dark: z.boolean().optional(),

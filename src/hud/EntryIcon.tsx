@@ -8,6 +8,7 @@ const LOOKS: Record<LogEntry["type"], { icon: IconName; color: string }> = {
   roll: { icon: "die", color: "bg-bone text-ink" },
   event: { icon: "bolt", color: "bg-event text-white" },
   house: { icon: "house", color: "bg-[#8a5a33] text-white" },
+  sniff: { icon: "nose", color: "bg-virus text-black" },
   item: { icon: "card", color: "bg-spawn text-white" },
   give: { icon: "people", color: "bg-spawn text-white" },
   block: { icon: "shield", color: "bg-spawn text-white" },

@@ -9,8 +9,9 @@ import { Segmented } from "../ui/Segmented";
 
 /** What a table can switch. The map is a rule of its own kind. */
 type Switch = Exclude<keyof HouseRules, "map">;
-const HOUSE_RULES: Record<Switch, string> = {
+export const HOUSE_RULES: Record<Switch, string> = {
   indoors: "The Summoner works from inside a house",
+  scavenger: "The infected search houses and sniff out the Viral",
   dark: `Darkness: you see the Viral only within ${SIGHT} steps`,
   known: "Everybody knows where the keycards are",
   calm: "Nothing happens on purple nodes",
@@ -18,14 +19,20 @@ const HOUSE_RULES: Record<Switch, string> = {
   fierce: "The Viral mutates twice as fast",
 };
 const RULES = Object.entries(HOUSE_RULES) as [Switch, string][];
-/** The one rule that is on until somebody turns it off. */
-const isOn = (rules: HouseRules, rule: Switch) => rules[rule] ?? rule === "indoors";
+/** Rules that are on until somebody turns them off, and what is true without them. */
+const WITHOUT: Partial<Record<Switch, string>> = {
+  indoors: "The Summoner does not work from inside a house",
+  scavenger: "The infected cannot enter houses or sniff",
+};
+const isOn = (rules: HouseRules, rule: Switch) => rules[rule] ?? rule in WITHOUT;
 
 /** What this table plays differently from any other, in words. */
 export const rulesInForce = (rules: HouseRules) => [
   ...(rules.map && rules.map !== "village" ? [`Map: ${MAPS[rules.map].name}`] : []),
-  ...(rules.indoors === false ? ["The Summoner does not work from inside a house"] : []),
-  ...RULES.flatMap(([rule, label]) => (rule !== "indoors" && rules[rule] ? [label] : [])),
+  ...RULES.flatMap(([rule, label]) => {
+    const without = WITHOUT[rule];
+    return without ? (rules[rule] === false ? [without] : []) : rules[rule] ? [label] : [];
+  }),
 ];
 
 export function HouseRulesForm({ rules, onChange }: { rules: HouseRules; onChange: (rules: HouseRules) => void }) {

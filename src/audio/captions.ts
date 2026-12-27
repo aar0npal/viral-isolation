@@ -29,6 +29,7 @@ export const CAPTIONS: Partial<Record<SoundName, string>> = {
   trap: "A trap snaps shut",
   hit: "A heavy thud",
   bite: "A wet bite",
+  sniff: "Something sniffs the air",
   vomit: "Retching",
   crash: "A crash",
   kill: "A scream, cut short",

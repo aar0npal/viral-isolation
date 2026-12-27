@@ -15,6 +15,14 @@ export const TIPS: readonly { picture: string; text: string }[] = [
     text: "Summon an infected friend to your node, then cure them. It works from inside a house too.",
   },
   {
+    picture: "/pieces/infected-2.webp",
+    text: "Bitten? Keep searching houses. Bring your friends the cards, and hope for a cure on a shelf.",
+  },
+  {
+    picture: "/pieces/infected-4.webp",
+    text: "The infected smell the Viral. Sniff before you roll, and everybody knows how far it goes next.",
+  },
+  {
     picture: "/cards/food.webp",
     text: "Purple nodes start a random event. Food gives you an extra die to walk past them.",
   },

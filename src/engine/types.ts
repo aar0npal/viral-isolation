@@ -34,6 +34,8 @@ export interface Survivor extends PlayerBase {
   shielded: boolean;
   cramped: boolean;
   cures: number;
+  /** The last round this survivor sniffed for the Viral. Missing until the first time. */
+  lastSniff?: number;
   cleanRounds: number;
 }
 
@@ -77,12 +79,16 @@ export interface TurnFlags {
   cleanLanding: boolean;
 }
 
+/** What waits in a house. Only the infected find a cure this way, because it goes straight into them. */
+export type Find = "keycard" | "item" | "nothing" | "cure";
+
 export type LogEntry = { id: number; round: number } & (
   | { type: "round" }
   | { type: "turn"; player: PlayerId }
   | { type: "roll"; player: PlayerId; dice: number[]; steps: number }
   | { type: "event"; player: PlayerId; event: EventId }
-  | { type: "house"; player: PlayerId; house: number; found: "keycard" | "item" | "nothing" }
+  | { type: "house"; player: PlayerId; house: number; found: Find }
+  | { type: "sniff"; player: PlayerId }
   | { type: "item"; player: PlayerId; item: ItemId; target?: PlayerId }
   | { type: "give"; player: PlayerId; target: PlayerId; what: ItemId | "keycard" }
   | { type: "block"; player: PlayerId; item: WeaponId; tanked: boolean }
@@ -100,6 +106,8 @@ export interface HouseRules {
   map?: MapId | undefined;
   /** The Summoner works from inside a house, unlike in the printed rules. On unless somebody turns it off. */
   indoors?: boolean | undefined;
+  /** The infected may search houses and sniff out the Viral. Off unless somebody says so, so old games replay as played. */
+  scavenger?: boolean | undefined;
   /** Every keycard house is known from the first round. */
   known?: boolean | undefined;
   /** Purple nodes stay quiet. */
@@ -129,6 +137,8 @@ export interface GameState {
   /** Rain lasts until this player finishes their next turn. */
   rain: PlayerId | null;
   phase: Phase;
+  /** The Viral's next dice, once somebody has sniffed them out. Thrown already, so they will come true. */
+  scent?: number[] | null;
   flags: TurnFlags;
   onslaughtRound: number;
   announced: boolean;
@@ -146,6 +156,7 @@ export type Action =
   | { type: "use"; item: ItemId; target?: PlayerId }
   | { type: "give"; target: PlayerId; what: ItemId | "keycard" }
   | { type: "cure"; target: PlayerId }
+  | { type: "sniff" }
   | { type: "roll" }
   | { type: "skip" }
   | { type: "step"; to: NodeId }

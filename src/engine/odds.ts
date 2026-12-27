@@ -23,6 +23,21 @@ export function chanceOfVisit(state: GameState, node: NodeId): number {
   if (steps === null) return 0;
   const hunter = viral(state);
   if (state.phase.kind === "moving" && currentPlayer(state).id === hunter.id) return steps <= state.phase.steps ? 1 : 0;
+  return chanceOfSteps(state, steps);
+}
+
+/** Chance that the Viral's next roll is worth at least `steps`. A sniffed roll leaves no doubt. */
+export function chanceOfSteps(state: GameState, steps: number): number {
   // Rain halves every roll, rounded down, so the dice must show twice as much.
-  return chanceToRoll(state.rain && steps > 1 ? steps * 2 : steps, viralDice(hunter));
+  const goal = state.rain && steps > 1 ? steps * 2 : steps;
+  const known = state.scent ?? [];
+  const shown = known.reduce((sum, die) => sum + die, 0);
+  return chanceToRoll(goal - shown, Math.max(0, viralDice(viral(state)) - known.length));
+}
+
+/** The steps the Viral takes next, once somebody has sniffed them out. Null while nobody knows. */
+export function scentSteps({ scent, rain }: Pick<GameState, "scent" | "rain">): number | null {
+  if (!scent) return null;
+  const steps = scent.reduce((sum, die) => sum + die, 0);
+  return rain ? Math.max(1, Math.floor(steps / 2)) : steps;
 }

@@ -20,6 +20,9 @@ const TOTAL_ITEMS = 50;
 const SCARCE_ITEMS = 28;
 const HOUSE_CAPACITY = 4;
 
+/** How a new game plays unless somebody changes it. Games from before a rule was added do not have it. */
+export const STANDARD: HouseRules = { scavenger: true };
+
 /** Round when every keycard location is read out, by number of survivors. */
 export const ANNOUNCE_ROUND: Record<number, number> = { 2: 4, 3: 7, 4: 10 };
 

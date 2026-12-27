@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useCallback, useRef, useState } from "react";
 import type { NodeId } from "../board/board";
 import { getNode } from "../board/board";
-import type { Action, GameView, LogEntry, Player, PlayerId } from "../engine";
+import type { Action, Find, GameView, LogEntry, Player, PlayerId } from "../engine";
 import { currentPlayer, isSurvivor, legalSteps, mapOf, pushTargets, routes, spitTargets, viral } from "../engine";
 import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
@@ -97,6 +97,8 @@ function choiceFor(view: GameView, spitting: boolean): Choice | null {
 
 /** The camera watches the last step of a turn before it moves on. */
 const LAST_STEP_MS = 850;
+
+const FIND_CAPTIONS: Partial<Record<Find, string>> = { keycard: "Your keycard", cure: "You are healthy again!" };
 
 /** Houses within this roll but more than one step away. */
 const farHouses = ({ nodes, routes: ways }: Choice) =>
@@ -206,9 +208,9 @@ export function GameScreen({
   // A new card always goes to the end of the hand.
   const found =
     banner?.type === "house" && banner.found !== "nothing" && viewer?.id === banner.player && isSurvivor(viewer)
-      ? banner.found === "keycard"
-        ? "keycard"
-        : viewer.items.at(-1)
+      ? banner.found === "item"
+        ? viewer.items.at(-1)
+        : banner.found
       : undefined;
   const lastTurn = view.log.findLast((entry) => entry.type === "turn");
   // Only the latest moment is worth words, from whoever it happened to and one who saw it.
@@ -335,7 +337,7 @@ export function GameScreen({
           <FoundCard
             key={banner.id}
             card={found}
-            caption={found === "keycard" ? "Your keycard" : `In house ${banner.house}`}
+            caption={FIND_CAPTIONS[banner.found] ?? `In house ${banner.house}`}
             time={story!.time}
           />
         )}

@@ -4,7 +4,7 @@ import type { Ref } from "react";
 import { lazy, Suspense, useCallback, useState } from "react";
 import type { NodeId } from "../board/board";
 import type { GameView, Player, PlayerId, Routes } from "../engine";
-import { actors, isActive, isSurvivor, mapOf, survivors, viral } from "../engine";
+import { actors, isActive, isSurvivor, mapOf, scentSteps, survivors, viral } from "../engine";
 import { useSettings } from "../ui/settings";
 import { actsFor } from "./acts";
 import { Lights, Motes, Rain } from "./Atmosphere";
@@ -140,7 +140,9 @@ export function GameScene({
   const [warm, setWarm] = useState(false);
   const wake = useCallback(() => setWarm(true), []);
   const { phase } = state;
+  const next = scentSteps(state);
   const badgeOf = (id: PlayerId): BadgeKind | null => {
+    if (next !== null && id === viral(state).id) return { steps: next };
     if (phase.kind === "moving") return id === activeId ? { steps: phase.steps } : null;
     if (!awaited.includes(id)) return null;
     if (id !== state.viewer) return "dots";

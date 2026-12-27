@@ -1,5 +1,6 @@
 import type { MapId } from "../board/board";
 import type { Seat } from "../engine";
+import { STANDARD } from "../engine";
 import { random, randomInt, shuffle } from "../engine/rng";
 import { LOOKS as LOOK_COUNT } from "./protocol";
 import type { Setup } from "./setup";
@@ -9,6 +10,8 @@ const LOOKS = [1, 2, 3, 4, 5, 6, 7, 8];
 const SUNDAY = 0;
 /** From this day the daily game moves between the boards. Earlier days stay as people played them. */
 const TRAVELS_FROM = "2026-12-28";
+/** From this day the infected search houses in the daily game. */
+const SCAVENGES_FROM = "2026-12-29";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -71,7 +74,7 @@ export function dailySetup(day: string): Setup {
     seats: [...survivors, viral],
     seed: randomInt(rng, 1, 2 ** 31),
     level: "sharp",
-    rules: { map: mapFor(day) },
+    rules: { ...(day >= SCAVENGES_FROM && STANDARD), map: mapFor(day) },
     daily: day,
   };
 }

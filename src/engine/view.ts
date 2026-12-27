@@ -10,7 +10,7 @@ export interface GameView extends GameState {
   viralHidden: boolean;
 }
 
-/** Hides other hands, the deck order, the dice seed secret keycard houses and what the dark covers. */
+/** Hides other hands, the deck order, the dice seed secret keycard houses, what the dark covers and what the Viral must not know. */
 export function viewFor(full: GameState, viewer: PlayerId | null): GameView {
   const state = inTheDark(full, viewer);
   const handSizes: Record<PlayerId, number> = {};
@@ -38,6 +38,8 @@ export function viewFor(full: GameState, viewer: PlayerId | null): GameView {
     rng: 0,
     deck: [],
     flags: { ...state.flags, peeked: watchingOwnTurn ? state.flags.peeked : null },
+    // The Viral does not know what they know.
+    ...(state.scent && (viewer === null || hunter) && { scent: null }),
     viewer,
     handSizes,
     deckSize: state.deck.length,

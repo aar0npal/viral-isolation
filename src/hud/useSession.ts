@@ -22,9 +22,10 @@ const isBig = (entry: LogEntry, view: GameView) =>
   entry.type === "block" ||
   entry.type === "blocked" ||
   entry.type === "skill" ||
+  entry.type === "sniff" ||
   // Somebody who gets a card wants to see it, and a keycard on the move matters to everybody.
   (entry.type === "give" && (entry.target === view.viewer || entry.what === "keycard")) ||
-  (entry.type === "house" && (entry.player === view.viewer || entry.found === "keycard"));
+  (entry.type === "house" && (entry.player === view.viewer || entry.found === "keycard" || entry.found === "cure"));
 
 /** The most entries a new game starts with. */
 const OPENING = 3;
