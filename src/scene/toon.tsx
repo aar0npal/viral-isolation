@@ -17,8 +17,12 @@ function bend(shader: WebGLProgramParametersWithUniforms) {
     .replace("#include <begin_vertex>", `#include <begin_vertex>\n${SWAY}`);
 }
 
-export const toon = new MeshToonMaterial({ vertexColors: true, gradientMap: bands });
-toon.onBeforeCompile = bend;
+export function toonMaterial() {
+  const material = new MeshToonMaterial({ vertexColors: true, gradientMap: bands });
+  material.onBeforeCompile = bend;
+  return material;
+}
+export const toon = toonMaterial();
 
 /** For roofs, trees and rocks, which stand outside all winter: whatever faces the sky turns white. */
 export const weathered = new MeshToonMaterial({ vertexColors: true, gradientMap: bands });

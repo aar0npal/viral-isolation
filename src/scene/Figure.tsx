@@ -1,12 +1,13 @@
 import { useFrame } from "@react-three/fiber";
 import type { RefObject } from "react";
 import { useRef } from "react";
-import type { Group } from "three";
+import type { BufferGeometry, Group } from "three";
 import type { Player } from "../engine";
 import type { Body } from "./people";
 import { bodyFor, JOINTS } from "./people";
 import { hatGeometry } from "./hats";
 import { Inked } from "./toon";
+import { Hidden, PEOPLE_ORDER, personInk, personToon } from "./xray";
 
 const PARTS = Object.keys(JOINTS) as (keyof Body)[];
 
@@ -17,10 +18,12 @@ interface FigureProps {
   hat?: string | undefined;
   /** Swing of the legs, from -1 to 1. Leave it out for someone standing still. */
   stride?: RefObject<number>;
+  /** Shows them through whatever is in front. Needs a canvas with a stencil. */
+  xray?: boolean;
 }
 
 /** One character who breathes, looks around and swings their limbs. */
-export function Figure({ role, look, infected = false, hat, stride }: FigureProps) {
+export function Figure({ role, look, infected = false, hat, stride, xray = false }: FigureProps) {
   const limbs = useRef<Partial<Record<keyof Body, Group | null>>>({});
   const headwear = hatGeometry(hat);
   const body = bodyFor(role, look, infected, headwear ? hat : undefined);
@@ -51,14 +54,25 @@ export function Figure({ role, look, infected = false, hat, stride }: FigureProp
             limbs.current[part] = group;
           }}
         >
-          <Inked geometry={body[part]} fine />
+          {xray ? <Seen geometry={body[part]} undead={undead} /> : <Inked geometry={body[part]} fine />}
           {part === "head" && undead && <Eyes />}
-          {part === "head" && headwear && <Inked geometry={headwear} fine />}
+          {part === "head" &&
+            headwear &&
+            (xray ? <Seen geometry={headwear} undead={undead} /> : <Inked geometry={headwear} fine />)}
         </group>
       ))}
     </group>
   );
 }
+
+/** A part of somebody, in plain sight and behind things. */
+const Seen = ({ geometry, undead }: { geometry: BufferGeometry; undead: boolean }) => (
+  <>
+    <mesh geometry={geometry} material={personToon} renderOrder={PEOPLE_ORDER} castShadow receiveShadow />
+    <mesh geometry={geometry} material={personInk} renderOrder={PEOPLE_ORDER} />
+    <Hidden geometry={geometry} kind={undead ? "undead" : "living"} />
+  </>
+);
 
 /** Eyes that catch the light, so you see the undead coming on the darkest night. */
 const Eyes = () =>

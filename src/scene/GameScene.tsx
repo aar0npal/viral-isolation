@@ -158,6 +158,7 @@ export function GameScene({
       // Shadows are baked into the materials, so a change needs a new canvas.
       key={String(simple)}
       frameloop={!warm ? "never" : simple ? "demand" : "always"}
+      gl={{ stencil: true }}
       shadows={simple ? false : "percentage"}
       dpr={simple ? 1 : [1, 1.75]}
       camera={{ position: [0, 17, 15], fov: 38, near: 0.5, far: 200 }}

@@ -173,7 +173,7 @@ export function Piece({ player, slot, crowd, active, night, badge, onInspect, ac
       {badge && <Badge kind={badge} lift={says !== null} />}
       {nameTags && !says && !badge && <NameTag name={player.name} role={player.role} />}
       <group ref={body}>
-        <Figure role={player.role} look={player.look} hat={player.hat} infected={infected} stride={stride} />
+        <Figure role={player.role} look={player.look} hat={player.hat} infected={infected} stride={stride} xray />
       </group>
       {player.role === "survivor" && !infected && night > 0.4 && <Torch night={Math.min(1, night)} />}
       {ride && <Ride vehicle={ride} />}
