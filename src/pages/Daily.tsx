@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useNavigate } from "react-router";
+import { MAPS } from "../board/board";
 import { describeLook } from "../session/characters";
 import { dailyResult, dailySetup, dailyStreak, dateOf, dayOf, minutesLeft, monthOf } from "../session/daily";
 import { loadStats } from "../session/dailyStats";
@@ -25,6 +26,7 @@ export default function Daily() {
   const [record] = useState(loadRecord);
   const [copied, setCopied] = useState(false);
   const setup = dailySetup(today);
+  const map = MAPS[setup.rules?.map ?? "village"];
   const me = setup.seats.find((seat) => !seat.bot)!;
   const others = setup.seats.filter((seat) => seat !== me);
   const result = dailyResult(record, today);
@@ -42,7 +44,12 @@ export default function Daily() {
   return (
     <main className="mx-auto grid max-w-3xl content-start gap-6 px-4 py-6">
       <PageHeader title="Daily game" />
-      <section className="bg-night shadow-ink grid gap-5 rounded-lg border-2 border-black p-5 sm:grid-cols-[auto_1fr] sm:p-7">
+      <section className="bg-night shadow-ink grid gap-5 overflow-hidden rounded-lg border-2 border-black p-5 sm:grid-cols-[auto_1fr] sm:p-7">
+        <div className="relative isolate -mx-5 -mt-5 grid h-28 content-end border-b-2 border-black px-5 py-2 sm:col-span-2 sm:-mx-7 sm:-mt-7 sm:h-36 sm:px-7">
+          <img src={`/maps/${map.id}.webp`} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
+          <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 to-transparent to-75%" />
+          <p className="font-title text-3xl leading-none">{map.name}</p>
+        </div>
         <img
           src={portraitSrc(me.role, me.look)}
           alt=""
@@ -58,7 +65,7 @@ export default function Daily() {
           <p className="max-w-prose text-xl">
             {result
               ? sentence(result)
-              : "Everyone gets the same village, cards and dice today. Only your first try counts."}
+              : "Everyone gets the same map, cards and dice today. Only your first try counts."}
           </p>
           {result?.squares && (
             <p aria-hidden className="text-2xl leading-none tracking-widest">

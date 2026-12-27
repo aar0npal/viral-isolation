@@ -13,8 +13,8 @@ describe("the daily game", () => {
 
   test("always makes a legal game with one person in it", () => {
     for (let i = 0; i < 60; i++) {
-      const { seats, seed } = dailySetup(daysBefore("2026-06-30", i));
-      expect(() => createGame(seats, seed)).not.toThrow();
+      const { seats, seed, rules } = dailySetup(daysBefore("2027-01-31", i));
+      expect(() => createGame(seats, seed, rules)).not.toThrow();
       expect(seats.filter((seat) => !seat.bot)).toHaveLength(1);
       expect(new Set(seats.map((seat) => seat.name)).size).toBe(seats.length);
     }
@@ -24,6 +24,14 @@ describe("the daily game", () => {
     const you = (day: string) => dailySetup(day).seats.find((seat) => !seat.bot)!.role;
     expect(you("2026-04-12")).toBe("viral");
     expect(you("2026-04-13")).toBe("survivor");
+  });
+
+  test("goes back and forth between the boards, and leaves the days before that alone", () => {
+    const map = (day: string) => dailySetup(day).rules!.map;
+    expect(["2026-12-26", "2026-12-27"].map(map)).toEqual(["village", "village"]);
+    expect(["2026-12-28", "2026-12-29", "2026-12-30"].map(map)).toEqual(["pier", "village", "pier"]);
+    // Two Sundays in a row, on either side of the new year.
+    expect(["2027-01-03", "2027-01-10"].map(map).toSorted()).toEqual(["pier", "village"]);
   });
 
   test("days follow the calendar", () => {

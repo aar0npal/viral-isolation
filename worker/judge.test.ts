@@ -7,9 +7,9 @@ import { isToday, judge } from "./judge";
 const DAY = "2026-12-14";
 
 function play(day: string): Move[] {
-  const { seats, seed } = dailySetup(day);
+  const { seats, seed, rules } = dailySetup(day);
   const moves: Move[] = [];
-  let state = createGame(seats, seed);
+  let state = createGame(seats, seed, rules);
   while (state.phase.kind !== "over") {
     const by = actors(state)[0]!;
     const action = chooseAction(state, by);
@@ -19,8 +19,8 @@ function play(day: string): Move[] {
   return moves;
 }
 
-test("a finished game counts with its real result", () => {
-  const verdict = judge(DAY, play(DAY));
+test.each([DAY, "2026-12-28"])("a finished game counts with its real result: %s", (day) => {
+  const verdict = judge(day, play(day));
   expect(verdict).not.toBeNull();
   expect(verdict!.rounds).toBeGreaterThan(1);
 });

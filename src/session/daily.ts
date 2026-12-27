@@ -1,3 +1,4 @@
+import type { MapId } from "../board/board";
 import type { Seat } from "../engine";
 import { random, randomInt, shuffle } from "../engine/rng";
 import { LOOKS as LOOK_COUNT } from "./protocol";
@@ -6,6 +7,8 @@ import type { Setup } from "./setup";
 const NAMES = ["Mara", "Theo", "Ines", "Cole", "Vera", "Otto", "Lida", "Bram"];
 const LOOKS = [1, 2, 3, 4, 5, 6, 7, 8];
 const SUNDAY = 0;
+/** From this day the daily game moves between the boards. Earlier days stay as people played them. */
+const TRAVELS_FROM = "2026-12-28";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -36,6 +39,13 @@ export function monthOf(day: string): string[] {
   return Array.from({ length: last }, (_, i) => `${day.slice(0, 8)}${pad(i + 1)}`);
 }
 
+/** Every second day is spent at the other board, so both get Sundays. */
+function mapFor(day: string): MapId {
+  if (day < TRAVELS_FROM) return "village";
+  const days = Math.round((Date.parse(day) - Date.parse(TRAVELS_FROM)) / 86_400_000);
+  return days % 2 === 0 ? "pier" : "village";
+}
+
 /** The same game for everyone on the same day. On Sundays you are the Viral. */
 export function dailySetup(day: string): Setup {
   const rng = { rng: Number(day.replaceAll("-", "")) };
@@ -57,7 +67,13 @@ export function dailySetup(day: string): Setup {
     look: randomInt(rng, 1, LOOK_COUNT.viral),
     bot: !hunting,
   };
-  return { seats: [...survivors, viral], seed: randomInt(rng, 1, 2 ** 31), level: "sharp", daily: day };
+  return {
+    seats: [...survivors, viral],
+    seed: randomInt(rng, 1, 2 ** 31),
+    level: "sharp",
+    rules: { map: mapFor(day) },
+    daily: day,
+  };
 }
 
 interface Played {

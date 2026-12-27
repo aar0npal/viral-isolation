@@ -43,7 +43,7 @@ function Invitation({ challenge }: { challenge: ChallengeInfo }) {
           {from} {result} in {rounds} {rounds === 1 ? "round" : "rounds"}. Can you do better?
         </h2>
         <p className="max-w-prose text-xl">
-          You get the same village, cards and dice{me && `, and play ${hunting ? "the Viral" : me.name}`}.
+          You get the same map, cards and dice{me && `, and play ${hunting ? "the Viral" : me.name}`}.
           {rules?.dark && " It is dark, so the Viral only shows itself up close."}
           {rules?.known && " Everybody knows where the keycards are."}
           {rules?.calm && " Nothing happens on purple nodes."}
