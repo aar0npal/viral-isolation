@@ -1,3 +1,5 @@
+import { PIER_NODES, PIER_SHORTCUTS, PIER_WALKS } from "./pier";
+
 /**
  * The physical board, transcribed from `screenshots/board.png`.
  * Coordinates are pixels on a 1600×1600 scan; `toWorld` turns them into scene units.
@@ -7,7 +9,18 @@ export type NodeId = string;
 
 /** `step` costs one step. `drain` uses up every remaining step (red and yellow arrows). */
 export type EdgeCost = "step" | "drain";
-export type EdgeKind = "path" | "ladder" | "zipline" | "gondola" | "boat" | "cliff" | "tunnel" | "gate";
+export type EdgeKind =
+  | "path"
+  | "ladder"
+  | "zipline"
+  | "gondola"
+  | "boat"
+  | "cliff"
+  | "tunnel"
+  | "gate"
+  | "wheel"
+  | "coaster"
+  | "slide";
 
 export interface BoardNode {
   id: NodeId;
@@ -238,10 +251,11 @@ const WALKS = [
   "p5 w1 w2 w3 w4 w5 w6 w7 w8 w9",
 ];
 
-const paths = WALKS.flatMap((walk): BoardEdge[] => {
-  const ids = walk.split(" ");
-  return ids.slice(1).map((to, i) => ({ from: ids[i]!, to, kind: "path", cost: "step", oneWay: false }));
-});
+const pathsAlong = (walks: readonly string[]) =>
+  walks.flatMap((walk): BoardEdge[] => {
+    const ids = walk.split(" ");
+    return ids.slice(1).map((to, i) => ({ from: ids[i]!, to, kind: "path", cost: "step", oneWay: false }));
+  });
 
 export const SHORTCUTS: readonly BoardEdge[] = [
   { from: "b2", to: "c1", kind: "ladder", cost: "drain", oneWay: false },
@@ -256,20 +270,63 @@ export const SHORTCUTS: readonly BoardEdge[] = [
 ];
 
 export const EDGES: readonly BoardEdge[] = [
-  ...paths,
+  ...pathsAlong(WALKS),
   ...SHORTCUTS,
   { from: "w9", to: "exit", kind: "gate", cost: "step", oneWay: false },
 ];
 
 export const isShortcut = (kind: EdgeKind) => kind !== "path" && kind !== "gate";
 
-const nodeById = new Map(NODES.map((node) => [node.id, node]));
+export const MAP_IDS = ["village", "pier"] as const;
+export type MapId = (typeof MAP_IDS)[number];
 
+/** Everything the rules need to know about one board. Both have 17 houses. */
+export interface BoardMap {
+  id: MapId;
+  name: string;
+  nodes: readonly BoardNode[];
+  edges: readonly BoardEdge[];
+  survivorSpawns: readonly NodeId[];
+  viralSpawn: NodeId;
+  exit: NodeId;
+}
+
+function board(id: MapId, name: string, nodes: readonly BoardNode[], edges: readonly BoardEdge[]): BoardMap {
+  const of = (kind: NodeKind) => nodes.filter((node) => node.kind === kind).map((node) => node.id);
+  return {
+    id,
+    name,
+    nodes,
+    edges,
+    survivorSpawns: of("survivor-spawn"),
+    viralSpawn: of("viral-spawn")[0]!,
+    exit: of("exit")[0]!,
+  };
+}
+
+export const MAPS: Record<MapId, BoardMap> = {
+  village: board("village", "The village", NODES, EDGES),
+  pier: board("pier", "Luna Pier", PIER_NODES, [
+    ...pathsAlong(PIER_WALKS),
+    ...PIER_SHORTCUTS,
+    { from: "Px12", to: "Pexit", kind: "gate", cost: "step", oneWay: false },
+  ]),
+};
+
+const EVERYWHERE = Object.values(MAPS);
+const nodeById = new Map(EVERYWHERE.flatMap(({ nodes }) => nodes.map((node) => [node.id, node])));
+
+/** Finds a node on any board: no two share an id. */
 export function getNode(id: NodeId): BoardNode {
   const node = nodeById.get(id);
   if (!node) throw new Error(`Unknown board node: ${id}`);
   return node;
 }
+
+export const isExit = (id: NodeId) => getNode(id).kind === "exit";
+
+export const houseNode = (map: MapId, house: number): BoardNode =>
+  MAPS[map].nodes.find((node) => node.house === house)!;
 
 export interface Link {
   to: NodeId;
@@ -279,18 +336,23 @@ export interface Link {
   reverse: boolean;
 }
 
-const links = new Map<NodeId, Link[]>(NODES.map((node) => [node.id, []]));
-for (const { from, to, kind, cost, oneWay } of EDGES) {
+const links = new Map<NodeId, Link[]>([...nodeById.keys()].map((id) => [id, []]));
+for (const { from, to, kind, cost, oneWay } of EVERYWHERE.flatMap(({ edges }) => edges)) {
   links.get(from)!.push({ to, kind, cost, reverse: false });
   links.get(to)!.push({ to: from, kind, cost, reverse: oneWay });
 }
 
 export const linksFrom = (id: NodeId): readonly Link[] => links.get(id) ?? [];
 
+/** Rides long enough to watch, in seconds. Everything else takes no longer than a few steps. */
+export const RIDE_SECONDS = { wheel: 3, coaster: 4, slide: 1.9 };
+const rideTimes: Partial<Record<EdgeKind, number>> = RIDE_SECONDS;
+
+/** Seconds a piece needs on its ride between two nodes, or 0 if there is none to wait for. */
+export const rideTime = (from: NodeId, to: NodeId) =>
+  rideTimes[linksFrom(from).find((link) => link.to === to)?.kind ?? "path"] ?? 0;
+
 export const HOUSE_COUNT = 17;
-export const SURVIVOR_SPAWNS = NODES.filter((n) => n.kind === "survivor-spawn").map((n) => n.id);
-export const VIRAL_SPAWN = "v";
-export const EXIT = "exit";
 
 export const BOARD_SIZE = 32;
 const SCALE = BOARD_SIZE / 1600;

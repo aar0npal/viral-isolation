@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { MAP_IDS } from "../board/board";
 import type { Action, BotLevel, GameView, HouseRules, LogEntry, PlayerId } from "../engine";
 import { BOT_LEVELS, ITEM_IDS, SKILL_IDS } from "../engine";
 import type { SavedGame } from "./setup";
@@ -48,9 +49,10 @@ export const actionSchema: z.ZodType<Action> = z.discriminatedUnion("type", [
 ]);
 
 export const rulesSchema = z.object({
+  map: z.enum(MAP_IDS).optional(),
+  indoors: z.boolean().optional(),
   known: z.boolean().optional(),
   calm: z.boolean().optional(),
-  indoors: z.boolean().optional(),
   dark: z.boolean().optional(),
   scarce: z.boolean().optional(),
   fierce: z.boolean().optional(),

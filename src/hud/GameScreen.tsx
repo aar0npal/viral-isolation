@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import type { NodeId } from "../board/board";
 import { getNode } from "../board/board";
 import type { Action, GameView, LogEntry, Player, PlayerId } from "../engine";
-import { currentPlayer, isSurvivor, legalSteps, pushTargets, routes, spitTargets, viral } from "../engine";
+import { currentPlayer, isSurvivor, legalSteps, mapOf, pushTargets, routes, spitTargets, viral } from "../engine";
 import type { Choice } from "../scene/GameScene";
 import { GameScene } from "../scene/GameScene";
 import type { CameraMoves } from "../scene/CameraRig";
@@ -235,7 +235,12 @@ export function GameScreen({
 
       <Edges view={view} turn={me && !mustPass && loading === "no" ? me : null} />
       {loading !== "no" && (
-        <Loading solid label="Setting up the village" done={loading === "fading"} onGone={() => setLoading("no")}>
+        <Loading
+          solid
+          label={mapOf(view).id === "pier" ? "Lighting up the pier" : "Setting up the village"}
+          done={loading === "fading"}
+          onGone={() => setLoading("no")}
+        >
           {setup?.chapter && <ChapterCard id={setup.chapter} />}
           <LineUp view={view} />
         </Loading>

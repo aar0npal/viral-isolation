@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
-import { getNode, NODES, toWorld } from "../board/board";
-import type { Kit } from "./kit";
+import type { BoardNode, NodeId } from "../board/board";
+import { getNode, linksFrom, NODES, toWorld } from "../board/board";
+import type { Kit, Triple } from "./kit";
 import { model } from "./kit";
 import type { Prop } from "./props";
 import * as props from "./props";
@@ -157,18 +158,15 @@ const HATCHES: Spot[] = [
 /** Every house has a street lamp, clear of its eaves. */
 export const lampBy = ({ x, y }: { x: number; y: number }) => onGround(x - 53, y + 25);
 
-const put = (kit: Kit, prop: Prop, at: [number, number, number], turn = 0, size = 1) =>
+export const put = (kit: Kit, prop: Prop, at: Triple, turn = 0, size = 1) =>
   kit.group({ at, turn: [0, turn, 0], size }, () => kit.sway(SWAY.get(prop) ?? 0, () => prop(kit)));
 
-/** Houses face the path they belong to. */
-export function houseTurn(id: string) {
+/** Houses face the path they belong to, square to the board. None turns its back on the camera. */
+export function houseTurn(id: NodeId) {
   const home = getNode(id);
-  const door = NODES.filter((node) => node.kind !== "house").reduce((best, node) =>
-    Math.hypot(node.x - home.x, node.y - home.y) < Math.hypot(best.x - home.x, best.y - home.y) ? node : best,
-  );
-  const angle = Math.atan2(door.x - home.x, door.y - home.y);
-  // Square to the board, so front doors stay visible from the camera.
-  return Math.round(angle / (Math.PI / 2)) * (Math.PI / 2);
+  const door = getNode(linksFrom(id)[0]!.to);
+  const turn = Math.round(Math.atan2(door.x - home.x, door.y - home.y) / (Math.PI / 2)) * (Math.PI / 2);
+  return Math.abs(turn) === Math.PI ? 0 : turn;
 }
 
 const NODE_COLORS = {
@@ -193,22 +191,22 @@ function inlay(kit: Kit, kind: keyof typeof NODE_COLORS, at: readonly [number, n
 }
 
 /** Wooden discs on every node, slightly proud of the ground. */
-export const buildDiscs = once(() =>
+export const discs = (nodes: readonly BoardNode[]) =>
   model((kit) => {
-    for (const node of NODES) {
+    for (const node of nodes) {
       if (node.kind === "house") continue;
       const [x, y, z] = toWorld(node);
       kit.tube(0.52, 0.56, 0.1, NODE_COLORS[node.kind], { at: [x, y + 0.03, z] }, 20);
       inlay(kit, node.kind, [x, y + 0.085, z]);
       kit.tube(0.59, 0.6, 0.08, "#050407", { at: [x, y + 0.01, z] }, 20);
     }
-  }),
-);
+  });
+export const buildDiscs = once(() => discs(NODES));
 
 export const buildHouses = once(() =>
   model((kit) => {
     for (const node of NODES.filter((n) => n.kind === "house")) {
-      put(kit, props.house, toWorld(node), houseTurn(node.id) === Math.PI ? 0 : houseTurn(node.id));
+      put(kit, props.house, toWorld(node), houseTurn(node.id));
     }
   }),
 );
@@ -216,8 +214,7 @@ export const buildHouses = once(() =>
 /** Shutters over the windows of one house, added once nobody expects anything inside. */
 export const buildShutters = (id: string) =>
   model((kit) => {
-    const turn = houseTurn(id);
-    kit.group({ at: toWorld(getNode(id)), turn: [0, turn === Math.PI ? 0 : turn, 0] }, () => {
+    kit.group({ at: toWorld(getNode(id)), turn: [0, houseTurn(id), 0] }, () => {
       for (const x of [-0.38, 0.38]) {
         kit.box(0.2, 0.2, 0.02, "#14121a", { at: [x, 0.5, 0.56] });
         kit.box(0.26, 0.045, 0.02, props.PALETTE.wood, { at: [x, 0.54, 0.575], turn: [0, 0, 0.35] });
@@ -357,7 +354,7 @@ export const buildDecks = once(() =>
   }),
 );
 
-function buildLadder(kit: Kit, { foot, head }: Ladder) {
+export function buildLadder(kit: Kit, { foot, head }: Ladder) {
   const flat = Math.hypot(head.x - foot.x, head.z - foot.z);
   const rise = head.y - foot.y;
   const heading = Math.atan2(head.x - foot.x, head.z - foot.z);
@@ -368,7 +365,7 @@ function buildLadder(kit: Kit, { foot, head }: Ladder) {
 
 const ROPE_PARTS = 16;
 
-function buildRope(kit: Kit, { at, over, posts: [a, b] }: Rope) {
+export function buildRope(kit: Kit, { at, over, posts: [a, b] }: Rope) {
   const points = Array.from({ length: ROPE_PARTS + 1 }, (_, i) =>
     at(new Vector3(), -over + (i / ROPE_PARTS) * (1 + 2 * over)).toArray(),
   );

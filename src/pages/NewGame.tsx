@@ -8,6 +8,7 @@ import { CHARACTERS } from "../session/characters";
 import { loadCast, newGame, saveCast } from "../session/cast";
 import { loadRecord, tally } from "../session/record";
 import { ownedHats } from "../session/wardrobe";
+import { MapChoice } from "../setup/MapChoice";
 import { Showcase } from "../setup/Showcase";
 import { BotLevels, HouseRulesForm } from "../setup/TableRules";
 import { Wardrobe } from "../setup/Wardrobe";
@@ -190,6 +191,7 @@ export default function NewGame() {
         <Wardrobe seat={seat} onLook={wear} onHat={(hat) => update({ hat })} />
 
         {people < seats.length && <BotLevels level={level} onChange={setLevel} />}
+        <MapChoice map={rules.map ?? "village"} onChange={(map) => setRules({ ...rules, map })} />
         <VillageLooks look={village} onChange={(look) => changeSettings({ village: look })} />
         <HouseRulesForm rules={rules} onChange={setRules} />
 

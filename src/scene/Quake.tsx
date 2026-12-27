@@ -2,13 +2,13 @@ import { useFrame } from "@react-three/fiber";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import type { Group } from "three";
-import { NODES, toWorld } from "../board/board";
+import { toWorld } from "../board/board";
 import type { GameState } from "../engine";
+import { mapOf } from "../engine";
 import { useReducedMotion } from "../ui/useMedia";
 import { Dust } from "./Dust";
 
 const SECONDS = 1.3;
-const HOMES = NODES.filter((node) => node.kind === "house").map((node) => ({ id: node.id, at: toWorld(node) }));
 
 /** Rocks everything inside when the earth shakes, and raises dust around every house. */
 export function Quake({ state, children }: { state: GameState; children: ReactNode }) {
@@ -32,7 +32,9 @@ export function Quake({ state, children }: { state: GameState; children: ReactNo
     <>
       <group ref={ground}>{children}</group>
       {id > 0 &&
-        HOMES.map((home, i) => <Dust key={`${home.id}-${id}`} at={home.at} delay={(i % 5) * 0.09} size={1.2} />)}
+        mapOf(state)
+          .nodes.filter((node) => node.house)
+          .map((home, i) => <Dust key={`${home.id}-${id}`} at={toWorld(home)} delay={(i % 5) * 0.09} size={1.2} />)}
     </>
   );
 }

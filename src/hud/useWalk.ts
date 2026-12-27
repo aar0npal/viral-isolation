@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { NodeId } from "../board/board";
+import { rideTime } from "../board/board";
 import { currentPlayer, legalSteps } from "../engine";
 import type { Session } from "../session/session";
 
@@ -17,8 +18,9 @@ export function useWalk(session: Session) {
     const may = next && view && acting === currentPlayer(view).id && legalSteps(view).some((link) => link.to === next);
     setWalking(Boolean(may && rest.length > 0));
     if (!may) return;
+    const here = currentPlayer(view).pos;
     session.send({ type: "step", to: next });
-    if (rest.length > 0) timer.current = setTimeout(() => walk(rest), STEP_MS);
+    if (rest.length > 0) timer.current = setTimeout(() => walk(rest), Math.max(STEP_MS, rideTime(here, next) * 1000));
   };
   return { walking, walk };
 }

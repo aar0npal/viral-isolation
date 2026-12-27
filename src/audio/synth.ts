@@ -130,6 +130,23 @@ export const SYNTH = {
     tone(m, { freq: 520, to: 980, length: 0.22, gain: 0.1, type: "triangle" });
     tone(m, { freq: 980, to: 430, length: 0.5, gain: 0.1, type: "triangle", at: 0.2 });
   },
+  waltz: (m) => {
+    // A barrel organ that has not been tuned for years: one bass note, two chords, and a tune on top.
+    const tune = [784, 0, 988, 1175, 988, 784, 880, 0, 740, 587, 740, 880, 784, 988, 1175, 1568, 0, 0];
+    tune.forEach((freq, i) => {
+      if (freq)
+        for (const off of [1, 1.011])
+          tone(m, { at: i * 0.21, freq: freq * off, length: 0.24, gain: 0.05, type: "square" });
+      const bass = i < 6 || i > 11 ? 196 : 147;
+      tone(m, {
+        at: i * 0.21,
+        freq: i % 3 ? bass * 2 : bass,
+        length: 0.2,
+        gain: i % 3 ? 0.05 : 0.11,
+        type: "triangle",
+      });
+    });
+  },
   squeak: (m) => {
     tone(m, { freq: 900, to: 1500, length: 0.09, gain: 0.12, type: "square" });
     tone(m, { at: 0.12, freq: 1500, to: 800, length: 0.16, gain: 0.12, type: "square" });

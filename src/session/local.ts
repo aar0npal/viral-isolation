@@ -1,5 +1,15 @@
 import type { Action, BotLevel, GameState, HouseRules, PlayerId, Seat } from "../engine";
-import { actors, applyAction, chooseAction, createGame, getPlayer, isActive, RuleError, viewFor } from "../engine";
+import {
+  actors,
+  applyAction,
+  chooseAction,
+  createGame,
+  getPlayer,
+  isActive,
+  rideBetween,
+  RuleError,
+  viewFor,
+} from "../engine";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
 import type { Move } from "./setup";
@@ -29,6 +39,8 @@ export class LocalSession implements Session {
   #moves: Move[];
   /** The game before each step that may still be taken back. */
   #undo: GameState[] = [];
+  /** Seconds the last ride takes, which the next bot waits out. */
+  #ride = 0;
   #open = false;
   #held = false;
 
@@ -112,6 +124,7 @@ export class LocalSession implements Session {
       const before = this.#state;
       this.#state = applyAction(before, by, action);
       this.#moves.push({ by, action });
+      this.#ride = rideBetween(before, this.#state);
       if (isPlainStep(action, before, this.#state)) this.#undo.push(before);
       else this.#undo = [];
       this.#publish();
@@ -138,7 +151,9 @@ export class LocalSession implements Session {
     const bot = actors(this.#state).find((id) => getPlayer(this.#state, id).bot);
     if (!bot) return;
     const action = chooseAction(this.#state, bot, this.#level);
-    this.#timer = setTimeout(() => this.#apply(bot, action), pauseBefore(action, this.#state) * this.#pace);
+    // Rides take as long as they take, whatever the pace. Only tests skip them.
+    const pause = pauseBefore(action, this.#state) * this.#pace + (this.#pace && this.#ride * 1000);
+    this.#timer = setTimeout(() => this.#apply(bot, action), pause);
   }
 }
 

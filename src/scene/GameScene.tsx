@@ -1,10 +1,10 @@
 import type { VillageLook } from "../session/villages";
 import { Canvas } from "@react-three/fiber";
 import type { Ref } from "react";
-import { Suspense, useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import type { NodeId } from "../board/board";
 import type { GameView, Player, PlayerId, Routes } from "../engine";
-import { actors, isActive, isSurvivor, survivors, viral } from "../engine";
+import { actors, isActive, isSurvivor, mapOf, survivors, viral } from "../engine";
 import { useSettings } from "../ui/settings";
 import { actsFor } from "./acts";
 import { Lights, Motes, Rain } from "./Atmosphere";
@@ -14,7 +14,7 @@ import type { BadgeKind } from "./Badge";
 import { Bats } from "./Bats";
 import { Bursts } from "./Bursts";
 import { Doors } from "./Doors";
-import { Ears } from "./Ears";
+import { Ears, STREAM } from "./Ears";
 import { Leaves } from "./Leaves";
 import { Puddles } from "./Ground";
 import { Lanterns } from "./Lanterns";
@@ -28,6 +28,7 @@ import type { CameraMoves } from "./CameraRig";
 import { CameraRig } from "./CameraRig";
 import { Mist } from "./Mist";
 import { ObstaclePiece } from "./Obstacle";
+import { onGround as onIsland, PIER_LAMPS, SHORE } from "./pier/island";
 import { Piece } from "./Piece";
 import { Quake } from "./Quake";
 import { Rats } from "./Rat";
@@ -40,6 +41,7 @@ import { Secrets } from "./Secrets";
 import { Sighting } from "./Sighting";
 import type { Shutter } from "./Shutter";
 import { CameraShutter } from "./Shutter";
+import { onGround } from "./terrain";
 import { SnowPrints } from "./SnowPrints";
 import { Splashes } from "./Splashes";
 import { Targets } from "./Targets";
@@ -90,6 +92,9 @@ interface GameSceneProps {
   look?: VillageLook | undefined;
 }
 
+/** The park and its rides come along only when somebody plays there. */
+const Pier = lazy(() => import("./pier/Pier"));
+
 /** One for each survivor. The Viral leaves green. */
 const PATH_COLORS = ["#ffe27a", "#7ac8ff", "#ff9ad5", "#ffa45e"];
 
@@ -136,6 +141,8 @@ export function GameScene({
     if (id !== state.viewer) return "dots";
     return phase.kind === "ready" ? "arrow" : null;
   };
+  const map = mapOf(state).id;
+  const pier = map === "pier";
   const crowds = byNode(players);
   const viewed = state.players[activeId ?? ""];
   const searched = viewed && isSurvivor(viewed) ? viewed.visited : [];
@@ -156,15 +163,15 @@ export function GameScene({
       <Lights rain={state.rain !== null} night={night} />
       <Suspense fallback={null}>
         <Quake state={state}>
-          <Village day={day} look={look} />
-          <HouseNumbers searched={searched} />
+          {pier ? <Pier day={day} look={look} /> : <Village day={day} look={look} />}
+          <HouseNumbers map={map} searched={searched} />
           {searched.map((house) => (
-            <Shutters key={house} house={house} />
+            <Shutters key={house} map={map} house={house} />
           ))}
         </Quake>
         <Ready onWarm={wake} onReady={onReady} />
       </Suspense>
-      <Gate open={state.gateOpen} />
+      <Gate map={map} open={state.gateOpen} />
       {players.map((player) => {
         const crowd = crowds.get(player.pos)!;
         return (
@@ -220,17 +227,21 @@ export function GameScene({
       <Goals view={state} />
       {state.viewer === viralId && <Scent view={state} />}
       {!simple && <Motes />}
-      {!simple && <Leaves />}
+      {!simple && !pier && <Leaves />}
       {!simple && night > 0.4 && <Mist night={night - 0.3} />}
-      {!simple && night > 0.4 && <Bats />}
-      <Lanterns night={night} />
-      <Windows dark={searched} night={night} />
-      {viewed && !(state.viralHidden && viewed.role === "viral") && <Scarecrow watches={viewed.pos} />}
+      {!simple && night > 0.4 && !pier && <Bats />}
+      <Lanterns night={night} lamps={pier ? PIER_LAMPS : undefined} />
+      <Windows map={map} dark={searched} night={night} />
+      {!pier && viewed && !(state.viralHidden && viewed.role === "viral") && <Scarecrow watches={viewed.pos} />}
       <Birds />
-      {night > 0.25 && <Fox />}
-      <Cat />
-      <Secrets />
-      <Ears night={state.rain === null ? night : 0} />
+      {!pier && (
+        <>
+          {night > 0.25 && <Fox />}
+          <Cat />
+          <Secrets />
+        </>
+      )}
+      <Ears night={state.rain === null ? night : 0} water={pier ? SHORE : STREAM} />
       <Bursts state={state} />
       <Doors state={state} />
       <Rats state={state} />
@@ -238,7 +249,7 @@ export function GameScene({
       {simple && <Pace fps={CALM_FPS} />}
       <Puddles rain={state.rain !== null} />
       {state.rain !== null && <Rain />}
-      {state.rain !== null && !simple && <Splashes />}
+      {state.rain !== null && !simple && <Splashes ground={pier ? onIsland : onGround} />}
       <CameraShutter ref={shutter} />
       <CameraRig
         ref={moves}

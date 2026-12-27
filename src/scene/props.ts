@@ -27,11 +27,12 @@ const C = {
 
 export type Prop = (kit: Kit) => void;
 
-export const house: Prop = (kit) => {
+/** A house without its roof. Doors, windows and shutters fit every one of them. */
+export const cabin = (kit: Kit, plaster: string) => {
   // The foundation goes deep, for houses on a slope.
   kit.box(1.3, 0.8, 1.15, C.stoneDark, { at: [0, -0.36, 0], rough: 0.03 });
   kit.box(1.35, 0.16, 1.2, C.stoneDark, { at: [0, 0.06, 0], rough: 0.03 });
-  kit.box(1.2, 0.8, 1.02, C.plaster, { at: [0, 0.5, 0], rough: 0.02 });
+  kit.box(1.2, 0.8, 1.02, plaster, { at: [0, 0.5, 0], rough: 0.02 });
   for (const [x, z] of [
     [-0.6, -0.5],
     [0.6, -0.5],
@@ -47,6 +48,10 @@ export const house: Prop = (kit) => {
     kit.box(0.24, 0.24, 0.04, C.woodDark, { at: [x, 0.5, 0.52] });
     kit.box(0.17, 0.17, 0.05, C.glow, { at: [x, 0.5, 0.53] });
   }
+};
+
+export const house: Prop = (kit) => {
+  cabin(kit, C.plaster);
   // Two sloping rows of tiles per side
   for (const side of [-1, 1]) {
     kit.box(1.5, 0.09, 0.46, C.brick, { at: [0, 1.0, side * 0.5], turn: [side * 0.72, 0, 0], rough: 0.03 });

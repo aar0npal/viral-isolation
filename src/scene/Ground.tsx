@@ -8,7 +8,7 @@ import { bands } from "./toon";
 import { snow, wetness, wind } from "./wind";
 
 /** Clouds pass over the painted board on the graphics card, as one soft shadow that drifts with the wind. */
-function weather(shader: WebGLProgramParametersWithUniforms) {
+export function weather(shader: WebGLProgramParametersWithUniforms) {
   shader.uniforms.wind = wind;
   shader.uniforms.wetness = wetness;
   shader.uniforms.snow = snow;

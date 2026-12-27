@@ -8,7 +8,7 @@ interface VillageLooksProps {
   onChange: (look: VillageLook) => void;
 }
 
-export const VillageLooks = ({ label = "Village", look, onChange }: VillageLooksProps) => (
+export const VillageLooks = ({ label = "Decorations", look, onChange }: VillageLooksProps) => (
   <Segmented
     label={label}
     titled

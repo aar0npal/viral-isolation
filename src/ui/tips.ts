@@ -26,6 +26,7 @@ export const TIPS: readonly { picture: string; text: string }[] = [
     text: "A Viral with Mind's Eye looks at one hand each turn. It knows about your bat.",
   },
   { picture: "/skills/tank.webp", text: "Tank shrugs off one weapon or trap each turn. Bring two." },
+  { picture: "/pieces/survivor-5.webp", text: "At Luna Pier the big wheel is the quickest way up to the skywalk." },
   {
     picture: "/skills/onslaught.webp",
     text: "After an attack, Onslaught gives the Viral another turn. Keep your distance.",

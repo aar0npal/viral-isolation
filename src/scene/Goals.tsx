@@ -3,9 +3,9 @@ import { useRef } from "react";
 import type { Group, Mesh } from "three";
 import { AdditiveBlending, DoubleSide } from "three";
 import type { NodeId } from "../board/board";
-import { EXIT, getNode, toWorld } from "../board/board";
+import { getNode, houseNode, toWorld } from "../board/board";
 import type { GameView } from "../engine";
-import { isActive, isSurvivor, survivors } from "../engine";
+import { isActive, isSurvivor, mapOf, survivors } from "../engine";
 import { model } from "./kit";
 import { Inked } from "./toon";
 import { once } from "./once";
@@ -59,6 +59,7 @@ function Beam({ node, color }: { node: NodeId; color: string }) {
 
 /** Points at what matters now: announced keycards, and the exit once somebody can use it. */
 export function Goals({ view }: { view: GameView }) {
+  const map = mapOf(view);
   const running = survivors(view).filter((survivor) => isActive(survivor) && !survivor.infected);
   const viewer = view.viewer === null ? undefined : view.players[view.viewer];
   // Only announced houses are known here. The view hides the others as house 0.
@@ -68,9 +69,9 @@ export function Goals({ view }: { view: GameView }) {
   return (
     <>
       {hidden.map((s) => (
-        <Keycard key={s.id} node={`h${s.keycardHouse}`} />
+        <Keycard key={s.id} node={houseNode(map.id, s.keycardHouse).id} />
       ))}
-      {exitOpen && <Beam node={EXIT} color="#ffe86a" />}
+      {exitOpen && <Beam node={map.exit} color="#ffe86a" />}
     </>
   );
 }

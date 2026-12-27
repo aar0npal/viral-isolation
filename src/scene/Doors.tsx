@@ -1,8 +1,10 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
 import type { Group } from "three";
-import { getNode, toWorld } from "../board/board";
+import type { MapId } from "../board/board";
+import { houseNode, toWorld } from "../board/board";
 import type { GameState } from "../engine";
+import { mapOf } from "../engine";
 import { houseTurn } from "./layout";
 import { PALETTE } from "./props";
 
@@ -13,10 +15,10 @@ export function Doors({ state }: { state: GameState }) {
   const [since] = useState(() => state.log.at(-1)?.id ?? 0);
   const visit = state.log.findLast((entry) => entry.type === "house");
   if (visit?.type !== "house" || visit.id <= since) return null;
-  return <Door key={visit.id} house={visit.house} lit={visit.found !== "nothing"} />;
+  return <Door key={visit.id} map={mapOf(state).id} house={visit.house} lit={visit.found !== "nothing"} />;
 }
 
-function Door({ house, lit }: { house: number; lit: boolean }) {
+function Door({ map, house, lit }: { map: MapId; house: number; lit: boolean }) {
   const hinge = useRef<Group>(null);
   const home = useRef<Group>(null);
   const age = useRef(0);
@@ -28,10 +30,9 @@ function Door({ house, lit }: { house: number; lit: boolean }) {
     hinge.current.rotation.y = -2 * open * (2 - open);
     home.current.visible = t < 1;
   });
-  const node = getNode(`h${house}`);
-  const turn = houseTurn(node.id);
+  const node = houseNode(map, house);
   return (
-    <group ref={home} position={toWorld(node)} rotation={[0, turn === Math.PI ? 0 : turn, 0]}>
+    <group ref={home} position={toWorld(node)} rotation={[0, houseTurn(node.id), 0]}>
       <mesh position={[0, 0.36, 0.566]}>
         <planeGeometry args={[0.28, 0.5]} />
         <meshBasicMaterial color={lit ? "#ffc65c" : "#08070b"} />

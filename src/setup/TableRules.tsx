@@ -1,4 +1,5 @@
 import type { BotLevel, HouseRules } from "../engine";
+import { MAPS } from "../board/board";
 import { SIGHT } from "../engine";
 import type { TimeLimit } from "../session/protocol";
 import { TIME_LIMITS } from "../session/protocol";
@@ -6,7 +7,9 @@ import { Check } from "../ui/Check";
 import { Icon } from "../ui/Icon";
 import { Segmented } from "../ui/Segmented";
 
-const HOUSE_RULES: Record<keyof HouseRules, string> = {
+/** What a table can switch. The map is a rule of its own kind. */
+type Switch = Exclude<keyof HouseRules, "map">;
+const HOUSE_RULES: Record<Switch, string> = {
   indoors: "The Summoner works from inside a house",
   dark: `Darkness: you see the Viral only within ${SIGHT} steps`,
   known: "Everybody knows where the keycards are",
@@ -14,12 +17,13 @@ const HOUSE_RULES: Record<keyof HouseRules, string> = {
   scarce: "Houses hold fewer cards",
   fierce: "The Viral mutates twice as fast",
 };
-const RULES = Object.entries(HOUSE_RULES) as [keyof HouseRules, string][];
+const RULES = Object.entries(HOUSE_RULES) as [Switch, string][];
 /** The one rule that is on until somebody turns it off. */
-const isOn = (rules: HouseRules, rule: keyof HouseRules) => rules[rule] ?? rule === "indoors";
+const isOn = (rules: HouseRules, rule: Switch) => rules[rule] ?? rule === "indoors";
 
 /** What this table plays differently from any other, in words. */
 export const rulesInForce = (rules: HouseRules) => [
+  ...(rules.map && rules.map !== "village" ? [`Map: ${MAPS[rules.map].name}`] : []),
   ...(rules.indoors === false ? ["The Summoner does not work from inside a house"] : []),
   ...RULES.flatMap(([rule, label]) => (rule !== "indoors" && rules[rule] ? [label] : [])),
 ];

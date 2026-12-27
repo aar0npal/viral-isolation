@@ -5,6 +5,7 @@ import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useRef } f
 import { Fog, MathUtils, Vector3 } from "three";
 import type { NodeId } from "../board/board";
 import { BOARD_SIZE, getNode, toWorld } from "../board/board";
+import { passenger } from "./passenger";
 import { shake } from "./shake";
 import { useReducedMotion } from "../ui/useMedia";
 import { useFingers } from "./useFingers";
@@ -170,6 +171,14 @@ export function CameraRig({ focus, mine, recenter, overview, begun, jolt, ref }:
       const step = turnLeft.current * (1 - Math.exp(-delta * 7));
       turnLeft.current -= step;
       turnAround(camera.position, rig.target, step);
+    }
+    // On a long ride the camera goes along, unless the player looks around by themselves.
+    if (passenger.riding && !free.current && !held.current && !overview && !calm) {
+      const below = camera.position.clone().sub(rig.target).setY(0).setLength(FOOTER_ROOM);
+      goal.current = passenger.at
+        .clone()
+        .setY(passenger.at.y * 0.6)
+        .add(below);
     }
     if (goal.current) {
       const step = goal.current

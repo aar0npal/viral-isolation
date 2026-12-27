@@ -3,7 +3,7 @@ import { readdir } from "node:fs/promises";
 
 const DIST = ".cloudflare/output/v1/workers/default/assets";
 /** Kilobytes of gzipped script and style. Raise a limit only when the new weight is worth the wait on a phone. */
-const LIMITS = { menu: 150, everything: 530 };
+const LIMITS = { menu: 150, everything: 545 };
 
 const weigh = async (files: readonly string[]) => {
   const sizes = await Promise.all(

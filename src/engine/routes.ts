@@ -1,5 +1,5 @@
 import type { NodeId } from "../board/board";
-import { EXIT, getNode } from "../board/board";
+import { getNode, isExit } from "../board/board";
 import { canBite, currentPlayer, isSurvivor, isViral, obstacleAt, playersAt, stepsFrom } from "./queries";
 import type { GameState } from "./types";
 
@@ -28,7 +28,7 @@ export function routes(state: GameState): Routes {
 
 /** Whether a move stops on this node, whatever is left of the roll. */
 function endsMove(state: GameState, node: NodeId) {
-  if (node === EXIT || getNode(node).kind === "house") return true;
+  if (isExit(node) || getNode(node).kind === "house") return true;
   const player = currentPlayer(state);
   const obstacle = obstacleAt(state, node);
   if (obstacle && obstacle.kind !== (isViral(player) ? "vomit" : "trap")) return true;

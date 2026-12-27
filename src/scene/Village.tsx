@@ -1,26 +1,23 @@
 import type { ThreeElements } from "@react-three/fiber";
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Group, Mesh } from "three";
+import { useMemo, useRef } from "react";
+import type { BufferGeometry, Group, Mesh } from "three";
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
-import { BOARD_SIZE, NODES, toWorld } from "../board/board";
-import { NewYear } from "./Fireworks";
+import type { MapId } from "../board/board";
+import { BOARD_SIZE, houseNode, MAPS, toWorld } from "../board/board";
 import { Fish } from "./Fish";
 import { Campfire } from "./Campfire";
 import { Flags } from "./Flags";
 import { Ground } from "./Ground";
 import { Pumpkins } from "./Pumpkins";
 import { River } from "./River";
-import { isNewYear, seasonFor } from "./season";
-import { snow } from "./wind";
-import type { VillageLook } from "../session/villages";
-import { useSettings } from "../ui/settings";
-import { dayOf } from "../session/daily";
+import type { Dress } from "./useSeason";
+import { useSeason } from "./useSeason";
 import { Windmill } from "./Windmill";
 import { Winter } from "./Winter";
 import { Smoke } from "./Smoke";
 import { bands, Inked, toon } from "./toon";
-import { buildSkirt, FLOOR } from "./terrain";
+import { buildSkirt, FLOOR, onGround } from "./terrain";
 import {
   buildBoat,
   buildDecks,
@@ -69,8 +66,7 @@ const plankTexture = once(() => {
 });
 
 /** A slab under the board, so it reads as a table-top diorama. */
-function Base() {
-  const skirt = buildSkirt();
+export function Base({ skirt }: { skirt: BufferGeometry }) {
   const planks = plankTexture();
   return (
     <>
@@ -133,13 +129,13 @@ function numberTexture(value: number) {
 }
 
 /** House numbers. Searched houses dim, so nobody walks back to an empty one by mistake. */
-export function HouseNumbers({ searched }: { searched: readonly number[] }) {
+export function HouseNumbers({ map: board, searched }: { map: MapId; searched: readonly number[] }) {
   const signs = useMemo(
     () =>
-      NODES.flatMap((node) =>
+      MAPS[board].nodes.flatMap((node) =>
         node.house ? [{ house: node.house, at: toWorld(node), map: numberTexture(node.house) }] : [],
       ),
-    [],
+    [board],
   );
   return signs.map(({ house, at, map }) => (
     <sprite key={house} position={[at[0], at[1] + 2.15, at[2]]} scale={0.95}>
@@ -149,22 +145,28 @@ export function HouseNumbers({ searched }: { searched: readonly number[] }) {
 }
 
 /** Boards over the windows of a house you have already searched. */
-export function Shutters({ house }: { house: number }) {
-  const geometry = useMemo(() => buildShutters(`h${house}`), [house]);
+export function Shutters({ map, house }: { map: MapId; house: number }) {
+  const geometry = useMemo(() => buildShutters(houseNode(map, house).id), [map, house]);
   return <Inked geometry={geometry} fine castShadow={false} />;
 }
 
+const GATES: Record<MapId, [number, number, number]> = {
+  village: GATE_AT,
+  pier: toWorld({ x: 1507, y: 1524, z: 0.45 }),
+};
+
 /** The exit gate slides up once somebody unlocks it. */
-export function Gate({ open }: { open: boolean }) {
+export function Gate({ map = "village", open }: { map?: MapId; open: boolean }) {
+  const at = GATES[map];
   const geometry = buildGate();
   const ref = useRef<Group>(null);
   useFrame((_, delta) => {
     if (!ref.current) return;
-    const target = GATE_AT[1] + (open ? 1.25 : 0);
+    const target = at[1] + (open ? 1.25 : 0);
     ref.current.position.y += (target - ref.current.position.y) * Math.min(1, delta * 2);
   });
   return (
-    <group ref={ref} position={GATE_AT}>
+    <group ref={ref} position={at}>
       <Inked geometry={geometry} fine />
     </group>
   );
@@ -186,20 +188,15 @@ function Beacon(props: ThreeElements["mesh"]) {
 }
 
 /** Everything that never changes during a game, dressed for the day. */
-export function Village({ day, look }: { day?: string | undefined; look?: VillageLook | undefined }) {
-  const [now] = useState(() => dayOf(new Date()));
-  const today = day ?? now;
-  const { village } = useSettings();
-  const wanted = look ?? village;
-  const season = seasonFor(today, wanted);
-  useLayoutEffect(() => void (snow.value = Number(season === "winter")), [season]);
+export function Village(dress: Dress) {
+  const { season, party } = useSeason(dress);
   return (
     <>
       {season === "winter" && <Winter />}
-      {wanted !== "plain" && isNewYear(today) && <NewYear />}
-      {season === "pumpkins" && <Pumpkins />}
+      {party}
+      {season === "pumpkins" && <Pumpkins map="village" ground={onGround} />}
       <Ground />
-      <Base />
+      <Base skirt={buildSkirt()} />
       <River />
       <Smoke />
       <Flags />

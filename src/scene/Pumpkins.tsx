@@ -1,20 +1,30 @@
 import { MathUtils } from "three";
-import { NODES } from "../board/board";
+import { useMemo } from "react";
+import type { MapId } from "../board/board";
+import { MAPS } from "../board/board";
+import type { Triple } from "./kit";
 import { model } from "./kit";
-import { once } from "./once";
-import { onGround } from "./terrain";
 import { Inked } from "./toon";
 
-/** One beside the door of every second house. */
-const DOORSTEPS = NODES.filter((node) => node.house && node.house % 2 === 1).map(({ x, y }, i) => ({
-  at: onGround(x + 44, y + 40),
-  turn: MathUtils.degToRad(-20 + ((i * 37) % 50)),
-  size: 0.85 + ((i * 13) % 5) * 0.08,
-}));
+interface PumpkinsProps {
+  map: MapId;
+  /** Finds the ground at a board pixel. */
+  ground: (x: number, y: number) => Triple;
+}
 
-const buildPumpkins = once(() =>
+/** One beside the door of every second house. */
+const doorsteps = ({ map, ground }: PumpkinsProps) =>
+  MAPS[map].nodes
+    .filter((node) => node.house && node.house % 2 === 1)
+    .map(({ x, y }, i) => ({
+      at: ground(x + 44, y + 40),
+      turn: MathUtils.degToRad(-20 + ((i * 37) % 50)),
+      size: 0.85 + ((i * 13) % 5) * 0.08,
+    }));
+
+const carve = (places: ReturnType<typeof doorsteps>) =>
   model((kit) => {
-    for (const place of DOORSTEPS) {
+    for (const place of places) {
       kit.group({ at: place.at, turn: [0, place.turn, 0], size: place.size }, () => {
         for (let i = 0; i < 7; i++) {
           const angle = (i / 7) * Math.PI * 2;
@@ -30,8 +40,10 @@ const buildPumpkins = once(() =>
         kit.box(0.04, 0.05, 0.06, "#d96a1c", { at: [-0.04, 0.15, 0.285] });
       });
     }
-  }),
-);
+  });
 
 /** Carved pumpkins on the doorsteps around Halloween. */
-export const Pumpkins = () => <Inked geometry={buildPumpkins()} fine />;
+export function Pumpkins({ map, ground }: PumpkinsProps) {
+  const pumpkins = useMemo(() => carve(doorsteps({ map, ground })), [map, ground]);
+  return <Inked geometry={pumpkins} fine />;
+}

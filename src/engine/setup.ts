@@ -1,5 +1,6 @@
-import { HOUSE_COUNT, SURVIVOR_SPAWNS, VIRAL_SPAWN } from "../board/board";
+import { HOUSE_COUNT } from "../board/board";
 import { buildDeck } from "./items";
+import { mapOf } from "./queries";
 import type { RngHolder } from "./rng";
 import { randomInt, shuffle } from "./rng";
 import type { GameState, HouseRules, LogEntry, Player, PlayerId, TurnFlags } from "./types";
@@ -52,7 +53,8 @@ export function createGame(seats: readonly Seat[], seed: number, rules: HouseRul
   if (new Set(seats.map((seat) => seat.id)).size !== seats.length) throw new Error("Player ids must be unique.");
 
   const rng: RngHolder = { rng: seed | 0 };
-  const spawns = shuffle(rng, SURVIVOR_SPAWNS);
+  const { survivorSpawns, viralSpawn } = mapOf({ rules });
+  const spawns = shuffle(rng, survivorSpawns);
   const players: Record<PlayerId, Player> = {};
 
   survivors.forEach(({ id, name, look, hat, bot }, i) => {
@@ -88,7 +90,7 @@ export function createGame(seats: readonly Seat[], seed: number, rules: HouseRul
     ...(viral.hat && { hat: viral.hat }),
     bot: viral.bot,
     role: "viral",
-    pos: VIRAL_SPAWN,
+    pos: viralSpawn,
     lastSkip: -1,
     points: 0,
     skills: [],
@@ -129,7 +131,7 @@ export function createGame(seats: readonly Seat[], seed: number, rules: HouseRul
     flags: freshFlags(),
     onslaughtRound: 0,
     announced: Boolean(rules.known),
-    sighting: { at: VIRAL_SPAWN, now: false },
+    sighting: { at: viralSpawn, now: false },
     log,
     nextLogId: log.length + 1,
   };

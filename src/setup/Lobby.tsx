@@ -17,6 +17,7 @@ import { share } from "../ui/share";
 import { VillageLooks } from "../ui/VillageLooks";
 import { VILLAGES } from "../session/villages";
 import { useTitle } from "../ui/useTitle";
+import { MapChoice } from "./MapChoice";
 import { Showcase } from "./Showcase";
 import { BotLevels, HouseRulesForm, TimeLimits, rulesInForce } from "./TableRules";
 import { Wardrobe } from "./Wardrobe";
@@ -101,6 +102,10 @@ export function Lobby({ session, lobby, me, onLeave }: LobbyProps) {
             )}
             <Check label="Anybody may join" value={lobby.open} onChange={(open) => session.setTable({ open })} />
             {people > 1 && <TimeLimits limit={lobby.limit} onChange={(limit) => session.setTable({ limit })} />}
+            <MapChoice
+              map={lobby.rules.map ?? "village"}
+              onChange={(map) => session.setTable({ rules: { ...lobby.rules, map } })}
+            />
             <VillageLooks look={lobby.village} onChange={(village) => session.setTable({ village })} />
             <HouseRulesForm rules={lobby.rules} onChange={(rules) => session.setTable({ rules })} />
             <Button
@@ -206,7 +211,7 @@ function SeatRow({ seat, mine, host, onRemove }: SeatRowProps) {
 /** For guests: what the host has chosen. */
 function TableRules({ lobby }: { lobby: LobbyState }) {
   const rules = [
-    ...(lobby.village === "plain" ? [] : [`Village: ${VILLAGES[lobby.village]}`]),
+    ...(lobby.village === "plain" ? [] : [`Decorations: ${VILLAGES[lobby.village]}`]),
     ...rulesInForce(lobby.rules),
   ];
   return (

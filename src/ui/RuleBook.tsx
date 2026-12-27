@@ -72,7 +72,10 @@ const SHORTCUTS = [
   { name: "Tunnel", cost: "All remaining steps", way: "Both ways" },
   { name: "Zipline", cost: "All remaining steps", way: "Down only" },
   { name: "Gondola", cost: "1 step", way: "Both ways" },
-  { name: "Boat", cost: "1 step", way: "Both ways" },
+  { name: "Boat", cost: "1 step. All of them at Luna Pier", way: "Both ways" },
+  { name: "Big wheel", cost: "All remaining steps", way: "Both ways" },
+  { name: "Coaster", cost: "All remaining steps", way: "Down only" },
+  { name: "Slide", cost: "1 step", way: "Down only" },
   { name: "Cliff", cost: "1 step", way: "Down only, except for a Viral with Pathfinder" },
 ];
 
@@ -151,6 +154,11 @@ export function RuleBook() {
             head={["Shortcut", "Cost", "Direction"]}
             rows={SHORTCUTS.map(({ name, cost, way }) => [name, cost, way])}
           />
+          <p className="max-w-prose">
+            <strong>Luna Pier</strong> is a second board with the same rules and 17 other houses. The wheel lifts you to
+            the skywalk, the coaster throws you from Thunder Hill to the south shore, and the ferry waits at the far end
+            of the long pier.
+          </p>
         </Section>
 
         <Section index={3}>

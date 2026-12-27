@@ -1,5 +1,5 @@
 import type { NodeId } from "../board/board";
-import { EXIT, getNode } from "../board/board";
+import { getNode, houseNode, isExit } from "../board/board";
 import type { Travel } from "../board/distance";
 import { distancesTo } from "../board/distance";
 import type { ItemId } from "./items";
@@ -12,6 +12,7 @@ import {
   isActive,
   isSurvivor,
   legalSteps,
+  mapOf,
   obstacleAt,
   pushTargets,
   spitTargets,
@@ -112,16 +113,17 @@ function survivorGoal(state: GameState, me: Survivor): NodeId {
       return distance(me.pos, node, SURVIVOR_TRAVEL) < distance(me.pos, best, SURVIVOR_TRAVEL) ? node : best;
     }, null);
 
+  const home = (house: number) => houseNode(mapOf(state).id, house).id;
   if (me.infected) return nearest(others.filter((s) => !s.infected).map((s) => s.pos)) ?? me.pos;
-  if (me.keycards > 0 || state.gateOpen) return EXIT;
+  if (me.keycards > 0 || state.gateOpen) return mapOf(state).exit;
   if (me.items.includes("cure")) {
     const sick = nearest(others.filter((s) => s.infected).map((s) => s.pos));
     if (sick && distance(me.pos, sick, SURVIVOR_TRAVEL) <= 12) return sick;
   }
   // The announcement is public, so bots remember it too.
-  if (state.announced && !me.visited.includes(me.keycardHouse)) return `h${me.keycardHouse}`;
-  const unvisited = state.houses.flatMap((_, i) => (me.visited.includes(i + 1) ? [] : [`h${i + 1}`]));
-  return nearest(unvisited) ?? EXIT;
+  if (state.announced && !me.visited.includes(me.keycardHouse)) return home(me.keycardHouse);
+  const unvisited = state.houses.flatMap((_, i) => (me.visited.includes(i + 1) ? [] : [home(i + 1)]));
+  return nearest(unvisited) ?? mapOf(state).exit;
 }
 
 /** Scores standing on `node`. Higher is better. */
@@ -132,7 +134,7 @@ function judgeSurvivor(state: GameState, me: Survivor, ruthless: boolean): Judge
   const hunter = viral(state);
   const travel = viralTravel(hunter);
   return (node, isFinal) => {
-    if (node === EXIT) return 1000;
+    if (isExit(node)) return 1000;
     if (me.infected) return isFinal ? -distance(node, goal, SURVIVOR_TRAVEL) : 0;
     let score = 0;
     if (node === hunter.pos && canBite(state, me)) score -= weaponsOf(me).length > 0 ? 30 : 400;
@@ -156,7 +158,8 @@ function judgeViral(state: GameState, me: Viral, ruthless: boolean): Judge {
     if (!ruthless) return score - nearestPrey(state, node, travel);
     // Hunts whoever is closest to getting out, not just whoever is closest.
     const pull = prey.map((s) => {
-      const leaving = s.keycards > 0 || state.gateOpen ? 14 - Math.min(14, distance(s.pos, EXIT, SURVIVOR_TRAVEL)) : 0;
+      const leaving =
+        s.keycards > 0 || state.gateOpen ? 14 - Math.min(14, distance(s.pos, mapOf(state).exit, SURVIVOR_TRAVEL)) : 0;
       return distance(node, s.pos, travel) - leaving * 0.6;
     });
     return score - Math.min(FAR, ...pull);

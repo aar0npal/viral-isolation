@@ -1,5 +1,5 @@
 import type { NodeId } from "./board";
-import { EXIT, getNode, isShortcut, linksFrom } from "./board";
+import { getNode, isExit, isShortcut, linksFrom } from "./board";
 
 /** How a piece may travel when planning ahead. */
 export interface Travel {
@@ -23,7 +23,7 @@ export function distancesTo(goal: NodeId, travel: Travel): ReadonlyMap<NodeId, n
     queue.sort((a, b) => distances.get(a)! - distances.get(b)!);
     const node = queue.shift()!;
     // You may start or finish at a house or the exit, but never pass through one.
-    const solid = getNode(node).kind === "house" || node === EXIT;
+    const solid = getNode(node).kind === "house" || isExit(node);
     if (node !== goal && solid) continue;
     for (const { to } of linksFrom(node)) {
       const forward = linksFrom(to).find((link) => link.to === node)!;

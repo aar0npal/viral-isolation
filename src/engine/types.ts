@@ -1,4 +1,4 @@
-import type { NodeId } from "../board/board";
+import type { MapId, NodeId } from "../board/board";
 import type { EventId } from "./events";
 import type { ItemId, WeaponId } from "./items";
 import type { SkillId } from "./skills";
@@ -94,8 +94,10 @@ export type LogEntry = { id: number; round: number } & (
   | { type: "over"; winner: "survivors" | "viral" }
 );
 
-/** Changes to the printed rules that a table agrees on before the game. */
+/** What a table agrees on before the game: where to play, and changes to the printed rules. */
 export interface HouseRules {
+  /** The board. The village if nobody says. */
+  map?: MapId | undefined;
   /** The Summoner works from inside a house, unlike in the printed rules. On unless somebody turns it off. */
   indoors?: boolean | undefined;
   /** Every keycard house is known from the first round. */

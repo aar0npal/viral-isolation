@@ -1,8 +1,11 @@
 import type { Link, NodeId } from "../board/board";
-import { EXIT, getNode, isShortcut, linksFrom } from "../board/board";
+import { getNode, isExit, isShortcut, linksFrom, MAPS, rideTime } from "../board/board";
 import { isWeapon } from "./items";
 import type { ItemId } from "./items";
 import type { GameState, Player, PlayerId, Survivor, Viral } from "./types";
+
+/** The board this game is played on. */
+export const mapOf = ({ rules }: Pick<GameState, "rules">) => MAPS[rules.map ?? "village"];
 
 export const isSurvivor = (player: Player): player is Survivor => player.role === "survivor";
 export const isViral = (player: Player): player is Viral => player.role === "viral";
@@ -74,12 +77,12 @@ export const weaponsOf = (survivor: Survivor) => (survivor.infected ? [] : survi
 function canCross(state: GameState, player: Player, link: Link): boolean {
   const target = getNode(link.to);
   if (isViral(player)) {
-    if (link.to === EXIT) return false;
+    if (isExit(link.to)) return false;
     if (target.kind === "house") return player.skills.includes("apex");
     return !isShortcut(link.kind) || player.skills.includes("pathfinder");
   }
   if (link.reverse) return false;
-  if (link.to === EXIT) return !player.infected && (state.gateOpen || player.keycards > 0);
+  if (isExit(link.to)) return !player.infected && (state.gateOpen || player.keycards > 0);
   if (target.kind === "house") return !player.infected && !player.visited.includes(target.house!);
   return true;
 }
@@ -104,7 +107,7 @@ export function pushTargets(state: GameState): NodeId[] {
     byDistance[used]!.add(node);
     if (used === byDistance.length - 1) return;
     for (const link of linksFrom(node)) {
-      const blocked = link.reverse || link.to === EXIT || getNode(link.to).kind === "house" || seen.includes(link.to);
+      const blocked = link.reverse || isExit(link.to) || getNode(link.to).kind === "house" || seen.includes(link.to);
       if (blocked) continue;
       walk(link.to, link.cost === "drain" ? byDistance.length - 1 : used + 1, [...seen, link.to]);
     }
@@ -180,3 +183,7 @@ export function diceCount(state: GameState): number {
   const base = isViral(player) ? viralDice(player) : (player.infected ? 1 : 2) - (player.cramped ? 1 : 0);
   return Math.max(1, base + state.flags.extraDice);
 }
+
+/** Seconds until everybody who just boarded a ride is off again. The next bot waits that long. */
+export const rideBetween = (before: GameState, after: GameState) =>
+  Math.max(...Object.values(before.players).map(({ id, pos }) => rideTime(pos, after.players[id]!.pos)));

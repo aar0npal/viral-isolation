@@ -3,15 +3,13 @@ import { useRef } from "react";
 import type { InstancedMesh, MeshBasicMaterial } from "three";
 import { AdditiveBlending, CanvasTexture, MathUtils, Matrix4 } from "three";
 import { NODES } from "../board/board";
+import type { Triple } from "./kit";
 import { lampBy } from "./layout";
 import { once } from "./once";
 
 const POOL = 1.5;
-/** A flat pool of light under the lantern of every house. They hang a little to the right of the post. */
-const POOLS = NODES.filter((node) => node.kind === "house").map((node) => {
-  const [px, py, pz] = lampBy(node);
-  return new Matrix4().makeRotationX(-Math.PI / 2).setPosition(px + 0.2, py + 0.07, pz + 0.1);
-});
+/** The lamps of the village: one by every house. */
+const LAMPS: readonly Triple[] = NODES.filter((node) => node.kind === "house").map(lampBy);
 
 /** A soft round light, for anything that shines on the ground. */
 export const glowTexture = once(() => {
@@ -30,8 +28,8 @@ export const glowTexture = once(() => {
   return new CanvasTexture(canvas);
 });
 
-/** Lantern light on the ground. It grows with the night, and one draw call covers the village. */
-export function Lanterns({ night }: { night: number }) {
+/** Lantern light on the ground. It grows with the night, and one draw call covers the board. */
+export function Lanterns({ night, lamps = LAMPS }: { night: number; lamps?: readonly Triple[] }) {
   const material = useRef<MeshBasicMaterial>(null);
   const map = glowTexture();
   useFrame(({ clock }, delta) => {
@@ -42,10 +40,13 @@ export function Lanterns({ night }: { night: number }) {
   });
   return (
     <instancedMesh
-      args={[undefined, undefined, POOLS.length]}
+      args={[undefined, undefined, lamps.length]}
       frustumCulled={false}
       onUpdate={(mesh: InstancedMesh) => {
-        POOLS.forEach((pool, i) => mesh.setMatrixAt(i, pool));
+        // They hang a little to the right of the post.
+        lamps.forEach(([x, y, z], i) =>
+          mesh.setMatrixAt(i, new Matrix4().makeRotationX(-Math.PI / 2).setPosition(x + 0.2, y + 0.07, z + 0.1)),
+        );
         mesh.instanceMatrix.needsUpdate = true;
       }}
     >

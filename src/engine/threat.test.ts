@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { linksFrom, VIRAL_SPAWN } from "../board/board";
+import { linksFrom, MAPS } from "../board/board";
 import { createGame, viral, viralStepsTo } from "./index";
 
 const game = () =>
@@ -14,8 +14,8 @@ const game = () =>
 
 test("counts steps from the Viral", () => {
   const state = game();
-  expect(viralStepsTo(state, VIRAL_SPAWN)).toBe(0);
-  const next = linksFrom(VIRAL_SPAWN).find((link) => link.kind === "path")!.to;
+  expect(viralStepsTo(state, MAPS.village.viralSpawn)).toBe(0);
+  const next = linksFrom(MAPS.village.viralSpawn).find((link) => link.kind === "path")!.to;
   expect(viralStepsTo(state, next)).toBe(1);
 });
 

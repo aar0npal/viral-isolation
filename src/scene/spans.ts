@@ -21,11 +21,13 @@ export interface Rope {
   over: number;
 }
 
-function hang(from: NodeId, to: NodeId): Rope {
+type Ground = (x: number, y: number) => [number, number, number];
+
+export function hang(from: NodeId, to: NodeId, ground: Ground): Rope {
   const [a, b] = [getNode(from), getNode(to)];
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   const over = BEHIND / length;
-  const post = (t: number) => new Vector3(...onGround(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t));
+  const post = (t: number) => new Vector3(...ground(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t));
   const posts = [post(-over), post(1 + over)] as const;
   return {
     posts,
@@ -69,13 +71,13 @@ const named = <T>(kinds: readonly string[], build: (from: NodeId, to: NodeId) =>
     ]),
   );
 
-export const ropes = named(["zipline", "gondola"], hang);
+export const ropes = named(["zipline", "gondola"], (from, to) => hang(from, to, onGround));
 export const ladders = named(["ladder"], (from, to): Ladder => {
   const [foot, head] = LADDERS[`${from}-${to}`]!;
   return { foot: new Vector3(...toWorld(foot)), head: new Vector3(...toWorld(head)) };
 });
 
-type Path = (out: Vector3, from: Vector3, to: Vector3, t: number) => void;
+export type Path = (out: Vector3, from: Vector3, to: Vector3, t: number) => void;
 
 /** From the feet of a traveller up to the rope. */
 export const HANG = 1.55;

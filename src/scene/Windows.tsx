@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { InstancedMesh } from "three";
 import { AdditiveBlending, InstancedBufferAttribute, MathUtils, Matrix4, PlaneGeometry, ShaderMaterial } from "three";
-import { NODES, toWorld } from "../board/board";
+import type { MapId } from "../board/board";
+import { MAPS, toWorld } from "../board/board";
 import { houseTurn } from "./layout";
 import { wind } from "./wind";
 
 const HIDDEN = new Matrix4().makeScale(0, 0, 0);
-const HOMES = NODES.filter((node) => node.kind === "house");
 /** Two windows for every house, just in front of the painted ones. */
-const PANES = HOMES.flatMap((node) => {
-  const turn = houseTurn(node.id);
-  const home = new Matrix4().makeRotationY(turn === Math.PI ? 0 : turn).setPosition(...toWorld(node));
-  return [-0.38, 0.38].map((x) => ({
-    house: node.house ?? 0,
-    at: home.clone().multiply(new Matrix4().makeTranslation(x, 0.5, 0.6)),
-  }));
-});
+const panesOf = (map: MapId) =>
+  MAPS[map].nodes.flatMap((node) => {
+    if (!node.house) return [];
+    const { house } = node;
+    const home = new Matrix4().makeRotationY(houseTurn(node.id)).setPosition(...toWorld(node));
+    return [-0.38, 0.38].map((x) => ({
+      house,
+      at: home.clone().multiply(new Matrix4().makeTranslation(x, 0.5, 0.6)),
+    }));
+  });
 
 const material = new ShaderMaterial({
   uniforms: { wind, night: { value: 0 } },
@@ -50,6 +52,7 @@ const material = new ShaderMaterial({
 });
 
 interface WindowsProps {
+  map?: MapId;
   /** Houses with boards over their windows. */
   dark: readonly number[];
   /** 0 is dusk, 1 is midnight. */
@@ -57,19 +60,20 @@ interface WindowsProps {
 }
 
 /** Candle light behind the windows of every house that still hides something. */
-export function Windows({ dark, night }: WindowsProps) {
+export function Windows({ map = "village", dark, night }: WindowsProps) {
+  const panes = useMemo(() => panesOf(map), [map]);
   const geometry = useMemo(() => {
     const plane = new PlaneGeometry(0.6, 0.6);
-    plane.setAttribute("seed", new InstancedBufferAttribute(new Float32Array(PANES.map(({ house }) => house)), 1));
+    plane.setAttribute("seed", new InstancedBufferAttribute(new Float32Array(panes.map(({ house }) => house)), 1));
     return plane;
-  }, []);
+  }, [panes]);
   const mesh = useRef<InstancedMesh>(null);
   useEffect(() => {
-    PANES.forEach(({ at, house }, i) => mesh.current?.setMatrixAt(i, dark.includes(house) ? HIDDEN : at));
+    panes.forEach(({ at, house }, i) => mesh.current?.setMatrixAt(i, dark.includes(house) ? HIDDEN : at));
     if (mesh.current) mesh.current.instanceMatrix.needsUpdate = true;
-  }, [dark]);
+  }, [dark, panes]);
   useEffect(() => {
     material.uniforms.night!.value = MathUtils.clamp(night, 0, 1);
   }, [night]);
-  return <instancedMesh ref={mesh} args={[geometry, material, PANES.length]} frustumCulled={false} />;
+  return <instancedMesh ref={mesh} args={[geometry, material, panes.length]} frustumCulled={false} />;
 }

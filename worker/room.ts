@@ -1,6 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Action, GameState } from "../src/engine";
-import { actors, applyAction, chooseAction, createGame, getPlayer, RuleError, viewFor } from "../src/engine";
+import {
+  actors,
+  applyAction,
+  chooseAction,
+  createGame,
+  getPlayer,
+  rideBetween,
+  RuleError,
+  viewFor,
+} from "../src/engine";
 import type { ClientMessage, ServerMessage, TimeLeft } from "../src/session/protocol";
 import { CLOSE, clientMessageSchema, MAX_MESSAGE_LENGTH, PING, PONG } from "../src/session/protocol";
 import type { SavedGame } from "../src/session/setup";
@@ -52,6 +61,8 @@ export class Room extends DurableObject<Env> {
   /** The lobby each socket saw last. Lost while the object sleeps, which only costs one extra message. */
   #seen = new WeakMap<WebSocket, string>();
   #botTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Nobody else moves before this moment, because somebody is still on a ride. */
+  #rideEnds = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -248,7 +259,7 @@ export class Room extends DurableObject<Env> {
   }
 
   #act(room: RoomData, me: string, action: Action) {
-    move(room, me, action);
+    this.#move(room, me, action);
     // Every move earns fresh time.
     if (room.clock?.who === me) room.clock = null;
   }
@@ -358,7 +369,8 @@ export class Room extends DurableObject<Env> {
       this.#botTimer = null;
       return;
     }
-    const pause = chooseAction(room.state, bot).type === "step" ? BOT_DELAY.step : BOT_DELAY.other;
+    const ride = Math.max(0, this.#rideEnds - Date.now());
+    const pause = ride + (chooseAction(room.state, bot).type === "step" ? BOT_DELAY.step : BOT_DELAY.other);
     this.#botTimer ??= setTimeout(() => void this.#moveBot(), pause);
   }
 
@@ -371,9 +383,19 @@ export class Room extends DurableObject<Env> {
     const room = this.#room;
     const bot = room && this.#botToMove(room);
     if (!bot || !room.state) return;
-    move(room, bot, chooseAction(room.state, bot, room.lobby.level));
+    this.#move(room, bot, chooseAction(room.state, bot, room.lobby.level));
     if (nextBot(room)) this.#show(room);
     else await this.#settle(room);
+  }
+
+  /** Makes a move and writes it down. */
+  #move(room: RoomData, by: string, action: Action) {
+    if (!room.state || !room.game) throw new LobbyError("The game has not started.");
+    const before = room.state;
+    room.state = applyAction(before, by, action);
+    room.game.moves.push({ by, action });
+    this.#rideEnds = Date.now() + rideBetween(before, room.state) * 1000;
+    if (room.state.phase.kind === "over") countWins(room.lobby, room.state);
   }
 
   /** Bots wait while nobody is watching. */
@@ -394,14 +416,6 @@ export class Room extends DurableObject<Env> {
     if (alarm === null || next < alarm) await storage.setAlarm(next);
     await this.#announce(room);
   }
-}
-
-/** Makes a move and writes it down. */
-function move(room: RoomData, by: string, action: Action) {
-  if (!room.state || !room.game) throw new LobbyError("The game has not started.");
-  room.state = applyAction(room.state, by, action);
-  room.game.moves.push({ by, action });
-  if (room.state.phase.kind === "over") countWins(room.lobby, room.state);
 }
 
 /** The next bot to move, or the person a bot moves for because they ran out of time. */

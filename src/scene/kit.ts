@@ -141,6 +141,20 @@ export class Kit {
     return this.#add(geometry, color, {});
   }
 
+  /** A tent roof or a drum in stripes. A radius of 0 makes a point. */
+  stripes(top: number, bottom: number, height: number, colors: readonly string[], place: Place = {}, sides = 12) {
+    return this.group(place, () => {
+      const slice = (Math.PI * 2) / sides;
+      for (let i = 0; i < sides; i++) {
+        this.#add(
+          new CylinderGeometry(top, bottom, height, 1, 1, true, i * slice, slice),
+          colors[i % colors.length]!,
+          {},
+        );
+      }
+    });
+  }
+
   /** Scale the ink on small details without splitting them into another mesh. */
   ink(width: number, draw: () => void) {
     const start = this.#outlines.length;

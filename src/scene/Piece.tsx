@@ -14,11 +14,15 @@ import { Figure } from "./Figure";
 import { footstep } from "./footing";
 import type { Hop, Vehicle } from "./hops";
 import { hopBetween, shuffle } from "./hops";
+import { passenger } from "./passenger";
 import { Ride } from "./Ride";
 import { Torch } from "./Torch";
 import { NameTag } from "./NameTag";
 import { Speech } from "./Speech";
 import { useSettings } from "../ui/settings";
+
+/** The camera goes along on a ride that takes more seconds than this. */
+const LONG = 1.5;
 
 /** Pieces on one node stand in a small circle instead of inside each other. */
 function standingSpot(node: NodeId, slot: number, crowd: number) {
@@ -86,6 +90,7 @@ export function Piece({ player, slot, crowd, active, night, badge, onInspect, ac
         state.progress = 0;
         footfall.current = -1;
         state.from.copy(group.position);
+        if (hop.turn) sfx.play("whee");
       }
       // Hurry when several steps are waiting.
       state.progress = Math.min(1, state.progress + (delta / hop.seconds) * Math.max(1, queue.current.length));
@@ -95,6 +100,8 @@ export function Piece({ player, slot, crowd, active, night, badge, onInspect, ac
         group.scale.setScalar(Math.max(0.001, Math.abs(Math.cos(t * Math.PI))));
       } else {
         hop.path(group.position, state.from, hop.to, t);
+        passenger.riding = hop.seconds > LONG && t < 1;
+        if (passenger.riding) passenger.at.copy(group.position);
         const [dx, dz] = [hop.to.x - state.from.x, hop.to.z - state.from.z];
         if (Math.hypot(dx, dz) > 0.5) state.facing = Math.atan2(dx, dz);
         const falls = Math.ceil(hop.strides * t) - 1;
@@ -113,6 +120,7 @@ export function Piece({ player, slot, crowd, active, night, badge, onInspect, ac
       }
       if (t >= 1) {
         group.scale.setScalar(1);
+        if (hop.turn) group.rotation.set(0, state.facing, 0);
         queue.current.shift();
       }
     } else {
@@ -122,8 +130,11 @@ export function Piece({ player, slot, crowd, active, night, badge, onInspect, ac
       state.facing += MathUtils.damp(0, away, 2, delta);
     }
 
-    const turn = Math.atan2(Math.sin(state.facing - group.rotation.y), Math.cos(state.facing - group.rotation.y));
-    group.rotation.y += turn * Math.min(1, delta * 12);
+    if (hop?.turn && state.progress < 1) hop.turn(group.quaternion, state.progress);
+    else {
+      const turn = Math.atan2(Math.sin(state.facing - group.rotation.y), Math.cos(state.facing - group.rotation.y));
+      group.rotation.y += turn * Math.min(1, delta * 12);
+    }
 
     if (acts && acts.id !== acting.current.id && !hop) acting.current = { id: acts.id, t: 0 };
     if (body.current && acts && acting.current.t < 1) {

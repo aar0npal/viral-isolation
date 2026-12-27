@@ -1,6 +1,6 @@
 import type { NodeId } from "../board/board";
 import type { GameState, PlayerId } from "../engine";
-import { applyAction, createGame, viewFor } from "../engine";
+import { applyAction, createGame, rideBetween, viewFor } from "../engine";
 import type { SavedGame } from "./setup";
 import type { Session } from "./session";
 import { SnapshotStore } from "./session";
@@ -114,7 +114,8 @@ export class ReplaySession implements Session {
     clearTimeout(this.#timer);
     const next = this.#moves[this.#at];
     if (!next) return (this.#timer = undefined);
-    const pause = next.action.type === "step" ? PAUSE.step : PAUSE.other;
+    const ride = this.#at > 0 ? rideBetween(this.#states[this.#at - 1]!, this.#states[this.#at]!) * 1000 : 0;
+    const pause = (next.action.type === "step" ? PAUSE.step : PAUSE.other) + ride;
     this.#timer = setTimeout(() => {
       this.#at++;
       this.#queue();

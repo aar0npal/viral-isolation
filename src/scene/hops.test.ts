@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { Vector3 } from "three";
-import { EDGES, getNode, toWorld } from "../board/board";
+import { EDGES, getNode, MAPS, toWorld } from "../board/board";
 import { hopBetween } from "./hops";
 
 test("every way over the board starts and ends on its nodes", () => {
   const out = new Vector3();
-  for (const { from, to, kind } of EDGES) {
+  for (const { from, to, kind } of Object.values(MAPS).flatMap((map) => map.edges)) {
     const [a, b] = [new Vector3(...toWorld(getNode(from))), new Vector3(...toWorld(getNode(to)))];
     const hop = hopBetween(from, to, b);
     hop.path(out, a, b, 0);

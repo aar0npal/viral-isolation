@@ -1,6 +1,6 @@
 import { lookAround } from "./darkness";
 import type { NodeId } from "../board/board";
-import { EXIT, getNode } from "../board/board";
+import { getNode, isExit } from "../board/board";
 import { drawEvent, SURVIVOR_EVENTS, VIRAL_EVENTS } from "./events";
 import type { ItemId } from "./items";
 import { HAND_LIMIT, isWeapon, PUSH } from "./items";
@@ -267,7 +267,7 @@ function step(draft: GameState, to: NodeId) {
   phase.steps = link.cost === "drain" || node.kind === "house" ? 0 : phase.steps - 1;
 
   if (isSurvivor(player)) {
-    if (to === EXIT) {
+    if (isExit(to)) {
       draft.gateOpen = true;
       player.escaped = true;
       phase.steps = 0;
