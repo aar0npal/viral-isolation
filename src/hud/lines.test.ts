@@ -62,3 +62,23 @@ test("whoever plays the Summoner calls the other by name", () => {
   expect(line?.who.id).toBe("a");
   expect(line?.text).toContain("B");
 });
+
+test("a bot who gets the keycard promises to open the exit, a person only says thanks", () => {
+  const give = entry({ type: "give", player: "b", target: "a", what: "keycard" });
+  const promise = lineFor(give, state)!;
+  expect(promise.who.id).toBe("a");
+  const people = structuredClone(state);
+  people.players.a!.bot = false;
+  const thanks = lineFor(give, people)!.text;
+  expect(thanks).not.toBe(promise.text);
+  expect(thanks).toContain("B");
+});
+
+test("a bot with the keycard calls the others along until the gate is open", () => {
+  const roll = entry({ type: "roll", player: "a", dice: [1], steps: 1 });
+  const holding = structuredClone(state);
+  (holding.players.a as Survivor).keycards = 1;
+  expect(lineFor(roll, holding)!.text).not.toBe(lineFor(roll, state)!.text);
+  (holding.players.b as Survivor).escaped = true;
+  expect(lineFor(roll, holding)!.text).toBe(lineFor(roll, state)!.text);
+});

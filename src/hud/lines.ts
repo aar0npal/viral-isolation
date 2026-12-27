@@ -9,6 +9,9 @@ type Moment =
   | "bitten"
   | "cured"
   | "summon"
+  | "swap"
+  | "thanks"
+  | "entrusted"
   | "block"
   | "escape"
   | "mutate"
@@ -23,6 +26,16 @@ const SURVIVOR_LINES: Record<Exclude<Moment, "mutate">, readonly string[]> = {
   bitten: ["It got me!", "No, no, no.", "I feel cold."],
   cured: ["I can breathe again.", "I owe you one."],
   summon: ["To me, {name}!", "I have you, {name}!", "Over here, {name}!"],
+  swap: ["Trade you, {name}!", "Sorry, {name}. I need that spot!", "Blink, {name}!"],
+  thanks: ["Thank you, {name}!", "For me? Thanks, {name}!", "I owe you, {name}."],
+  entrusted: [
+    "I will open the exit!",
+    "Leave the gate to me!",
+    "Got it. Meet me at the exit!",
+    "I will get us all out.",
+    "The exit. On my way!",
+    "Trust me, {name}. I will open it.",
+  ],
   block: ["Get back!", "Not today!", "Take that!"],
   escape: ["I am out!", "Do not look back!"],
   stuck: ["My leg!", "I am stuck!", "Watch your step!"],
@@ -36,6 +49,14 @@ const CARING_LINES = [
   "Stay with me, {name}.",
   "There has to be a cure here.",
   "I will not run. Not without {name}.",
+];
+
+/** What a bot with the keycard says while the gate is still shut. */
+const KEY_LINES = [
+  "To the exit! Follow me!",
+  "One card gets us all out.",
+  "Stay close. I will open the gate.",
+  "Almost there. Keep up!",
 ];
 
 const VIRAL_LINES: Partial<Record<Moment, readonly string[]>> = {
@@ -58,7 +79,10 @@ function momentOf(entry: LogEntry): { who: PlayerId; moment: Moment; to?: Player
     case "item":
       if (!entry.target) return null;
       if (entry.item === "summoner") return { who: entry.player, moment: "summon", to: entry.target };
+      if (entry.item === "swapper") return { who: entry.player, moment: "swap", to: entry.target };
       return entry.item === "cure" ? { who: entry.target, moment: "cured" } : null;
+    case "give":
+      return { who: entry.target, moment: entry.what === "keycard" ? "entrusted" : "thanks", to: entry.player };
     case "block":
       return { who: entry.player, moment: "block" };
     case "infect":
@@ -102,17 +126,26 @@ function worryOf(who: Player, players: GameView["players"]): Player | undefined 
   return sick.find((other) => !other.bot) ?? sick[0];
 }
 
+/** Whether a bot is on its way to open the gate for everybody. Whoever leaves first opens it. */
+const carriesTheKey = (who: Player, players: GameView["players"]) =>
+  who.bot &&
+  isSurvivor(who) &&
+  who.keycards > 0 &&
+  !Object.values(players).some((other) => isSurvivor(other) && other.escaped);
+
 /** The same entry always gives the same line, so every screen in a game reads the same. */
 export function lineFor(entry: LogEntry, view: Pick<GameView, "players">): { who: Player; text: string } | null {
   const found = momentOf(entry);
   const who = found && view.players[found.who];
   if (!who) return null;
-  const { moment } = found;
+  // Nobody makes promises for a person.
+  const moment = found.moment === "entrusted" && !who.bot ? "thanks" : found.moment;
   const worry = moment === "roll" ? worryOf(who, view.players) : undefined;
   // The infected only growl.
   const undead = !isSurvivor(who) || (who.infected && moment !== "bitten");
   const own = undead ? VIRAL_LINES[moment] : moment !== "mutate" && SURVIVOR_LINES[moment];
-  const lines = worry ? CARING_LINES : own;
+  const leading = moment === "roll" && !undead && carriesTheKey(who, view.players);
+  const lines = worry ? CARING_LINES : leading ? KEY_LINES : own;
   if (!lines) return null;
   const named = worry ?? (found.to ? view.players[found.to] : undefined);
   return { who, text: lines[entry.id % lines.length]!.replace("{name}", named?.name ?? "") };
