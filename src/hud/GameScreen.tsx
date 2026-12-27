@@ -39,6 +39,7 @@ import { RoundCard } from "./RoundCard";
 import { RoundLine } from "./RoundLine";
 import { SecretFound } from "./SecretFound";
 import { Shouts } from "./Shouts";
+import { Ticker } from "./Ticker";
 import { TurnBar } from "./TurnBar";
 import { TurnCard } from "./TurnCard";
 import { TurnStatus } from "./TurnStatus";
@@ -233,19 +234,19 @@ export function GameScreen({
             <TurnBar view={view} shout={shout} away={away} onFocus={inspect} />
             <RoundLine view={view} secret={mustPass} audience={audience} />
             {!inspected && !showLog && loading === "no" && (
-              <div className="max-sm:mt-15">
+              <div className="phone:hidden">
                 <Feed view={view} onOpen={() => setShowLog(true)} />
               </div>
             )}
             {inspected && (
-              <div className="max-sm:mt-15">
+              <div>
                 <PlayerCard player={view.players[inspected]!} view={view} onClose={() => setInspected(null)} />
               </div>
             )}
           </div>
           <div className="pointer-events-auto flex gap-2 max-sm:flex-col-reverse">
             <Button
-              className="min-w-11 px-2.5"
+              className="min-w-11 px-2.5 phone:hidden"
               aria-label="Show the whole board"
               aria-pressed={overview}
               variant={overview ? "primary" : "ghost"}
@@ -254,7 +255,7 @@ export function GameScreen({
               <Icon name="board" />
             </Button>
             <Button
-              className="min-w-11 px-2.5"
+              className="min-w-11 px-2.5 phone:hidden"
               aria-label="Game log"
               aria-expanded={showLog}
               onClick={() => setShowLog(!showLog)}
@@ -297,12 +298,15 @@ export function GameScreen({
 
         <footer className="bg-night/95 absolute inset-x-0 bottom-0 not-empty:border-t-2 border-black">
           {overview && !banner && <Legend />}
+          {!showLog && view.phase.kind !== "over" && <Ticker view={view} onOpen={() => setShowLog(true)} />}
           {!showLog && (
             <div
-              className={`absolute bottom-full mb-2 short:hidden sm:mb-3 ${leftHanded ? "left-2 sm:left-3" : "right-2 sm:right-3"}`}
+              className={`absolute bottom-full mb-2 sm:mb-3 ${leftHanded ? "left-2 sm:left-3" : "right-2 sm:right-3"}`}
             >
               <ViewControls
                 camera={moves}
+                overview={overview}
+                onOverview={() => setOverview(!overview)}
                 onCentre={() => {
                   setLooking(null);
                   setOverview(false);

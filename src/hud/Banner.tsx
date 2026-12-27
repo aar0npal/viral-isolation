@@ -37,19 +37,19 @@ export function Banner({ entry, view, time, onClose }: BannerProps) {
       <button
         type="button"
         onClick={onClose}
-        className={`shadow-ink pointer-events-auto relative flex max-w-xl items-center gap-4 overflow-hidden rounded-lg border-2 border-black py-3 pr-5 pl-4 text-left ${bad ? "bg-[#4a0d10]" : "bg-night"}`}
+        className={`shadow-ink pointer-events-auto relative flex max-w-xl items-center gap-4 overflow-hidden rounded-lg border-2 border-black py-3 pr-5 pl-4 phone:gap-3 phone:py-1.5 phone:pr-3 phone:pl-2 text-left ${bad ? "bg-[#4a0d10]" : "bg-night"}`}
       >
         {art ? (
-          <img src={art} alt="" className="size-16" />
+          <img src={art} alt="" className="size-16 phone:size-11" />
         ) : (
-          player && <Portrait player={player} className="size-16" />
+          player && <Portrait player={player} className="size-16 phone:size-11" />
         )}
         <span>
           {entry.type === "event" && player && <span className="text-bone/75 block leading-tight">{player.name}</span>}
-          <span className="block text-2xl leading-tight font-bold sm:text-3xl">
+          <span className="block text-3xl leading-tight font-bold phone:text-xl">
             {entry.type === "event" ? EVENT_INFO[entry.event].name : describe(entry, view)}
           </span>
-          <span className="text-bone/85 block">{explain(entry)}</span>
+          <span className="text-bone/85 block phone:text-base phone:leading-tight">{explain(entry)}</span>
         </span>
         <Key name="next" />
         <span aria-hidden className="animate-drain bg-gate absolute inset-x-0 bottom-0 h-1 origin-left" />

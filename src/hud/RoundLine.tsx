@@ -16,7 +16,7 @@ export function RoundLine({ view, secret, audience }: RoundLineProps) {
   const threat = viewer && isSurvivor(viewer) && !viewer.infected ? viralStepsTo(view, viewer.pos) : null;
   const risk = threat !== null && viewer && !view.viralHidden ? chanceOfVisit(view, viewer.pos) : 0;
   return (
-    <p className="bg-night/85 flex w-fit max-w-[calc(100vw-4.5rem)] rounded-md px-2 py-0.5 flex-wrap items-center gap-x-3 text-xl leading-tight font-bold sm:max-w-none">
+    <p className="bg-night/85 flex w-fit max-w-[calc(100vw-4.5rem)] rounded-md px-2 py-0.5 flex-wrap items-center gap-x-3 text-xl phone:text-base leading-tight font-bold sm:max-w-none">
       Round {view.round}
       {threat !== null && !secret && view.phase.kind !== "over" && (
         <span className={threat <= 7 ? "text-[#ff8a86]" : "text-bone/75"}>

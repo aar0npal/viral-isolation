@@ -37,7 +37,7 @@ export const TIPS: readonly { picture: string; text: string }[] = [
   },
   {
     picture: "/pieces/survivor-8.webp",
-    text: "Drag to look around the village, and tap what you find. Some of it answers.",
+    text: "Drag to look around the village. Two fingers turn and zoom it. Tap what you find: some of it answers.",
   },
   {
     picture: "/pieces/viral-2.webp",
