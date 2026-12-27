@@ -38,6 +38,18 @@ bun run check   # types, lint, formatting and tests
 bun run build && bun run e2e   # plays the built game in your Chrome
 ```
 
+### Play at home without internet
+
+One computer hosts, and everybody plays in a browser on the same Wi-Fi. A router without internet is enough, and so is a
+phone's hotspot. Run `bun install` once while you are still online, then:
+
+```sh
+bun run lan
+```
+
+It shows a QR code and an address for the others. Open a room there, as you would online. If their phones cannot reach
+it, allow incoming connections for `node` or `bun` in the computer's firewall.
+
 ## How it is built
 
 | Folder          | What it does                                                                      |

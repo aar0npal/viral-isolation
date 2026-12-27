@@ -7,6 +7,7 @@
     "dev": "cf dev",
     "build": "cf build",
     "preview": "vite preview",
+    "lan": "bun scripts/lan.ts",
     "size": "bun scripts/size.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
     "lint": "oxlint",

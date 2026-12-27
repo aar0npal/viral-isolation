@@ -9,7 +9,8 @@ interface SetupFormProps {
   onStart: (guests: Guest[], viralName: string) => void;
 }
 
-const newRow = (number: number) => ({ key: crypto.randomUUID(), name: `Survivor ${number}`, look: number });
+let rowsMade = 0;
+const newRow = (number: number) => ({ key: String(rowsMade++), name: `Survivor ${number}`, look: number });
 const LOOKS = 8;
 
 export function SetupForm({ onStart }: SetupFormProps) {
