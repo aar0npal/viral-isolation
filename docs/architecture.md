@@ -86,6 +86,7 @@ older version or a damaged file, so `readStored` returns `null` for anything tha
 | --------------- | ---------------------------------------------------------------------------- |
 | A rule          | `src/engine/rules.test.ts`, then `actions.ts` or `turn.ts`                   |
 | An event        | `src/engine/events.ts`; it needs a name, a text, a chance and a sound        |
+| A board         | Its nodes next to `src/board/pier.ts`, its look next to `src/scene/pier`     |
 | A character     | `src/scene/people.ts`, and a portrait in `public/pieces`                     |
 | A hat           | `src/scene/hats.ts`                                                          |
 | A medal         | `src/session/medals.ts`; it reads the finished game, so no counters needed   |

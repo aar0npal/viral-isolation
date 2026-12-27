@@ -11,6 +11,14 @@ now playable on screen, and the companion is still here for anyone with the real
 | ![The menu](./screenshots/menu.jpg) | ![An online room](./screenshots/room.jpg) |
 | ----------------------------------- | ----------------------------------------- |
 
+![Luna Pier, the second board](./screenshots/pier.jpg)
+
+## Two boards
+
+- **The village.** The board from the box: cliffs, a river and a wall to the gate.
+- **Luna Pier.** An empty fair on an island, where the rides are the shortcuts. The big wheel lifts you to the skywalk,
+  the coaster throws you across the west shore, and the ferry waits at the end of the long pier.
+
 ## Ways to play
 
 - **Play now.** Any mix of people and bots on one screen, with or without a connection.
@@ -34,7 +42,7 @@ bun run build && bun run e2e   # plays the built game in your Chrome
 
 | Folder          | What it does                                                                      |
 | --------------- | --------------------------------------------------------------------------------- |
-| `src/board`     | The printed board as a typed graph                                                |
+| `src/board`     | Both boards as typed graphs                                                       |
 | `src/engine`    | Every rule, as one pure function: `applyAction(state, player, action)`. Bots too. |
 | `src/scene`     | The 3D village. Every model is built in code, over the team's own painted board.  |
 | `src/hud`       | Cards, dice, skills, log and results                                              |

@@ -42,6 +42,8 @@ test(
     };
     const friend = await enter("Ben");
     await friend.page.getByText("Waiting for the host").waitFor();
+    await host.page.getByText("Luna Pier").click();
+    await friend.page.getByText("Map: Luna Pier").waitFor();
     await host.page.getByRole("button", { name: "Add a bot" }).click();
     await host.page.getByRole("button", { name: "Start game" }).click();
     const seats = (page: typeof host.page) => page.getByRole("list", { name: "Turn order" }).getByRole("listitem");
