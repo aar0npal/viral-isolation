@@ -14,7 +14,7 @@ import { keycap } from "./signs";
 /** The camera turns smoothly, but the keys only change in steps this big. */
 const TURN_STEP = Math.PI / 12;
 /** How high the marks float over a fallen tree or a boulder. */
-export const OVER = 1;
+export const OVER = 1.25;
 const looking = new Vector3();
 
 /** How far the camera has turned around the board, in steps. */

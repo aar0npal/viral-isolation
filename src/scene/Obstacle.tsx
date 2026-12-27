@@ -16,6 +16,9 @@ import { Inked, inkMaterial } from "./toon";
 /** Where the roots of the tree are. It turns around this point. */
 const ROOTS = -1.5;
 
+/** How high the middle of the boulder lies. */
+const BOULDER = 0.6;
+
 const OBSTACLES: Record<ObstacleKind, () => ReturnType<typeof model>> = {
   trap: () =>
     model((kit) => {
@@ -46,10 +49,33 @@ const OBSTACLES: Record<ObstacleKind, () => ReturnType<typeof model>> = {
     }),
   boulder: () =>
     model((kit) => {
-      kit.ball(0.66, "#75736a", { at: [0, 0.5, 0], size: [1.1, 0.86, 1], rough: 0.11 });
-      kit.ball(0.28, "#5b5a54", { at: [0.62, 0.16, 0.26], rough: 0.05 });
-      kit.ball(0.2, "#5b5a54", { at: [-0.62, 0.12, 0.34], rough: 0.04 });
-      kit.ball(0.16, "#69675f", { at: [0.1, 0.1, 0.72], rough: 0.04 });
+      kit.ball(0.84, "#7d7a70", { at: [0, BOULDER, 0], size: [1.12, 0.84, 1.02], rough: 0.13 });
+      for (const [x, z, size, color] of [
+        [0.82, 0.3, 0.32, "#5b5a54"],
+        [-0.84, 0.3, 0.26, "#69675f"],
+        [0.46, -0.78, 0.24, "#5b5a54"],
+        [-0.5, -0.74, 0.3, "#69675f"],
+        [-1.12, -0.12, 0.15, "#5b5a54"],
+      ] as const) {
+        kit.ball(size, color, { at: [x, size * 0.6, z], rough: size * 0.17 });
+      }
+      kit.ball(0.36, "#5f9b45", { at: [-0.16, 1.27, -0.1], size: [1.2, 0.3, 0.9], rough: 0.04 });
+      kit.ball(0.2, "#5f9b45", { at: [0.42, 1.14, 0.2], size: [1.1, 0.4, 0.9], rough: 0.03 });
+      // Somebody did not look up.
+      for (const side of [-1, 1]) {
+        const x = side * 0.19;
+        kit.group({ at: [x, 0.13, 0.82], turn: [0, side * 0.22, 0] }, () => {
+          for (let i = 0; i < 4; i++) {
+            const at = [0, 0, i * 0.1] as const;
+            kit.ink(0.5, () =>
+              kit.tube(0.1, 0.1, 0.1, i % 2 ? "#c8313a" : "#f3ead8", { at, turn: [Math.PI / 2, 0, 0] }, 8),
+            );
+          }
+          kit.box(0.23, 0.24, 0.2, "#5a3320", { at: [0, 0.01, 0.44] });
+          kit.box(0.23, 0.3, 0.16, "#5a3320", { at: [0, 0.14, 0.54], rough: 0.01 });
+          kit.box(0.25, 0.42, 0.05, "#241a18", { at: [0, 0.09, 0.4 - 0.02] });
+        });
+      }
     }),
   tree: () =>
     model((kit) => {
@@ -165,9 +191,6 @@ function topple(piece: Group, t: number) {
   piece.rotation.z = (1 - fall ** 2.6) * (Math.PI / 2) + bounce;
   piece.scale.setScalar(Math.min(1, t * 8));
 }
-
-/** How high the middle of the boulder lies. */
-const BOULDER = 0.5;
 
 /** Comes rolling over the ground in ever smaller leaps. */
 function roll(piece: Group, t: number) {
