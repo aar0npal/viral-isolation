@@ -1,20 +1,56 @@
-import type { Action, GameView, PlayerId } from "../engine";
-import { chooseAction, ITEMS, SKILLS } from "../engine";
+import type { NodeId } from "../board/board";
+import { getNode, isExit } from "../board/board";
+import type { Action, GameState, GameView, PlayerId } from "../engine";
+import { applyAction, chooseAction, currentPlayer, goalOf, isSurvivor, ITEMS, playersAt, SKILLS } from "../engine";
 import { describeNode } from "../board/label";
 
 export interface Advice {
   text: string;
   /** What to do about it, so one more press can follow the advice. */
   action: Action;
+  /** The whole walk, where the advice is to walk. */
+  path?: readonly NodeId[];
 }
 
 /** What the sharpest bot would do in this place, using only what this player can see. */
 export function advise(view: GameView, me: PlayerId): Advice {
   const action = chooseAction(view, me, "ruthless");
-  return { action, text: say(action, view, me) };
+  if (action.type !== "step") return { action, text: say(action, view, me) };
+  const path = walkOf(view, me);
+  return { action, path, text: whyThere(path.at(-1)!, view, me) };
 }
 
-function say(action: Action, view: GameView, me: PlayerId): string {
+/** Plays the turn ahead, up to the first moment that asks for something else than a step. */
+function walkOf(view: GameView, me: PlayerId): NodeId[] {
+  const path: NodeId[] = [];
+  let state: GameState = view;
+  while (state.phase.kind === "moving" && currentPlayer(state).id === me) {
+    const action = chooseAction(state, me, "ruthless");
+    if (action.type !== "step") break;
+    path.push(action.to);
+    state = applyAction(state, me, action);
+  }
+  return path;
+}
+
+function whyThere(node: NodeId, view: GameView, id: PlayerId): string {
+  const me = view.players[id]!;
+  const { house } = getNode(node);
+  if (isExit(node)) return "Go now. The exit is in reach!";
+  if (house) return `Search house ${house}.`;
+  const met = playersAt(view, node).find((other) => other.id !== id && isSurvivor(other) && !other.infected);
+  if (met) return isSurvivor(me) ? `Meet ${met.name}.` : `Catch ${met.name}!`;
+  if (!isSurvivor(me)) return "Land here, close to your prey.";
+  const goal = goalOf(view, me);
+  if (goal === node) return "Land here.";
+  if (isExit(goal)) return "Land here, on the way to the exit.";
+  const next = getNode(goal).house;
+  if (next) return `Land here. House ${next} is next.`;
+  const friend = playersAt(view, goal).find((other) => other.id !== id);
+  return friend ? `Land here, on the way to ${friend.name}.` : "Land here.";
+}
+
+function say(action: Exclude<Action, { type: "step" }>, view: GameView, me: PlayerId): string {
   const { pos, role } = view.players[me]!;
   const name = (id: PlayerId) => view.players[id]!.name;
   switch (action.type) {
@@ -36,8 +72,6 @@ function say(action: Action, view: GameView, me: PlayerId): string {
       return role === "viral" ? "Roll, and go for the closest one." : "Roll now.";
     case "skip":
       return "Stay where you are.";
-    case "step":
-      return `Walk on. ${describeNode(action.to, pos)}.`;
     case "end":
       return "End your turn.";
     case "defend":

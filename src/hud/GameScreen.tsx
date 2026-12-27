@@ -49,6 +49,7 @@ import { TurnStatus } from "./TurnStatus";
 import { useSnapshot, useStory } from "./useSession";
 import { WalkPrompt } from "./WalkPrompt";
 import { ViewControls } from "./ViewControls";
+import { useAdvice } from "./useAdvice";
 import { useCallBack } from "./useCallBack";
 import { useLinger } from "./useLinger";
 import { useRoll } from "./useRoll";
@@ -148,6 +149,7 @@ export function GameScreen({
   /** The person last known to hold the device, when several share it. */
   const [holder, setHolder] = useState<string | null>(null);
   const { captions, leftHanded } = useSettings();
+  const { advice, toggle: toggleAdvice, stop: stopAdvice } = useAdvice(view, acting);
   useWakeLock();
   useCallBack(session);
   useShortcut("board", () => setOverview(!overview));
@@ -168,8 +170,13 @@ export function GameScreen({
   const me: Player | null = acting ? view.players[acting]! : null;
   const shared = session.mode === "local" && Object.values(view.players).filter((player) => !player.bot).length > 1;
   const mustPass = shared && me !== null && me.id !== holder;
-  const choice = me && !mustPass && !walking && !rolling && !photo ? choiceFor(view, spitting) : null;
-  const way = (aimed && choice?.routes?.get(aimed)) || null;
+  const options = me && !mustPass && !walking && !rolling && !photo ? choiceFor(view, spitting) : null;
+  // A finger that points elsewhere wins over the tip.
+  const tip = options?.routes && !aimed ? advice?.path : undefined;
+  const goal = tip?.at(-1) ?? aimed;
+  // The tip may take a longer way round, past a friend or away from the Viral.
+  const choice = tip && options?.routes ? { ...options, routes: new Map([...options.routes, [goal!, tip]]) } : options;
+  const way = (goal && choice?.routes?.get(goal)) || null;
   const refuse = (why: string) => setRefusal((last) => ({ id: (last?.id ?? 0) + 1, why }));
   // Only somebody whose decision it is can break a rule.
   const mayTry = me !== null && !mustPass && !walking && !rolling && !photo && !banner && loading === "no";
@@ -215,8 +222,10 @@ export function GameScreen({
       .findLast((lines) => lines.length > 0) ?? [];
   // The camera stays with them while the story is told, even if the next turn has begun.
   const drama = banner && isDrama(banner) ? view.players[banner.player]!.pos : null;
-  const focus =
-    looking ?? drama ?? (view.phase.kind === "push" ? viral(view).pos : (view.players[followed ?? ""] ?? active).pos);
+  // Halfway along the tip, both ends of the walk are in the picture.
+  const halfway = tip?.[Math.floor((tip.length - 1) / 2)];
+  const stage = view.phase.kind === "push" ? viral(view).pos : (view.players[followed ?? ""] ?? active).pos;
+  const focus = looking ?? drama ?? halfway ?? stage;
 
   return (
     <main className="relative h-dvh overflow-hidden select-none">
@@ -225,7 +234,7 @@ export function GameScreen({
           state={view}
           choice={choice}
           onPick={pick}
-          aim={way && aimed}
+          aim={way && goal}
           onAim={setAimed}
           onForbidden={
             mayTry
@@ -361,7 +370,7 @@ export function GameScreen({
             <Banner key={story.entry.id} entry={story.entry} view={view} time={story.time} onClose={story.close} />
           )}
           {me && !mustPass && !banner && !overview && <Coach view={view} me={me} />}
-          {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={focus} onPick={pick} />}
+          {choice && <MoveList nodes={[...choice.nodes, ...farHouses(choice)]} from={stage} onPick={pick} />}
           {(controls || me || session.canFinish) && (
             <div
               className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${leftHanded ? "flex-row-reverse" : ""}`}
@@ -371,7 +380,15 @@ export function GameScreen({
                   mustPass ? (
                     <PassPrompt player={me} onTake={() => setHolder(me.id)} />
                   ) : way ? (
-                    <WalkPrompt steps={way.length} onWalk={() => pick(way.at(-1)!)} onCancel={() => setAimed(null)} />
+                    <WalkPrompt
+                      steps={way.length}
+                      tip={tip && advice?.text}
+                      onWalk={() => pick(way.at(-1)!)}
+                      onCancel={() => {
+                        setAimed(null);
+                        stopAdvice();
+                      }}
+                    />
                   ) : (
                     <ActionPanel
                       key={me.id}
@@ -379,6 +396,8 @@ export function GameScreen({
                       me={me}
                       send={send}
                       refuse={refuse}
+                      advice={advice}
+                      onAdvice={toggleAdvice}
                       spitting={spitting}
                       setSpitting={setSpitting}
                       undo={session.canUndo && !walking ? () => session.undo?.() : null}

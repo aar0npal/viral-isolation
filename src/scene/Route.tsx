@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
-import type { Mesh } from "three";
+import type { Mesh, MeshBasicMaterial } from "three";
+import { AdditiveBlending, DoubleSide } from "three";
 import type { NodeId } from "../board/board";
 import { getNode, linksFrom, toWorld } from "../board/board";
 import type { Routes } from "../engine";
@@ -32,7 +33,7 @@ export function RouteTargets({ routes, steps, color, blocked, aim, onAim, onPick
   const goal = aim ?? hot;
   const path = (goal && routes.get(goal)) || [];
   return [...routes]
-    .filter(([, way]) => way.length > 1)
+    .filter(([node, way]) => way.length > 1 || node === aim)
     .map(([node]) => {
       const [x, y, z] = toWorld(getNode(node));
       const isHouse = getNode(node).kind === "house";
@@ -91,16 +92,27 @@ export function RouteTargets({ routes, steps, color, blocked, aim, onAim, onPick
     });
 }
 
-/** Bounces over the node a finger chose, until the player confirms. */
+const BEAM = 5;
+
+/** A bouncing arrow in a beam of light over the node to land on, until the player confirms. */
 function Goal({ color, height }: { color: string; height: number }) {
-  const ref = useRef<Mesh>(null);
+  const arrow = useRef<Mesh>(null);
+  const beam = useRef<Mesh>(null);
   useFrame(({ clock }) => {
-    if (ref.current) ref.current.position.y = height + Math.abs(Math.sin(clock.elapsedTime * 5)) * 0.25;
+    if (!arrow.current || !beam.current) return;
+    arrow.current.position.y = height + Math.abs(Math.sin(clock.elapsedTime * 5)) * 0.35;
+    (beam.current.material as MeshBasicMaterial).opacity = 0.32 + Math.sin(clock.elapsedTime * 5) * 0.1;
   });
   return (
-    <mesh ref={ref} rotation={[Math.PI, 0, 0]} renderOrder={2}>
-      <coneGeometry args={[0.32, 0.56, 4]} />
-      <meshBasicMaterial color={color} depthTest={false} transparent />
-    </mesh>
+    <>
+      <mesh ref={arrow} rotation={[Math.PI, 0, 0]} renderOrder={3}>
+        <coneGeometry args={[0.5, 0.9, 4]} />
+        <meshBasicMaterial color={color} depthTest={false} transparent />
+      </mesh>
+      <mesh ref={beam} position={[0, BEAM / 2, 0]} raycast={() => null}>
+        <cylinderGeometry args={[1, 0.8, BEAM, 24, 1, true]} />
+        <meshBasicMaterial color={color} transparent side={DoubleSide} blending={AdditiveBlending} depthWrite={false} />
+      </mesh>
+    </>
   );
 }

@@ -12,4 +12,4 @@ export { viralStepsTo } from "./threat";
 export * from "./types";
 export * from "./view";
 export type { BotLevel } from "./bot";
-export { BOT_LEVELS, chooseAction } from "./bot";
+export { BOT_LEVELS, chooseAction, goalOf } from "./bot";

@@ -16,9 +16,12 @@ test("whoever only follows advice plays a whole legal game", () => {
   for (let moves = 0; state.phase.kind !== "over"; moves++) {
     expect(moves).toBeLessThan(2000);
     const actor = actors(state)[0]!;
-    const { text, action } = advise(viewFor(state, actor), actor);
+    const { text, action, path } = advise(viewFor(state, actor), actor);
     expect(text).not.toContain("undefined");
     expect(text.length).toBeGreaterThan(5);
-    state = applyAction(state, actor, action);
+    if (path) {
+      // The tip shows the whole walk, so all of it has to be legal.
+      for (const to of path) state = applyAction(state, actor, { type: "step", to });
+    } else state = applyAction(state, actor, action);
   }
 });
