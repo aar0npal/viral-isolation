@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MAPS } from "../board/board";
 import { MAX_SURVIVORS, MIN_SURVIVORS } from "../engine";
 import { useSnapshot } from "../hud/useSession";
 import { sfx } from "../audio/audio";
@@ -16,8 +17,10 @@ import { share } from "../ui/share";
 import { VillageLooks } from "../ui/VillageLooks";
 import { VILLAGES } from "../session/villages";
 import { useTitle } from "../ui/useTitle";
+import { Crew } from "./Crew";
 import { MapChoice } from "./MapChoice";
-import { Showcase } from "./Showcase";
+import type { SetupTab } from "./SetupScreen";
+import { SetupScreen } from "./SetupScreen";
 import { BotLevels, HouseRulesForm, TimeLimits, rulesInForce } from "./TableRules";
 import { Wardrobe } from "./Wardrobe";
 
@@ -41,6 +44,7 @@ function missing({ seats }: LobbyState): string | null {
 export function Lobby({ session, lobby, me, onInvite, onLeave }: LobbyProps) {
   useTitle(`Room ${lobby.code}`);
   const { notice } = useSnapshot(session);
+  const [tab, setTab] = useState<SetupTab>("players");
   const seat = lobby.seats.find((other) => other.id === me);
   const isHost = lobby.host === me;
   const problem = missing(lobby);
@@ -48,69 +52,34 @@ export function Lobby({ session, lobby, me, onInvite, onLeave }: LobbyProps) {
   useDoorbell(people);
   if (!seat) return null;
 
+  const trouble = notice?.text ?? (isHost ? problem : null);
   return (
-    <main className="short:grid-cols-2 grid min-h-dvh grid-rows-[minmax(13rem,1fr)_auto] wide:h-dvh wide:grid-cols-[1fr_30rem] wide:grid-rows-1 short:grid-rows-1">
-      <Showcase seat={seat} onLook={(look) => session.pick({ look })}>
-        <Button className="absolute top-2 left-2" onClick={onLeave}>
-          <Icon name="back" />
-          Leave
-        </Button>
-      </Showcase>
-
-      <div className="bg-night grid auto-rows-max content-end gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 wide:[align-content:safe_center] wide:gap-4 wide:overflow-y-auto short:max-h-dvh short:content-start short:overflow-y-auto">
-        {onInvite === undefined ? <Invitation code={lobby.code} /> : <Doorstep onInvite={onInvite} />}
-        <ul className="grid gap-1.5" aria-label="Players">
-          {lobby.seats.map((other) => (
-            <SeatRow
-              key={other.id}
-              seat={other}
-              mine={other.id === me}
-              host={other.id === lobby.host}
-              onRemove={isHost && other.id !== me ? () => session.remove(other.id) : null}
-            />
-          ))}
-          {isHost && lobby.seats.length <= MAX_SURVIVORS && (
-            <li>
-              <button
-                type="button"
-                onClick={() => session.addBot()}
-                className="text-fog hover:text-bone border-slate flex min-h-12 w-full items-center justify-center gap-2 rounded-md border-2 border-dashed text-lg font-semibold"
-              >
-                <Icon name="bot" className="size-5" />
-                Add a bot
-              </button>
-            </li>
-          )}
-        </ul>
-        <Segmented
-          label="Your side"
-          value={seat.role}
-          options={[
-            { value: "survivor", label: "Survivor", icon: "person" },
-            { value: "viral", label: "The Viral", icon: "dna" },
-          ]}
-          onChange={(role) => session.pick({ role })}
-        />
-        <Wardrobe
-          seat={seat}
+    <SetupScreen
+      tab={tab}
+      onTab={setTab}
+      crew={
+        <Crew
+          title={onInvite === undefined ? `Room ${lobby.code}` : "Your table"}
+          seats={lobby.seats}
+          chosen={me}
+          close={tab === "looks"}
+          map={lobby.rules.map ?? "village"}
+          onTap={(id) => id === me && setTab("looks")}
           onLook={(look) => session.pick({ look })}
-          onHat={(hat) => session.pick({ hat: hat ?? null })}
-        />
-        {isHost ? (
-          <>
-            {people < lobby.seats.length && (
-              <BotLevels level={lobby.level} onChange={(level) => session.setTable({ level })} />
-            )}
-            {onInvite === undefined && (
-              <Check label="Anybody may join" value={lobby.open} onChange={(open) => session.setTable({ open })} />
-            )}
-            {people > 1 && <TimeLimits limit={lobby.limit} onChange={(limit) => session.setTable({ limit })} />}
-            <MapChoice
-              map={lobby.rules.map ?? "village"}
-              onChange={(map) => session.setTable({ rules: { ...lobby.rules, map } })}
-            />
-            <VillageLooks look={lobby.village} onChange={(village) => session.setTable({ village })} />
-            <HouseRulesForm rules={lobby.rules} onChange={(rules) => session.setTable({ rules })} />
+          onAdd={
+            isHost && lobby.seats.length <= MAX_SURVIVORS ? { label: "Add a bot", run: () => session.addBot() } : null
+          }
+        >
+          <Button className="absolute top-2 left-2" onClick={onLeave}>
+            <Icon name="back" />
+            Leave
+          </Button>
+        </Crew>
+      }
+      footer={
+        <>
+          <output className="text-bone/80 leading-tight empty:hidden">{trouble}</output>
+          {isHost ? (
             <Button
               variant="primary"
               className="min-h-14 text-2xl"
@@ -120,13 +89,66 @@ export function Lobby({ session, lobby, me, onInvite, onLeave }: LobbyProps) {
               <Icon name="play" />
               Start game
             </Button>
+          ) : (
+            <p className="grid min-h-14 place-items-center text-xl font-semibold">Waiting for the host to start…</p>
+          )}
+        </>
+      }
+    >
+      {tab === "players" && (
+        <>
+          {onInvite === undefined ? <Invitation code={lobby.code} /> : <Doorstep onInvite={onInvite} />}
+          <ul className="grid gap-1.5" aria-label="Players">
+            {lobby.seats.map((other) => (
+              <SeatRow
+                key={other.id}
+                seat={other}
+                mine={other.id === me}
+                host={other.id === lobby.host}
+                onRemove={isHost && other.id !== me ? () => session.remove(other.id) : null}
+              />
+            ))}
+          </ul>
+          <Segmented
+            label="Your side"
+            titled
+            value={seat.role}
+            options={[
+              { value: "survivor", label: "Survivor", icon: "person" },
+              { value: "viral", label: "The Viral", icon: "dna" },
+            ]}
+            onChange={(role) => session.pick({ role })}
+          />
+        </>
+      )}
+      {tab === "looks" && (
+        <Wardrobe
+          seat={seat}
+          onLook={(look) => session.pick({ look })}
+          onHat={(hat) => session.pick({ hat: hat ?? null })}
+        />
+      )}
+      {tab === "game" &&
+        (isHost ? (
+          <>
+            <MapChoice
+              map={lobby.rules.map ?? "village"}
+              onChange={(map) => session.setTable({ rules: { ...lobby.rules, map } })}
+            />
+            {people < lobby.seats.length && (
+              <BotLevels level={lobby.level} onChange={(level) => session.setTable({ level })} />
+            )}
+            {people > 1 && <TimeLimits limit={lobby.limit} onChange={(limit) => session.setTable({ limit })} />}
+            <VillageLooks look={lobby.village} onChange={(village) => session.setTable({ village })} />
+            {onInvite === undefined && (
+              <Check label="Anybody may join" value={lobby.open} onChange={(open) => session.setTable({ open })} />
+            )}
+            <HouseRulesForm rules={lobby.rules} onChange={(rules) => session.setTable({ rules })} />
           </>
         ) : (
           <TableRules lobby={lobby} />
-        )}
-        <output className="text-bone/80 min-h-6 leading-tight">{notice?.text ?? (isHost && problem)}</output>
-      </div>
-    </main>
+        ))}
+    </SetupScreen>
   );
 }
 
@@ -221,21 +243,15 @@ function SeatRow({ seat, mine, host, onRemove }: SeatRowProps) {
 }
 
 /** For guests: what the host has chosen. */
-function TableRules({ lobby }: { lobby: LobbyState }) {
-  const rules = [
-    ...(lobby.village === "plain" ? [] : [`Decorations: ${VILLAGES[lobby.village]}`]),
-    ...rulesInForce(lobby.rules),
-  ];
-  return (
-    <div className="bg-ink rounded-md border-2 border-black p-3">
-      <p className="text-xl font-semibold">Waiting for the host to start…</p>
-      {rules.length > 0 && (
-        <ul className="text-bone/75 mt-1 leading-tight">
-          {rules.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
+const TableRules = ({ lobby }: { lobby: LobbyState }) => (
+  <div className="bg-ink rounded-md border-2 border-black p-3 text-lg leading-tight">
+    <h2 className="text-xl font-semibold">The host has chosen</h2>
+    <ul className="mt-2 grid gap-1.5">
+      <li>Map: {MAPS[lobby.rules.map ?? "village"].name}</li>
+      {lobby.village !== "plain" && <li>Decorations: {VILLAGES[lobby.village]}</li>}
+      {rulesInForce({ ...lobby.rules, map: "village" }).map((rule) => (
+        <li key={rule}>{rule}</li>
+      ))}
+    </ul>
+  </div>
+);

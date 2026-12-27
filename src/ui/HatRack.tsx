@@ -19,11 +19,9 @@ export function HatRack({ chosen, onChoose }: HatRackProps) {
 
   return (
     <div className="grid gap-2">
-      <ul
-        aria-label="Hats"
-        className="scrollbar-none -mx-3 flex gap-1.5 overflow-x-auto px-3 lg:mx-0 lg:flex-wrap lg:px-0"
-      >
-        {[undefined, ...HATS].map((hat) => {
+      <h2 className="text-bone/75 text-lg leading-none font-semibold">Hat</h2>
+      <ul aria-label="Hats" className="flex flex-wrap gap-1.5">
+        {[undefined, ...owned, ...HATS.filter((hat) => !owned.includes(hat))].map((hat) => {
           const locked = hat !== undefined && !owned.includes(hat);
           return (
             <li key={hat?.id ?? "none"}>

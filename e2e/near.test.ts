@@ -65,7 +65,7 @@ test("a family plays together with the internet gone", async () => {
     await page.getByRole("list", { name: "Players" }).getByText(`${name} (you)`).waitFor();
     await host.page.getByRole("dialog").waitFor({ state: "detached" });
   }
-  expect(await host.page.getByRole("list", { name: "Players" }).getByRole("listitem").count()).toBe(4);
+  expect(await host.page.getByRole("list", { name: "Players" }).getByRole("listitem").count()).toBe(3);
 
   await host.page.getByRole("button", { name: "Add a bot" }).click();
   await host.page.getByRole("button", { name: "Start game" }).click();

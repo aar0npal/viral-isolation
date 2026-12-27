@@ -42,6 +42,8 @@ test(
     };
     const friend = await enter("Ben");
     await friend.page.getByText("Waiting for the host").waitFor();
+    const openRules = (page: typeof host.page) => page.getByText("Game", { exact: true }).click();
+    await Promise.all([host.page, friend.page].map(openRules));
     await host.page.getByText("Luna Pier").click();
     await friend.page.getByText("Map: Luna Pier").waitFor();
     await host.page.getByRole("button", { name: "Add a bot" }).click();
@@ -54,6 +56,23 @@ test(
     expect([...host.errors, ...friend.errors, ...late.errors]).toEqual([]);
   },
   2 * PATIENCE_MS,
+);
+
+test(
+  "the stage stays in sight while somebody tries on hats",
+  async () => {
+    const { page, errors } = await browser.visit("/new");
+    await page.getByText("Looks", { exact: true }).click();
+    await page.getByRole("list", { name: "Hats" }).getByRole("button").last().click();
+    await page.getByText("Game", { exact: true }).click();
+    await page.getByText("House rules").click();
+    await page.getByRole("checkbox").last().check();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await page.getByRole("button", { name: "Start game" }).isVisible()).toBe(true);
+    expect(errors).toEqual([]);
+  },
+  PATIENCE_MS,
 );
 
 const PAGES = [
