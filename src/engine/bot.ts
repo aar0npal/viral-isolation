@@ -11,6 +11,7 @@ import {
   getPlayer,
   isActive,
   isSurvivor,
+  itemTargets,
   legalSteps,
   mapOf,
   obstacleAt,
@@ -58,7 +59,7 @@ function furthestPush(state: GameState): NodeId {
   return pushTargets(state).reduce((best, node) => (safety(node) > safety(best) ? node : best));
 }
 
-const KEEP_ORDER: ItemId[] = ["trap", "swapper", "food", "adrenaline", "summoner", "pan", "bat", "cure"];
+const KEEP_ORDER: ItemId[] = ["trap", "food", "swapper", "adrenaline", "summoner", "pan", "bat", "cure"];
 const worstItem = (me: Survivor) => KEEP_ORDER.find((item) => me.items.includes(item))!;
 
 function nearestPrey(state: GameState, from: NodeId, travel: Travel): number {
@@ -101,8 +102,55 @@ function rescueGoal(state: GameState, me: Survivor): NodeId | null {
   const patient = patientOf(state, me);
   if (!patient) return null;
   if (me.items.includes("cure")) return patient.pos;
+  // One keycard frees everybody. While somebody else can look for a cure, whoever holds it opens the gate.
+  if (me.keycards > 0 && !state.gateOpen && healthyFriends(state, me).length > 0) return null;
   // A bot would understand. A person would have to watch everybody leave.
   return patient.bot ? null : nearestTo(me.pos, unsearched(state, me));
+}
+
+/* ---------- The way out ---------- */
+
+/** Steps to the exit within reach of one roll, more or less. */
+const NEAR_EXIT = 7;
+/** A card is worth playing when it saves at least a whole roll. */
+const WORTH_A_CARD = 7;
+
+const healthyFriends = (state: GameState, me: Survivor) =>
+  survivors(state).filter((s) => s.id !== me.id && isActive(s) && !s.infected);
+
+const toExit = (state: GameState, { pos }: Player) => distance(pos, mapOf(state).exit, SURVIVOR_TRAVEL);
+
+/** People first, then whoever has the longest way. */
+const mostLost = (state: GameState, others: readonly Survivor[]) =>
+  others.toSorted((a, b) => Number(a.bot) - Number(b.bot) || toExit(state, b) - toExit(state, a))[0];
+
+/** Moves the keycard towards the gate, or friends after it, with a Summoner or a Swapper. */
+function shortenTheWay(state: GameState, me: Survivor): Action | null {
+  const mine = toExit(state, me);
+  const saved = (other: Player) => toExit(state, other) - mine;
+  const holders = healthyFriends(state, me).filter((s) => s.keycards > 0);
+  const open = state.gateOpen || me.keycards > 0;
+
+  if (canUse(state, "summoner") && mine <= NEAR_EXIT) {
+    // Whoever holds the keycard comes here, or else everybody who is still far from an open gate.
+    const wanted = open ? healthyFriends(state, me) : holders;
+    const guests = wanted.filter((s) => itemTargets(state, "summoner").includes(s) && saved(s) >= WORTH_A_CARD);
+    const guest = mostLost(state, guests);
+    if (guest) return { type: "use", item: "summoner", target: guest.id };
+  }
+  if (canUse(state, "swapper")) {
+    const spots = itemTargets(state, "swapper");
+    if (open) {
+      // Once the gate stands open, only the Viral deserves the longer way.
+      const near = spots.filter((other) => -saved(other) >= WORTH_A_CARD && (!state.gateOpen || !isSurvivor(other)));
+      const best = near.toSorted((a, b) => toExit(state, a) - toExit(state, b))[0];
+      if (best) return { type: "use", item: "swapper", target: best.id };
+    } else if (mine <= NEAR_EXIT) {
+      const holder = holders.find((s) => spots.includes(s) && saved(s) >= WORTH_A_CARD);
+      if (holder) return { type: "use", item: "swapper", target: holder.id };
+    }
+  }
+  return null;
 }
 
 /* ---------- Before rolling ---------- */
@@ -118,9 +166,14 @@ function prepareSurvivor(state: GameState, me: Survivor): Action {
   if (patient && me.items.includes("cure") && canUse(state, "summoner")) {
     return { type: "use", item: "summoner", target: patient.id };
   }
+  // Nobody runs for the gate past a friend they can save.
+  const shortcut = rescueGoal(state, me) ? null : shortenTheWay(state, me);
+  if (shortcut) return shortcut;
   if (threat <= 6 && canUse(state, "trap")) return { type: "use", item: "trap" };
-  if ((threat <= 7 || goal > 8) && canUse(state, "adrenaline")) return { type: "use", item: "adrenaline" };
-  if ((threat <= 9 || goal > 10) && canUse(state, "food")) return { type: "use", item: "food" };
+  // With a cure or a keycard in hand, every step counts for more than one person.
+  const urgent = goal > 6 && (me.keycards > 0 || (patient !== null && me.items.includes("cure")));
+  if ((threat <= 7 || goal > 8 || urgent) && canUse(state, "adrenaline")) return { type: "use", item: "adrenaline" };
+  if ((threat <= 9 || goal > 10 || urgent) && canUse(state, "food")) return { type: "use", item: "food" };
   return { type: "roll" };
 }
 
@@ -158,6 +211,9 @@ function survivorGoal(state: GameState, me: Survivor): NodeId {
   }
   return nearestTo(me.pos, unsearched(state, me)) ?? mapOf(state).exit;
 }
+
+/** The place a survivor should head for, going by what they know. */
+export const goalOf = (state: GameState, me: Survivor) => survivorGoal(inTheDark(state, me.id), me);
 
 /** Scores standing on `node`. Higher is better. */
 type Judge = (node: NodeId, isFinal: boolean) => number;
@@ -214,15 +270,16 @@ function move(state: GameState, me: Player, level: BotLevel): Action {
   if (isSurvivor(me)) {
     const patient = cureChoice(state);
     if (patient) return { type: "cure", target: patient.id };
-    // An infected survivor hands cures to someone who can still use them.
-    const helper = me.infected && me.items.includes("cure") && companions(state).find((s) => !s.infected);
-    if (helper) return { type: "give", target: helper.id, what: "cure" };
+    // An infected survivor hands cures and keycards to someone who can still use them.
+    const helper = me.infected && companions(state).find((s) => !s.infected);
+    if (helper && me.items.includes("cure")) return { type: "give", target: helper.id, what: "cure" };
+    if (helper && me.keycards > 0 && !state.gateOpen) return { type: "give", target: helper.id, what: "keycard" };
   }
 
   const options = legalSteps(state);
   if (options.length === 0) return { type: "end" };
-  const caring = isSurvivor(me) && rescueGoal(state, me) !== null;
-  if (level === "relaxed" && !caring && !inDanger(state, me)) {
+  const devoted = isSurvivor(me) && (rescueGoal(state, me) !== null || (me.keycards > 0 && !state.gateOpen));
+  if (level === "relaxed" && !devoted && !inDanger(state, me)) {
     // Taken from the dice seed instead of a new roll, so a replayed game makes the same mistakes.
     const whim = (state.rng ^ (state.phase.steps * 0x9e3779b1)) >>> 0;
     if (whim % 100 < 45) return { type: "step", to: options[whim % options.length]!.to };

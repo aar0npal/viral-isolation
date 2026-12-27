@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { GameState, Survivor, Viral } from "./index";
+import type { GameState, ItemId, Survivor, Viral } from "./index";
 import { applyAction, BOT_LEVELS, chooseAction, createGame, legalSteps } from "./index";
 
 interface Setup {
@@ -41,6 +41,7 @@ function finish(state: GameState, level: (typeof BOT_LEVELS)[number]): GameState
   return next;
 }
 
+const items = (item: ItemId) => ({ items: [item] });
 const you = (state: GameState) => state.players.you as Survivor;
 
 describe.each(BOT_LEVELS)("a %s bot and an infected person", (level) => {
@@ -65,7 +66,8 @@ describe.each(BOT_LEVELS)("a %s bot and an infected person", (level) => {
   });
 
   test("looks for a cure instead of leaving", () => {
-    const state = setup({ steps: 6 });
+    // Nobody else can: the other one is infected too.
+    const state = setup({ other: { infected: true }, steps: 6 });
     expect(chooseAction(state, "helper", level)).not.toEqual({ type: "step", to: "exit" });
   });
 
@@ -82,5 +84,56 @@ describe.each(BOT_LEVELS)("a %s bot and an infected person", (level) => {
   test("helps a person before another bot", () => {
     const state = setup({ helper: { items: ["cure"] }, you: { pos: "w9" }, other: { pos: "w9", infected: true } });
     expect(chooseAction(state, "helper", level)).toEqual({ type: "cure", target: "you" });
+  });
+});
+
+describe.each(BOT_LEVELS)("a %s bot and the only keycard", (level) => {
+  const healthy = { infected: false };
+
+  test("opens the gate while a healthy friend can look for the cure", () => {
+    for (let rng = 1; rng <= 20; rng++) {
+      const next = finish({ ...setup({ steps: 6 }), rng }, level);
+      expect((next.players.helper as Survivor).escaped).toBe(true);
+      expect(next.gateOpen).toBe(true);
+    }
+  });
+
+  test("summons whoever holds it when standing near the exit", () => {
+    const state = setup({
+      helper: { ...items("summoner"), keycards: 0 },
+      you: healthy,
+      other: { keycards: 1 },
+    });
+    expect(chooseAction(state, "helper", level)).toEqual({ type: "use", item: "summoner", target: "other" });
+  });
+
+  test("calls a far friend to the gate before opening it", () => {
+    const state = setup({ helper: items("summoner"), you: healthy });
+    expect(chooseAction(state, "helper", level)).toEqual({ type: "use", item: "summoner", target: "other" });
+  });
+
+  test("trades places with a friend who is near the exit", () => {
+    const state = setup({ helper: { ...items("swapper"), pos: "t9" }, you: { ...healthy, pos: "w9" } });
+    expect(chooseAction(state, "helper", level)).toEqual({ type: "use", item: "swapper", target: "you" });
+  });
+
+  test("trades its place near the exit to whoever holds it", () => {
+    const state = setup({
+      helper: { ...items("swapper"), keycards: 0 },
+      you: healthy,
+      other: { keycards: 1 },
+    });
+    expect(chooseAction(state, "helper", level)).toEqual({ type: "use", item: "swapper", target: "other" });
+  });
+
+  test("keeps the Swapper off its friends once the gate is open", () => {
+    const state = setup({ helper: { ...items("swapper"), pos: "t9" }, you: { ...healthy, pos: "w9" } });
+    state.gateOpen = true;
+    expect(chooseAction(state, "helper", level)).not.toMatchObject({ item: "swapper", target: "you" });
+  });
+
+  test("hands it over once infected", () => {
+    const state = setup({ helper: { infected: true }, you: { ...healthy, pos: "w9" }, steps: 6 });
+    expect(chooseAction(state, "helper", level)).toEqual({ type: "give", target: "you", what: "keycard" });
   });
 });
