@@ -8,6 +8,7 @@ type Moment =
   | "empty"
   | "bitten"
   | "cured"
+  | "summon"
   | "block"
   | "escape"
   | "mutate"
@@ -21,11 +22,21 @@ const SURVIVOR_LINES: Record<Exclude<Moment, "mutate">, readonly string[]> = {
   empty: ["Empty.", "Somebody was here before.", "Nothing. Of course."],
   bitten: ["It got me!", "No, no, no.", "I feel cold."],
   cured: ["I can breathe again.", "I owe you one."],
+  summon: ["To me, {name}!", "I have you, {name}!", "Over here, {name}!"],
   block: ["Get back!", "Not today!", "Take that!"],
   escape: ["I am out!", "Do not look back!"],
   stuck: ["My leg!", "I am stuck!", "Watch your step!"],
   cramps: ["Cramp. Give me a minute.", "My calf!"],
 };
+
+/** What a bot says on its way while a friend is infected. */
+const CARING_LINES = [
+  "Hold on, {name}. I am coming.",
+  "Nobody leaves without {name}.",
+  "Stay with me, {name}.",
+  "There has to be a cure here.",
+  "I will not run. Not without {name}.",
+];
 
 const VIRAL_LINES: Partial<Record<Moment, readonly string[]>> = {
   roll: ["Hhhrr…", "Sniff… sniff…", "Fresh…", "Close…"],
@@ -34,7 +45,7 @@ const VIRAL_LINES: Partial<Record<Moment, readonly string[]>> = {
 };
 
 /** Who spoke, and at which moment. Most entries pass in silence. */
-function momentOf(entry: LogEntry): { who: PlayerId; moment: Moment } | null {
+function momentOf(entry: LogEntry): { who: PlayerId; moment: Moment; to?: PlayerId } | null {
   switch (entry.type) {
     case "roll":
       // Speaking on every roll would be noise.
@@ -45,7 +56,9 @@ function momentOf(entry: LogEntry): { who: PlayerId; moment: Moment } | null {
         moment: entry.found === "keycard" ? "key" : entry.found === "item" ? "item" : "empty",
       };
     case "item":
-      return entry.item === "cure" && entry.target ? { who: entry.target, moment: "cured" } : null;
+      if (!entry.target) return null;
+      if (entry.item === "summoner") return { who: entry.player, moment: "summon", to: entry.target };
+      return entry.item === "cure" ? { who: entry.target, moment: "cured" } : null;
     case "block":
       return { who: entry.player, moment: "block" };
     case "infect":
@@ -82,13 +95,25 @@ export function witnessFor(entry: LogEntry, view: Pick<GameView, "players" | "or
   return { who, text: lines[entry.id % lines.length]!.replace("{name}", view.players[entry.player]!.name) };
 }
 
+/** The infected friend a healthy bot worries about. People come before other bots. */
+function worryOf(who: Player, players: GameView["players"]): Player | undefined {
+  if (!who.bot || !isSurvivor(who) || who.infected) return undefined;
+  const sick = Object.values(players).filter((other) => isSurvivor(other) && isActive(other) && other.infected);
+  return sick.find((other) => !other.bot) ?? sick[0];
+}
+
 /** The same entry always gives the same line, so every screen in a game reads the same. */
 export function lineFor(entry: LogEntry, view: Pick<GameView, "players">): { who: Player; text: string } | null {
   const found = momentOf(entry);
   const who = found && view.players[found.who];
   if (!who) return null;
+  const { moment } = found;
+  const worry = moment === "roll" ? worryOf(who, view.players) : undefined;
   // The infected only growl.
-  const undead = !isSurvivor(who) || (who.infected && found.moment !== "bitten");
-  const lines = undead ? VIRAL_LINES[found.moment] : found.moment !== "mutate" && SURVIVOR_LINES[found.moment];
-  return lines ? { who, text: lines[entry.id % lines.length]! } : null;
+  const undead = !isSurvivor(who) || (who.infected && moment !== "bitten");
+  const own = undead ? VIRAL_LINES[moment] : moment !== "mutate" && SURVIVOR_LINES[moment];
+  const lines = worry ? CARING_LINES : own;
+  if (!lines) return null;
+  const named = worry ?? (found.to ? view.players[found.to] : undefined);
+  return { who, text: lines[entry.id % lines.length]!.replace("{name}", named?.name ?? "") };
 }

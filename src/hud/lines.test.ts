@@ -46,3 +46,19 @@ test("a healthy friend calls out, never the one it happened to", () => {
   (sick.players.b as Survivor).infected = true;
   expect(witnessFor(bite, sick)).toBeNull();
 });
+
+test("a bot worries about an infected friend, and about people first", () => {
+  const roll = entry({ type: "roll", player: "a", dice: [1], steps: 1 });
+  const sick = structuredClone(state);
+  (sick.players.b as Survivor).infected = true;
+  expect(lineFor(roll, sick)!.text).not.toBe(lineFor(roll, state)!.text);
+  expect(lineFor(roll, sick)!.text).toContain("B");
+  sick.players.a!.bot = false;
+  expect(lineFor(roll, sick)!.text).toBe(lineFor(roll, state)!.text);
+});
+
+test("whoever plays the Summoner calls the other by name", () => {
+  const line = lineFor(entry({ type: "item", item: "summoner", player: "a", target: "b" }), state);
+  expect(line?.who.id).toBe("a");
+  expect(line?.text).toContain("B");
+});

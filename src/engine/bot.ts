@@ -37,7 +37,7 @@ const distance = (from: NodeId, goal: NodeId, travel: Travel) => distancesTo(goa
 export const BOT_LEVELS = ["relaxed", "sharp", "ruthless"] as const;
 export type BotLevel = (typeof BOT_LEVELS)[number];
 
-/** Picks a move using only what this player could see at a real table. Relaxed bots wander off now and then. Ruthless ones weigh the odds. */
+/** Picks a move using only what this player could see at a real table. Relaxed bots wander off now and then. Ruthless ones weigh the odds. None of them leaves a friend behind lightly. */
 export function chooseAction(state: GameState, id: PlayerId, level: BotLevel = "sharp"): Action {
   return choose(inTheDark(state, id), id, level);
 }
@@ -58,7 +58,7 @@ function furthestPush(state: GameState): NodeId {
   return pushTargets(state).reduce((best, node) => (safety(node) > safety(best) ? node : best));
 }
 
-const KEEP_ORDER: ItemId[] = ["trap", "swapper", "summoner", "food", "adrenaline", "pan", "bat", "cure"];
+const KEEP_ORDER: ItemId[] = ["trap", "swapper", "food", "adrenaline", "summoner", "pan", "bat", "cure"];
 const worstItem = (me: Survivor) => KEEP_ORDER.find((item) => me.items.includes(item))!;
 
 function nearestPrey(state: GameState, from: NodeId, travel: Travel): number {
@@ -66,18 +66,57 @@ function nearestPrey(state: GameState, from: NodeId, travel: Travel): number {
   return Math.min(FAR, ...prey.map((s) => distance(from, s.pos, travel)));
 }
 
+/* ---------- Helping friends ---------- */
+
+const nearestTo = (from: NodeId, nodes: readonly NodeId[]): NodeId | null =>
+  nodes.reduce<NodeId | null>((best, node) => {
+    if (!best) return node;
+    return distance(from, node, SURVIVOR_TRAVEL) < distance(from, best, SURVIVOR_TRAVEL) ? node : best;
+  }, null);
+
+const closestTo = (me: Survivor, others: readonly Survivor[]): Survivor | null => {
+  const spots = others.map((s) => s.pos);
+  return others.find((s) => s.pos === nearestTo(me.pos, spots)) ?? null;
+};
+
+/** The infected friend to help first: people before bots, then whoever is closest. */
+function patientOf(state: GameState, me: Survivor): Survivor | null {
+  if (me.infected) return null;
+  const sick = survivors(state).filter((s) => s.id !== me.id && s.infected && isActive(s));
+  const people = sick.filter((s) => !s.bot);
+  return closestTo(me, people.length > 0 ? people : sick);
+}
+
+const cureChoice = (state: GameState) => {
+  const here = cureTargets(state);
+  return here.find((s) => !s.bot) ?? here[0];
+};
+
+/** Houses this survivor has not searched. */
+const unsearched = (state: GameState, me: Survivor) =>
+  state.houses.flatMap((_, i) => (me.visited.includes(i + 1) ? [] : [houseNode(mapOf(state).id, i + 1).id]));
+
+/** Where to go for an infected friend: to them with a cure, or to the next house to look for one. */
+function rescueGoal(state: GameState, me: Survivor): NodeId | null {
+  const patient = patientOf(state, me);
+  if (!patient) return null;
+  if (me.items.includes("cure")) return patient.pos;
+  // A bot would understand. A person would have to watch everybody leave.
+  return patient.bot ? null : nearestTo(me.pos, unsearched(state, me));
+}
+
 /* ---------- Before rolling ---------- */
 
 function prepareSurvivor(state: GameState, me: Survivor): Action {
-  const patient = cureTargets(state)[0];
-  if (patient) return { type: "cure", target: patient.id };
+  const here = cureChoice(state);
+  if (here) return { type: "cure", target: here.id };
+  const patient = patientOf(state, me);
 
   const threat = distance(viral(state).pos, me.pos, viralTravel(viral(state)));
   const goal = distance(me.pos, survivorGoal(state, me), SURVIVOR_TRAVEL);
-  const sick = survivors(state).find((s) => s.id !== me.id && s.infected && isActive(s));
 
-  if (sick && me.items.includes("cure") && canUse(state, "summoner")) {
-    return { type: "use", item: "summoner", target: sick.id };
+  if (patient && me.items.includes("cure") && canUse(state, "summoner")) {
+    return { type: "use", item: "summoner", target: patient.id };
   }
   if (threat <= 6 && canUse(state, "trap")) return { type: "use", item: "trap" };
   if ((threat <= 7 || goal > 8) && canUse(state, "adrenaline")) return { type: "use", item: "adrenaline" };
@@ -106,24 +145,18 @@ function prepareViral(state: GameState, me: Viral): Action {
 /* ---------- Moving ---------- */
 
 function survivorGoal(state: GameState, me: Survivor): NodeId {
-  const others = survivors(state).filter((s) => s.id !== me.id && isActive(s));
-  const nearest = (nodes: NodeId[]) =>
-    nodes.reduce<NodeId | null>((best, node) => {
-      if (!best) return node;
-      return distance(me.pos, node, SURVIVOR_TRAVEL) < distance(me.pos, best, SURVIVOR_TRAVEL) ? node : best;
-    }, null);
-
-  const home = (house: number) => houseNode(mapOf(state).id, house).id;
-  if (me.infected) return nearest(others.filter((s) => !s.infected).map((s) => s.pos)) ?? me.pos;
-  if (me.keycards > 0 || state.gateOpen) return mapOf(state).exit;
-  if (me.items.includes("cure")) {
-    const sick = nearest(others.filter((s) => s.infected).map((s) => s.pos));
-    if (sick && distance(me.pos, sick, SURVIVOR_TRAVEL) <= 12) return sick;
+  if (me.infected) {
+    const healthy = survivors(state).filter((s) => s.id !== me.id && isActive(s) && !s.infected);
+    return closestTo(me, healthy)?.pos ?? me.pos;
   }
+  const rescue = rescueGoal(state, me);
+  if (rescue && (me.items.includes("cure") || me.keycards > 0 || state.gateOpen)) return rescue;
+  if (me.keycards > 0 || state.gateOpen) return mapOf(state).exit;
   // The announcement is public, so bots remember it too.
-  if (state.announced && !me.visited.includes(me.keycardHouse)) return home(me.keycardHouse);
-  const unvisited = state.houses.flatMap((_, i) => (me.visited.includes(i + 1) ? [] : [home(i + 1)]));
-  return nearest(unvisited) ?? mapOf(state).exit;
+  if (state.announced && !me.visited.includes(me.keycardHouse)) {
+    return houseNode(mapOf(state).id, me.keycardHouse).id;
+  }
+  return nearestTo(me.pos, unsearched(state, me)) ?? mapOf(state).exit;
 }
 
 /** Scores standing on `node`. Higher is better. */
@@ -131,12 +164,15 @@ type Judge = (node: NodeId, isFinal: boolean) => number;
 
 function judgeSurvivor(state: GameState, me: Survivor, ruthless: boolean): Judge {
   const goal = survivorGoal(state, me);
+  const patient = me.items.includes("cure") ? patientOf(state, me) : null;
+  const staying = rescueGoal(state, me) !== null;
   const hunter = viral(state);
   const travel = viralTravel(hunter);
   return (node, isFinal) => {
-    if (isExit(node)) return 1000;
+    if (isExit(node)) return staying ? -200 : 1000;
     if (me.infected) return isFinal ? -distance(node, goal, SURVIVOR_TRAVEL) : 0;
-    let score = 0;
+    // Curing takes no steps, so walking past them is enough.
+    let score = node === patient?.pos ? 150 : 0;
     if (node === hunter.pos && canBite(state, me)) score -= weaponsOf(me).length > 0 ? 30 : 400;
     if (obstacleAt(state, node)?.kind === "vomit") score -= 400;
     if (!isFinal) return score;
@@ -176,7 +212,7 @@ const inDanger = (state: GameState, me: Player) =>
 function move(state: GameState, me: Player, level: BotLevel): Action {
   if (state.phase.kind !== "moving") return { type: "end" };
   if (isSurvivor(me)) {
-    const patient = cureTargets(state)[0];
+    const patient = cureChoice(state);
     if (patient) return { type: "cure", target: patient.id };
     // An infected survivor hands cures to someone who can still use them.
     const helper = me.infected && me.items.includes("cure") && companions(state).find((s) => !s.infected);
@@ -185,7 +221,8 @@ function move(state: GameState, me: Player, level: BotLevel): Action {
 
   const options = legalSteps(state);
   if (options.length === 0) return { type: "end" };
-  if (level === "relaxed" && !inDanger(state, me)) {
+  const caring = isSurvivor(me) && rescueGoal(state, me) !== null;
+  if (level === "relaxed" && !caring && !inDanger(state, me)) {
     // Taken from the dice seed instead of a new roll, so a replayed game makes the same mistakes.
     const whim = (state.rng ^ (state.phase.steps * 0x9e3779b1)) >>> 0;
     if (whim % 100 < 45) return { type: "step", to: options[whim % options.length]!.to };
