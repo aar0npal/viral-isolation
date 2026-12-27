@@ -3,7 +3,7 @@ import { Quaternion, Vector3 } from "three";
 import { MAPS } from "../../board/board";
 import { DECKS } from "../footing";
 import { heightAt, SEA } from "./island";
-import { LAP, onTrack, TRACK_LENGTH, wayAt } from "./lines";
+import { LAP, onTrack, TRACK_LENGTH, trainAt, wayAt } from "./lines";
 import { parkClearance } from "./park";
 
 const { nodes } = MAPS.pier;
@@ -40,4 +40,11 @@ test("a train only moves forward, and comes round once a lap", () => {
     before = way;
   }
   expect(wayAt(LAP + 1)).toBeCloseTo(wayAt(1), 1);
+});
+
+test("the empty train never jumps, and stands still at the station", () => {
+  const gap = (a: number, b: number) => Math.min(Math.abs(a - b), TRACK_LENGTH - Math.abs(a - b));
+  for (let time = 0; time < LAP + 12; time += 0.05) expect(gap(trainAt(time + 0.05), trainAt(time))).toBeLessThan(1);
+  expect(gap(trainAt(LAP + 3), 0)).toBeLessThan(0.05);
+  expect(trainAt(LAP + 5)).toBe(trainAt(LAP + 3));
 });

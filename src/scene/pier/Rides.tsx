@@ -8,6 +8,7 @@ import { toWorld } from "../../board/board";
 import { Copies } from "../Copies";
 import { model } from "../kit";
 import { once } from "../once";
+import { plate } from "../signs";
 import { Inked } from "../toon";
 import { Bulbs, ringed } from "./Bulbs";
 import { LAKE, onGround } from "./island";
@@ -22,15 +23,19 @@ import {
   LAMP_HEIGHT,
   PIRATE,
 } from "./models";
-import { CAROUSEL_AT, FERRY_AT, LIGHTHOUSE, PIRATE_AT, TEACUPS_AT } from "./park";
-import { CABIN_DROP, onTrack, wayAt, WHEEL } from "./lines";
+import { CAROUSEL_AT, FERRY_AT, LIGHTHOUSE, PIRATE_AT, SIGN_HEIGHT, SIGNS, TEACUPS_AT } from "./park";
+import { CABIN_DROP, onTrack, trainAt, WHEEL } from "./lines";
 import { car, swan, TEAL, wheelCabin } from "./vehicles";
 
 const FULL = Math.PI * 2;
+const SIGN_SIZE = 0.62;
 
 /** The rides that never stop. Nobody has sat in them for years. */
 export const Rides = () => (
   <>
+    {SIGNS.map(({ text, at }) => (
+      <SignPlate key={at.join()} text={text} at={at} />
+    ))}
     <Wheel />
     <Train />
     <Carousel />
@@ -41,6 +46,16 @@ export const Rides = () => (
     <Ferry />
   </>
 );
+
+/** Turns to whoever looks, but hides behind things like any other board. */
+function SignPlate({ text, at: [x, y, z] }: (typeof SIGNS)[number]) {
+  const { map, aspect } = plate(text, { fill: "#e2d940", ink: "#050407" });
+  return (
+    <sprite position={[x, y + SIGN_HEIGHT, z]} scale={[SIGN_SIZE * aspect, SIGN_SIZE, 1]} raycast={() => null}>
+      <spriteMaterial map={map} alphaTest={0.5} />
+    </sprite>
+  );
+}
 
 /** Moves a group by hand on every frame. */
 function Moving({ move, children }: { move: (group: Group, time: number) => void; children: ReactNode }) {
@@ -95,9 +110,9 @@ const onRails = (vehicle: Object3D, way: number) => {
   vehicle.quaternion.copy(seat);
 };
 
-/** An empty train that goes round and round. */
+/** An empty train that stops at the upper station, in case somebody dares. */
 const Train = () => (
-  <Copies geometry={buildCar()} count={CARS} place={(vehicle, i, time) => onRails(vehicle, wayAt(time) - i * 0.86)} />
+  <Copies geometry={buildCar()} count={CARS} place={(vehicle, i, time) => onRails(vehicle, trainAt(time) - i * 0.86)} />
 );
 
 const buildHorse = once(() => model(horse));

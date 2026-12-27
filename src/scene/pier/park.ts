@@ -129,6 +129,32 @@ const LAMPS: readonly (readonly [x: number, y: number])[][] = [
 /** Where the wires hang. */
 const lampTop = ([x, y]: readonly [number, number]): Triple => onGround(x, y, 2.05);
 
+/** What a ride is called, next to where people get in. */
+const SIGN_SPOTS = [
+  ["Coaster: get in", 452, 380],
+  ["Coaster: way out", 356, 1356],
+  ["Big wheel", 1112, 566],
+  ["Swan boat", 300, 1040],
+  ["Swan boat", 738, 1180],
+] as const;
+export const SIGNS = SIGN_SPOTS.map(([text, x, y]) => ({ text, at: onGround(x, y) }));
+export const SIGN_HEIGHT = 1.25;
+
+/** Where the empty train waits, in board pixels. */
+const STATION = [334, 392] as const;
+
+/** A striped roof over the train, and a platform to step on from. */
+function station(kit: Kit) {
+  const [x, y, z] = onGround(STATION[0], STATION[1]);
+  kit.group({ at: [x, y, z] }, () => {
+    kit.box(1.3, 0.16, 0.5, props.PALETTE.woodDark, { at: [0, 0.06, 0.5] });
+    // At the back only, where nobody walks.
+    for (const side of [-0.7, 0.7]) kit.beam([side, -0.1, -0.55], [side, 1.66, -0.3], 0.055, NIGHT, 5);
+    kit.stripes(0, 1.1, 0.45, [RED, CREAM], { at: [0, 1.85, 0.05], size: [1, 1, 0.75] });
+    kit.ball(0.1, GOLD, { at: [0, 2.14, 0.05] });
+  });
+}
+
 /** Rails, ties and legs of the coaster. */
 function track(kit: Kit) {
   const spot = new Vector3();
@@ -238,6 +264,8 @@ export const buildRides = once(() =>
   model((kit) => {
     track(kit);
     chute(kit);
+    station(kit);
+    for (const { at } of SIGNS) kit.beam(at, [at[0], at[1] + SIGN_HEIGHT - 0.2, at[2]], 0.045, NIGHT, 5);
     put(kit, models.helterSkelter, onGround(TOWER.x, TOWER.y));
     const { x, z } = WHEEL.hub;
     put(kit, models.wheelStand, [x, 0.3, z]);
@@ -282,7 +310,11 @@ export const buildBulbs = once((): Triple[] => {
 
 /** Distance from each decoration to its nearest node, in board pixels. */
 export const parkClearance = () =>
-  [...SCENERY.map(([, x, y]) => [x, y] as const), ...LAMPS.flat()].map(([x, y]) => ({
+  [
+    ...SCENERY.map(([, x, y]) => [x, y] as const),
+    ...SIGN_SPOTS.map(([, x, y]) => [x, y] as const),
+    ...LAMPS.flat(),
+  ].map(([x, y]) => ({
     x,
     y,
     away: Math.min(...MAPS.pier.nodes.map((node) => Math.hypot(node.x - x, node.y - y))),

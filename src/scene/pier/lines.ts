@@ -173,6 +173,20 @@ export function wayAt(seconds: number) {
   return ((low + share) / TICKS) * TRACK_LENGTH;
 }
 
+/** Seconds a train waits at the upper station, so people see that they may get in. */
+const BOARDING = 5;
+const BRAKING = 2;
+
+/** How far along the track the empty train is. It rolls out, comes round, brakes and waits. */
+export function trainAt(seconds: number) {
+  const now = seconds % (LAP + BRAKING + BOARDING);
+  const half = BRAKING / 2;
+  if (now < BRAKING) return wayAt((now / BRAKING) ** 2 * half);
+  if (now < LAP) return wayAt(now - half);
+  const slowing = Math.min(1, (now - LAP) / BRAKING);
+  return wayAt(LAP - (1 - slowing) ** 2 * half);
+}
+
 const ARRIVAL = (() => {
   const goal = at(LOWER[0], LOWER[1], LOWER[2]);
   const spot = new Vector3();
