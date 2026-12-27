@@ -17,7 +17,18 @@ if (!address) {
 }
 
 console.log("Building the game…");
-await $`bun run build`.quiet();
+const build = await $`bun run build`.quiet().nothrow();
+if (build.exitCode !== 0) {
+  console.error(
+    build.stderr
+      .toString()
+      .trim()
+      .split("\n")
+      .find((line) => line.startsWith("Error:")) ?? "",
+  );
+  console.error("Could not build the game. Run `bun install` while you are online, then try again.");
+  process.exit(1);
+}
 const server = Bun.spawn(
   [process.execPath, "x", "vite", "preview", "--host", "0.0.0.0", "--port", String(PORT), "--strictPort"],
   { stdout: "ignore", stderr: "inherit" },
