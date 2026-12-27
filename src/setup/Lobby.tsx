@@ -25,6 +25,8 @@ interface LobbyProps {
   session: OnlineSession;
   lobby: LobbyState;
   me: string;
+  /** Set for a table without a server: how the host lets others in, or null for guests. */
+  onInvite?: (() => void) | null | undefined;
   onLeave: () => void;
 }
 
@@ -36,7 +38,7 @@ function missing({ seats }: LobbyState): string | null {
 }
 
 /** Everybody dresses up and picks a side. The host sets the rules and starts. */
-export function Lobby({ session, lobby, me, onLeave }: LobbyProps) {
+export function Lobby({ session, lobby, me, onInvite, onLeave }: LobbyProps) {
   useTitle(`Room ${lobby.code}`);
   const { notice } = useSnapshot(session);
   const seat = lobby.seats.find((other) => other.id === me);
@@ -56,7 +58,7 @@ export function Lobby({ session, lobby, me, onLeave }: LobbyProps) {
       </Showcase>
 
       <div className="bg-night grid auto-rows-max content-end gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 wide:[align-content:safe_center] wide:gap-4 wide:overflow-y-auto short:max-h-dvh short:content-start short:overflow-y-auto">
-        <Invitation code={lobby.code} />
+        {onInvite === undefined ? <Invitation code={lobby.code} /> : <Doorstep onInvite={onInvite} />}
         <ul className="grid gap-1.5" aria-label="Players">
           {lobby.seats.map((other) => (
             <SeatRow
@@ -99,7 +101,9 @@ export function Lobby({ session, lobby, me, onLeave }: LobbyProps) {
             {people < lobby.seats.length && (
               <BotLevels level={lobby.level} onChange={(level) => session.setTable({ level })} />
             )}
-            <Check label="Anybody may join" value={lobby.open} onChange={(open) => session.setTable({ open })} />
+            {onInvite === undefined && (
+              <Check label="Anybody may join" value={lobby.open} onChange={(open) => session.setTable({ open })} />
+            )}
             {people > 1 && <TimeLimits limit={lobby.limit} onChange={(limit) => session.setTable({ limit })} />}
             <MapChoice
               map={lobby.rules.map ?? "village"}
@@ -163,6 +167,17 @@ function Invitation({ code }: { code: string }) {
     </div>
   );
 }
+
+/** At a table without a server, everybody comes in past the host. */
+const Doorstep = ({ onInvite }: { onInvite: (() => void) | null }) =>
+  onInvite ? (
+    <Button variant="primary" className="min-h-14 text-2xl" onClick={onInvite}>
+      <Icon name="qr" />
+      Let somebody in
+    </Button>
+  ) : (
+    <p className="text-bone/75 text-lg leading-tight">Keep this page open. The host's phone runs the game.</p>
+  );
 
 interface SeatRowProps {
   seat: LobbySeat;

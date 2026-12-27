@@ -56,7 +56,18 @@ test(
   2 * PATIENCE_MS,
 );
 
-const PAGES = ["/new", "/daily", "/story", "/online", "/games", "/companion", "/rules", "/print", "/no-such-page"];
+const PAGES = [
+  "/new",
+  "/daily",
+  "/story",
+  "/online",
+  "/near",
+  "/games",
+  "/companion",
+  "/rules",
+  "/print",
+  "/no-such-page",
+];
 test.each(PAGES)(
   "%s opens and fits a phone",
   async (path) => {

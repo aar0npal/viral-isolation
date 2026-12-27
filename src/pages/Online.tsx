@@ -44,7 +44,7 @@ export default function Online() {
 
   return (
     <main className="mx-auto grid max-w-3xl content-start gap-6 px-4 py-6">
-      <PageHeader title="Play online" />
+      <PageHeader title="Play together" />
       <p className="max-w-prose text-xl">
         One of you opens a room and sends the code around. Everybody plays on their own screen, and bots take the empty
         seats.
@@ -101,6 +101,17 @@ export default function Online() {
           </Button>
         </form>
       </div>
+      <Link
+        to="/near"
+        className={`animate-slide bg-slate shadow-ink hover:bg-[#3a3648] flex items-center gap-4 rounded-lg border-2 border-black p-5 [animation-delay:140ms] ${navigator.onLine ? "" : "order-first"}`}
+      >
+        <Icon name="offline" className="text-gate size-8 shrink-0" />
+        <span className="grow leading-tight">
+          <strong className="block text-2xl">Play without internet</strong>
+          <span className="text-bone/75">In the same room. One phone runs the game for the others.</span>
+        </span>
+        <Icon name="chevron" />
+      </Link>
       <OpenTables onJoin={nameless ? null : enter} />
       <p role="alert" className="min-h-7 text-xl text-[#ff8a86]">
         {error}

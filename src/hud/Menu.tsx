@@ -15,6 +15,7 @@ interface MenuProps {
   rules: HouseRules;
   /** Begins the same game again. Null where that is not up to this player. */
   onRestart: (() => void) | null;
+  onInvite: (() => void) | null;
   code?: string | undefined;
   onPhoto: () => void;
   onLeave: () => void;
@@ -22,7 +23,7 @@ interface MenuProps {
 
 const row = "min-h-13 justify-start px-4";
 
-export function Menu({ code, rules, onRestart, onPhoto, onLeave }: MenuProps) {
+export function Menu({ code, rules, onRestart, onInvite, onPhoto, onLeave }: MenuProps) {
   const [open, setOpen] = useState<"menu" | "settings" | "keys" | "rules" | null>(null);
   const [asked, setAsked] = useState(false);
   const house = rulesInForce(rules);
@@ -67,6 +68,18 @@ export function Menu({ code, rules, onRestart, onPhoto, onLeave }: MenuProps) {
               <Icon name="book" />
               Read the rules
             </Button>
+            {onInvite && (
+              <Button
+                className={row}
+                onClick={() => {
+                  close();
+                  onInvite();
+                }}
+              >
+                <Icon name="qr" />
+                Let somebody in
+              </Button>
+            )}
             {onRestart && (
               <Button
                 className={row}

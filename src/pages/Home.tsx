@@ -118,7 +118,7 @@ export default function Home() {
                 style={{ animationDelay: `${140 + rows * 60}ms` }}
               >
                 <Icon name="people" />
-                {room ? `Back to ${room}` : "Play online"}
+                {room ? `Back to ${room}` : "Play together"}
                 {!room && tables > 0 && (
                   <span className="bg-gate animate-stamp ml-auto grid h-7 min-w-7 place-items-center rounded-full border-2 border-black px-1.5 text-lg leading-none font-bold text-black">
                     {tables}

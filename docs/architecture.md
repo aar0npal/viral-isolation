@@ -39,7 +39,7 @@ houses. Components only ever get a `GameView`. A mistake in the interface can lo
 | --------------- | --------------------------------------------- |
 | `LocalSession`  | People at this screen, and bots on a timer    |
 | `ReplaySession` | A finished game, which can jump to any moment |
-| `OnlineSession` | A WebSocket to a room on the server           |
+| `OnlineSession` | A line to a referee: on the server, or near   |
 
 ## The server is a referee
 
@@ -59,8 +59,24 @@ A room sleeps between messages and costs nothing while people think. What a sock
 it is, which log entries it has) lives in its attachment. Everything timed shares the object's one alarm: bot moves,
 the turn clock, the 20 seconds before a bot takes over a lost player's seat, and the clean-up of empty rooms.
 
-The parts without any Cloudflare API (`lobby.ts`, `clock.ts`, `judge.ts`, `preview.ts`) have plain unit tests.
+The table itself is `src/table`: the referee, the lobby and the turn clock. It knows nothing about Cloudflare. `worker/room.ts`
+only hands it WebSockets, storage and alarms. The parts without any Cloudflare API have plain unit tests, and
 `e2e/game.test.ts` plays the whole thing in real browsers.
+
+## The same referee on a phone
+
+People in the same room can play without internet. The host's phone runs the referee (`src/near/table.ts`), and each guest
+has a direct WebRTC line to it. Two browsers must first tell each other where they are. Usually a server passes that on.
+Here two QR codes do: the guest scans the host's invitation, and the host scans the guest's answer. `src/near/signal.ts`
+packs each one into about 140 letters.
+
+- `NearLine` looks like a WebSocket on both ends, so neither the session nor the referee knows the difference.
+- A line that breaks cannot be dialled again. The guest scans once more, and a token in their browser returns the seat.
+- The host's phone holds every secret of the game. That is fine between siblings, but it is why online rooms stay on the
+  server.
+
+`offline.json`, written by a small plugin in `vite.config.ts`, lists every file of the game. The service worker fetches all
+of them soon after the first visit, so the pages for this open without a connection.
 
 ## The village is code
 
@@ -82,14 +98,14 @@ older version or a damaged file, so `readStored` returns `null` for anything tha
 
 ## Where do I put…
 
-| You want to add | Start in                                                                     |
-| --------------- | ---------------------------------------------------------------------------- |
-| A rule          | `src/engine/rules.test.ts`, then `actions.ts` or `turn.ts`                   |
-| An event        | `src/engine/events.ts`; it needs a name, a text, a chance and a sound        |
-| A board         | Its nodes next to `src/board/pier.ts`, its look next to `src/scene/pier`     |
-| A character     | `src/scene/people.ts`, and a portrait in `public/pieces`                     |
-| A hat           | `src/scene/hats.ts`                                                          |
-| A medal         | `src/session/medals.ts`; it reads the finished game, so no counters needed   |
-| A sound         | `src/audio/synth.ts`, with a caption in `captions.ts`                        |
-| A message       | `src/session/protocol.ts`, then `worker/room.ts` and `src/session/online.ts` |
-| A setting       | `src/ui/settings.ts`, with a default so older browsers keep theirs           |
+| You want to add | Start in                                                                           |
+| --------------- | ---------------------------------------------------------------------------------- |
+| A rule          | `src/engine/rules.test.ts`, then `actions.ts` or `turn.ts`                         |
+| An event        | `src/engine/events.ts`; it needs a name, a text, a chance and a sound              |
+| A board         | Its nodes next to `src/board/pier.ts`, its look next to `src/scene/pier`           |
+| A character     | `src/scene/people.ts`, and a portrait in `public/pieces`                           |
+| A hat           | `src/scene/hats.ts`                                                                |
+| A medal         | `src/session/medals.ts`; it reads the finished game, so no counters needed         |
+| A sound         | `src/audio/synth.ts`, with a caption in `captions.ts`                              |
+| A message       | `src/session/protocol.ts`, then `src/table/referee.ts` and `src/session/online.ts` |
+| A setting       | `src/ui/settings.ts`, with a default so older browsers keep theirs                 |

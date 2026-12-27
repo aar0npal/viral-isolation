@@ -27,6 +27,11 @@ export async function openBrowser() {
       await page.goto(base + path);
       return { page, errors };
     },
+    /** From here on there is no server, as on a phone without internet. */
+    async unplug() {
+      server.kill();
+      await server.exited;
+    },
     async close() {
       await browser.close();
       server.kill();

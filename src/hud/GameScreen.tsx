@@ -62,6 +62,8 @@ interface GameScreenProps {
   onAgain: (() => void) | null;
   /** Begins this very game again, before it is over. */
   onRestart?: (() => void) | null;
+  /** Lets others in, where only the host can. */
+  onInvite?: (() => void) | null | undefined;
   onLeave: () => void;
   /** Stands in for the action bar when nobody plays, as in a replay. */
   controls?: ReactNode;
@@ -113,6 +115,7 @@ export function GameScreen({
   onReady,
   onAgain,
   onRestart,
+  onInvite,
   onLeave,
   controls,
   replay,
@@ -266,7 +269,7 @@ export function GameScreen({
       {photo && <PhotoMode camera={camera} film={film} onFilm={setFilm} onClose={() => setPhoto(false)} />}
       <div className={photo ? "hidden" : "contents"}>
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
-          <div className="pointer-events-auto grid gap-2">
+          <div className="pointer-events-auto grid min-w-0 gap-2">
             <TurnBar view={view} shout={shout} away={away} onFocus={inspect} />
             <RoundLine view={view} secret={mustPass} audience={audience} />
             {!inspected && !showLog && loading === "no" && (
@@ -303,6 +306,7 @@ export function GameScreen({
               code={session.code}
               rules={view.rules}
               onRestart={onRestart ?? null}
+              onInvite={onInvite ?? null}
               onPhoto={() => setPhoto(true)}
               onLeave={onLeave}
             />

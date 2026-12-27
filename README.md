@@ -22,7 +22,7 @@ now playable on screen, and the companion is still here for anyone with the real
 ## Ways to play
 
 - **Play now.** Any mix of people and bots on one screen, with or without a connection.
-- **Play online.** Open a room, share its code, link or QR code, and play on your own screens. Latecomers can watch.
+- **Play together.** Open a room, share its code, link or QR code, and play on your own screens. Latecomers can watch.
 - **Story.** Nine chapters with their own rules and three stars each.
 - **Daily game.** The same map, cards and dice for everybody, once a day. The two boards take turns.
 - **I have the board.** The original companion: turn order, houses, events, skill points and results.
@@ -40,8 +40,11 @@ bun run build && bun run e2e   # plays the built game in your Chrome
 
 ### Play at home without internet
 
-One computer hosts, and everybody plays in a browser on the same Wi-Fi. A router without internet is enough, and so is a
-phone's hotspot. Run `bun install` once while you are still online, then:
+**With phones only.** While you still have internet, everybody opens "Play together", then "Play without internet", and
+waits until it says that the phone is ready. Later, one phone opens a table there. For each guest, the two phones scan each
+other's QR code. They only need the same Wi-Fi or hotspot, which may have no internet.
+
+**With a computer.** It hosts, and everybody plays in a browser on the same Wi-Fi. Run `bun install` once while you are still online, then:
 
 ```sh
 bun run lan
@@ -59,6 +62,8 @@ it, allow incoming connections for `node` or `bun` in the computer's firewall.
 | `src/scene`     | The 3D village. Every model is built in code, over the team's own painted board.  |
 | `src/hud`       | Cards, dice, skills, log and results                                              |
 | `src/session`   | A local game, a replay and an online room behind one interface                    |
+| `src/table`     | The referee of a game on several screens, for the server and for a host's phone   |
+| `src/near`      | Direct lines between phones in the same room, set up with QR codes                |
 | `src/audio`     | The team's event sounds, plus effects and ambience synthesized with Web Audio     |
 | `src/companion` | The mode for people with the physical board                                       |
 | `worker`        | The Cloudflare Worker: online rooms, open tables and the count of daily games     |

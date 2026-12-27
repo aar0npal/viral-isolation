@@ -6,6 +6,7 @@ import {
   Companion,
   Daily,
   Games,
+  Near,
   NewGame,
   NotFound,
   Online,
@@ -40,6 +41,7 @@ export function App() {
             <Route path="story" element={<Story />} />
             <Route path="online" element={<Online />} />
             <Route path="room/:code" element={<Room />} />
+            <Route path="near" element={<Near />} />
             <Route path="games" element={<Games />} />
             <Route path="watch" element={<Watch />} />
             <Route path="challenge" element={<Challenge />} />

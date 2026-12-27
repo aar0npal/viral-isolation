@@ -21,6 +21,29 @@ const RETRY_MS = { first: 500, max: 60_000 };
 const PING_EVERY_MS = 25_000;
 const FINAL_CODES: readonly number[] = Object.values(CLOSE);
 
+/** How a session reaches its table, and where it keeps the proof that a seat is its own. */
+export interface Road {
+  /** Null when there is no way back without help from a person. */
+  dial(): WebSocket | null;
+  readonly token: { get(): string | null; set(token: string): void; clear(): void };
+}
+
+/** Over the internet, to a room on the server. The seat belongs to this tab. */
+function roadToServer(code: string): Road {
+  const key = tokenKey(code);
+  return {
+    dial: () => {
+      const { protocol, host } = window.location;
+      return new WebSocket(`${protocol === "https:" ? "wss" : "ws"}://${host}/api/rooms/${code}/ws`);
+    },
+    token: {
+      get: () => sessionStorage.getItem(key),
+      set: (token) => sessionStorage.setItem(key, token),
+      clear: () => sessionStorage.removeItem(key),
+    },
+  };
+}
+
 /** Both clocks may disagree about the hour, so the server says how long, not until when. */
 const ends = (clock: TimeLeft | null) =>
   clock && { who: clock.who, at: clock.left === 0 ? null : Date.now() + clock.left };
@@ -30,6 +53,7 @@ export class OnlineSession implements Session {
   readonly mode = "online";
   readonly code: string;
   #name: string;
+  #road: Road;
   #store = new SnapshotStore();
   #lobby: LobbySnapshot = { lobby: null, me: null, closed: null };
   #lobbyListeners = new Set<() => void>();
@@ -47,8 +71,9 @@ export class OnlineSession implements Session {
   #shouts = 0;
   #done = false;
 
-  constructor(code: string, name: string) {
+  constructor(code: string, name: string, road = roadToServer(code.toUpperCase())) {
     this.code = code.toUpperCase();
+    this.#road = road;
     this.#name = name;
     this.#store.update({ connected: false });
   }
@@ -104,7 +129,7 @@ export class OnlineSession implements Session {
   /** Gives up the seat for good. */
   leave() {
     if (this.#socket?.readyState === WebSocket.OPEN) this.#post({ type: "leave" });
-    sessionStorage.removeItem(tokenKey(this.code));
+    this.#road.token.clear();
     this.close();
   }
 
@@ -123,12 +148,12 @@ export class OnlineSession implements Session {
   }
 
   #connect() {
-    const { protocol, host } = window.location;
-    const socket = new WebSocket(`${protocol === "https:" ? "wss" : "ws"}://${host}/api/rooms/${this.code}/ws`);
+    const socket = this.#road.dial();
+    if (!socket) return this.#updateLobby({ closed: "The line to the host is gone." });
     this.#socket = socket;
 
-    socket.addEventListener("open", () => {
-      const token = sessionStorage.getItem(tokenKey(this.code)) ?? undefined;
+    const greet = () => {
+      const token = this.#road.token.get() ?? undefined;
       this.#post({ type: "join", name: this.#name, token });
       this.#heard = true;
       this.#pingTimer = setInterval(() => {
@@ -137,7 +162,7 @@ export class OnlineSession implements Session {
         this.#heard = false;
         socket.send(PING);
       }, PING_EVERY_MS);
-    });
+    };
     socket.addEventListener("message", ({ data }) => {
       this.#heard = true;
       if (this.#socket === socket && data !== PONG) this.#receive(JSON.parse(data as string) as ServerMessage);
@@ -145,11 +170,13 @@ export class OnlineSession implements Session {
     socket.addEventListener("close", ({ code, reason }) => {
       if (this.#socket !== socket) return;
       if (!FINAL_CODES.includes(code)) return this.#lost(socket);
-      if (code !== CLOSE.replaced) sessionStorage.removeItem(tokenKey(this.code));
+      if (code !== CLOSE.replaced) this.#road.token.clear();
       this.close();
       this.#store.update({ connected: false, acting: null });
       this.#updateLobby({ closed: reason || "The room closed." });
     });
+    if (socket.readyState === WebSocket.OPEN) greet();
+    else socket.addEventListener("open", greet);
   }
 
   #lost(socket: WebSocket) {
@@ -165,7 +192,7 @@ export class OnlineSession implements Session {
   #receive(message: ServerMessage) {
     switch (message.type) {
       case "welcome":
-        if (message.token) sessionStorage.setItem(tokenKey(this.code), message.token);
+        if (message.token) this.#road.token.set(message.token);
         else this.#store.update({ notice: { text: "You came too late to play. The next game has a seat for you." } });
         this.#retryIn = RETRY_MS.first;
         this.#log = [];
