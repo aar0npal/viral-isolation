@@ -7,6 +7,9 @@ export default defineConfig({
     name,
     entrypoint: "./worker/index.ts",
     compatibilityDate: "2026-12-01",
+    domains: ["viral-isolation.aaronpal.me"],
+    // Links shared before the game had its own address still work.
+    workersDev: true,
     assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/", "/api/*", "/daily", "/room/*"] },
     env: {
       ASSETS: bindings.assets(),
