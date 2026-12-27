@@ -148,7 +148,7 @@ export function itemTargets(state: GameState, item: ItemId): Player[] {
   const player = currentPlayer(state);
   const others = Object.values(state.players).filter((other) => other.id !== player.id && isActive(other));
   if (item === "swapper") return inHouse(player) ? [] : others.filter((other) => !inHouse(other));
-  if (item === "summoner") return inHouse(player) ? [] : others.filter(isSurvivor);
+  if (item === "summoner") return inHouse(player) && state.rules.indoors === false ? [] : others.filter(isSurvivor);
   return [];
 }
 

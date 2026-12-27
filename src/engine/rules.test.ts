@@ -148,11 +148,14 @@ describe("items", () => {
     expect(() => act(hidden, "a", use("swapper", "b"))).toThrow(RuleError);
   });
 
-  test("summoner reaches into houses, but does not work from one", () => {
+  test("summoner reaches into houses, and works from one unless the table plays by the book", () => {
     const state = act(setup({ a: { items: ["summoner"] }, b: { pos: "h8" } }), "a", use("summoner", "b"));
     expect(survivor(state, "b").pos).toBe("d1");
-    const inside = setup({ a: { items: ["summoner"], pos: "h8" } });
-    expect(() => act(inside, "a", use("summoner", "b"))).toThrow(RuleError);
+    const inside = setup({ a: { items: ["summoner", "cure"], pos: "h8" }, b: { infected: true } });
+    const cured = act(inside, "a", use("summoner", "b"), { type: "cure", target: "b" });
+    expect(survivor(cured, "b")).toMatchObject({ pos: "h8", infected: false, visited: [] });
+    const strict = { ...inside, rules: { indoors: false } };
+    expect(() => act(strict, "a", use("summoner", "b"))).toThrow(RuleError);
   });
 
   test("keycards come only from your own house, not from the deck", () => {

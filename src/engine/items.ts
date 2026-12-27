@@ -58,7 +58,7 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
     id: "summoner",
     name: "Summoner",
     count: 5,
-    effect: "Bring another survivor to your node.",
+    effect: "Bring another survivor to your node, even an infected one.",
     when: "Before rolling",
   },
 };

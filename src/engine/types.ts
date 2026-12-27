@@ -96,6 +96,8 @@ export type LogEntry = { id: number; round: number } & (
 
 /** Changes to the printed rules that a table agrees on before the game. */
 export interface HouseRules {
+  /** The Summoner works from inside a house, unlike in the printed rules. On unless somebody turns it off. */
+  indoors?: boolean | undefined;
   /** Every keycard house is known from the first round. */
   known?: boolean | undefined;
   /** Purple nodes stay quiet. */

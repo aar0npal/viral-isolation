@@ -10,7 +10,10 @@ export const TIPS: readonly { picture: string; text: string }[] = [
   { picture: "/cards/trap.webp", text: "Leave a bear trap behind you. The Viral's turn ends when it steps in." },
   { picture: "/cards/adrenaline.webp", text: "Adrenaline doubles your roll. Save it for the run to the exit." },
   { picture: "/cards/swapper.webp", text: "Swap places with the Viral when your friends are in trouble." },
-  { picture: "/cards/summoner.webp", text: "Summon an infected friend to your node, then cure them." },
+  {
+    picture: "/cards/summoner.webp",
+    text: "Summon an infected friend to your node, then cure them. It works from inside a house too.",
+  },
   {
     picture: "/cards/food.webp",
     text: "Purple nodes start a random event. Food gives you an extra die to walk past them.",

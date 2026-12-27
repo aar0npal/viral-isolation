@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getNode } from "../board/board";
 import type { ItemId, Survivor } from "../engine";
 import { ITEMS } from "../engine";
 import { Button } from "../ui/Button";
@@ -71,19 +72,32 @@ export function Hand({ survivor, onPlay, verb = "Use" }: HandProps) {
           <li className="text-bone/70 pb-2 text-base phone:hidden">No cards yet. Houses hide some.</li>
         )}
       </ul>
-      {reading && <CardDialog item={reading} verb={verb} play={onPlay(reading)} onClose={() => setReading(null)} />}
+      {reading && (
+        <CardDialog
+          item={reading}
+          verb={verb}
+          play={onPlay(reading)}
+          indoors={getNode(survivor.pos).kind === "house"}
+          onClose={() => setReading(null)}
+        />
+      )}
     </>
   );
 }
+
+/** Cards that wait until their owner is back outside. The Summoner does so only at some tables. */
+const OUTSIDE: ReadonlySet<ItemId> = new Set<ItemId>(["swapper", "trap", "summoner"]);
 
 interface CardDialogProps {
   item: ItemId;
   verb: string;
   play: (() => void) | null;
+  /** Its owner stands in a house, where some cards do nothing. */
+  indoors: boolean;
   onClose: () => void;
 }
 
-function CardDialog({ item, verb, play, onClose }: CardDialogProps) {
+function CardDialog({ item, verb, play, indoors, onClose }: CardDialogProps) {
   const { name, effect, when } = ITEMS[item];
   return (
     <Dialog title={name} onClose={onClose}>
@@ -107,7 +121,7 @@ function CardDialog({ item, verb, play, onClose }: CardDialogProps) {
               onClose();
             }}
           >
-            {play ? verb : "Not now"}
+            {play ? verb : indoors && OUTSIDE.has(item) ? "Not inside a house" : "Not now"}
           </Button>
         </div>
       </div>

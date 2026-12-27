@@ -7,6 +7,7 @@ import { Icon } from "../ui/Icon";
 import { Segmented } from "../ui/Segmented";
 
 const HOUSE_RULES: Record<keyof HouseRules, string> = {
+  indoors: "The Summoner works from inside a house",
   dark: `Darkness: you see the Viral only within ${SIGHT} steps`,
   known: "Everybody knows where the keycards are",
   calm: "Nothing happens on purple nodes",
@@ -14,13 +15,18 @@ const HOUSE_RULES: Record<keyof HouseRules, string> = {
   fierce: "The Viral mutates twice as fast",
 };
 const RULES = Object.entries(HOUSE_RULES) as [keyof HouseRules, string][];
+/** The one rule that is on until somebody turns it off. */
+const isOn = (rules: HouseRules, rule: keyof HouseRules) => rules[rule] ?? rule === "indoors";
 
-/** The rules in force, in words. */
-export const rulesInForce = (rules: HouseRules) => RULES.flatMap(([rule, label]) => (rules[rule] ? [label] : []));
+/** What this table plays differently from any other, in words. */
+export const rulesInForce = (rules: HouseRules) => [
+  ...(rules.indoors === false ? ["The Summoner does not work from inside a house"] : []),
+  ...RULES.flatMap(([rule, label]) => (rule !== "indoors" && rules[rule] ? [label] : [])),
+];
 
 export function HouseRulesForm({ rules, onChange }: { rules: HouseRules; onChange: (rules: HouseRules) => void }) {
   return (
-    <details className="group" open={Object.values(rules).some(Boolean)}>
+    <details className="group" open={RULES.some(([rule]) => rules[rule] !== undefined)}>
       <summary className="text-bone/75 hover:text-bone flex min-h-11 cursor-pointer list-none items-center gap-2 text-lg font-semibold [&::-webkit-details-marker]:hidden">
         <Icon name="back" className="size-5 rotate-180 transition-transform group-open:-rotate-90" />
         House rules
@@ -29,7 +35,7 @@ export function HouseRulesForm({ rules, onChange }: { rules: HouseRules; onChang
         <Check
           key={rule}
           label={label}
-          value={rules[rule] ?? false}
+          value={isOn(rules, rule)}
           onChange={(on) => onChange({ ...rules, [rule]: on })}
         />
       ))}

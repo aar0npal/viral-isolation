@@ -236,8 +236,14 @@ export function RuleBook() {
         </Section>
 
         <Section index={7}>
-          <p className="max-w-prose">These are not in the box. Turn them on when you set up a game.</p>
+          <p className="max-w-prose">
+            These are not in the box. Switch them when you set up a game. Only the first one is on from the start.
+          </p>
           <Points>
+            <li>
+              <strong>Summoner indoors:</strong> you may use the Summoner from inside a house, and cure whoever arrives.
+              The box says you have to stand outside.
+            </li>
             <li>
               <strong>Darkness:</strong> healthy survivors see the Viral only while it is within {SIGHT} steps of one of
               them. After that, a mark shows where it was last seen.

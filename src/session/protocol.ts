@@ -50,6 +50,7 @@ export const actionSchema: z.ZodType<Action> = z.discriminatedUnion("type", [
 export const rulesSchema = z.object({
   known: z.boolean().optional(),
   calm: z.boolean().optional(),
+  indoors: z.boolean().optional(),
   dark: z.boolean().optional(),
   scarce: z.boolean().optional(),
   fierce: z.boolean().optional(),
