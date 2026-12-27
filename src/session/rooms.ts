@@ -18,6 +18,7 @@ export function heldRoom(): string | null {
 export async function createRoom(): Promise<string> {
   const response = await fetch("/api/rooms", { method: "POST" }).catch(() => null);
   if (response?.status === 429) throw new Error("Too many new rooms. Wait a minute, then try again.");
+  if (response?.status === 503) throw new Error("Online play is full for now. Try again later, or play against bots.");
   if (!response?.ok) throw new Error("Could not reach the server. Check your connection and try again.");
   return ((await response.json()) as { code: string }).code;
 }

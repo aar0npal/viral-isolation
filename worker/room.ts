@@ -29,6 +29,8 @@ import {
 
 /** Same rhythm as a local game. */
 const BOT_DELAY = { step: 330, other: 900 };
+/** When an alarm picks up the bots' turn, should the object restart and lose its timer. */
+const RESCUE_MS = 10_000;
 const GRACE_MS = 20_000;
 const IDLE_MS = 24 * 60 * 60 * 1000;
 const MAX_SOCKETS = 16;
@@ -40,8 +42,6 @@ interface RoomData {
   game: SavedGame | null;
   /** When each missing person's seat goes to a bot. */
   grace: Record<string, number>;
-  /** When the next bot move is due. */
-  botAt: number | null;
   clock: Clock | null;
   touchedAt: number;
 }
@@ -51,6 +51,7 @@ export class Room extends DurableObject<Env> {
   #room: RoomData | null;
   /** The lobby each socket saw last. Lost while the object sleeps, which only costs one extra message. */
   #seen = new WeakMap<WebSocket, string>();
+  #botTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -61,16 +62,9 @@ export class Room extends DurableObject<Env> {
   /** Claims this code. False if a room already lives here. */
   async create(code: string): Promise<boolean> {
     if (this.#room) return false;
-    this.#room = {
-      lobby: createLobby(code),
-      state: null,
-      game: null,
-      grace: {},
-      botAt: null,
-      clock: null,
-      touchedAt: Date.now(),
-    };
-    await this.#save();
+    const room = { lobby: createLobby(code), state: null, game: null, grace: {}, clock: null, touchedAt: Date.now() };
+    await this.#store(room);
+    this.#room = room;
     return true;
   }
 
@@ -103,10 +97,8 @@ export class Room extends DurableObject<Env> {
       return send(socket, { type: "notice", text: error.message });
     }
     room.touchedAt = Date.now();
-    this.#wind(room);
     this.#room = room;
-    this.#broadcast(room);
-    await this.#save();
+    await this.#settle(room);
   }
 
   override async webSocketClose(socket: WebSocket, code: number) {
@@ -139,14 +131,7 @@ export class Room extends DurableObject<Env> {
     }
 
     room.clock = ring(room.clock, now);
-    if (room.state && room.botAt !== null && room.botAt <= now) {
-      const bot = nextBot(room);
-      if (bot) move(room, bot, chooseAction(room.state, bot, room.lobby.level));
-      room.botAt = null;
-    }
-    this.#wind(room);
-    this.#broadcast(room);
-    await this.#save();
+    await this.#settle(room);
   }
 
   #handle(room: RoomData, socket: WebSocket, message: ClientMessage) {
@@ -173,7 +158,6 @@ export class Room extends DurableObject<Env> {
       room.state = null;
       room.game = null;
       lobby.again = [];
-      room.botAt = null;
       for (const seat of lobby.seats.filter((other) => !other.bot && !this.#isConnected(other.id))) {
         delete room.grace[seat.id];
         removePerson(lobby, seat.id);
@@ -279,9 +263,7 @@ export class Room extends DurableObject<Env> {
       room.grace[tie.seat] = Date.now() + GRACE_MS;
     }
     room.touchedAt = Date.now();
-    this.#wind(room);
-    this.#broadcast(room);
-    await this.#save();
+    await this.#settle(room);
   }
 
   /** Runs the clock only while other people wait. */
@@ -356,21 +338,60 @@ export class Room extends DurableObject<Env> {
     this.ctx.storage.kv.put("listing", said);
   }
 
-  /** Stores the room and sets the one alarm to whatever is due next. */
-  async #save() {
-    const room = this.#room;
-    if (!room) return;
-    const now = Date.now();
-    const bot = nextBot(room);
-    // Bots wait while nobody is watching.
-    if (!bot || !room.state || this.#sockets().length === 0) room.botAt = null;
-    else room.botAt ??= now + (chooseAction(room.state, bot).type === "step" ? BOT_DELAY.step : BOT_DELAY.other);
+  /** Tells everybody what changed, sets the next bot going and keeps the result. */
+  async #settle(room: RoomData) {
+    this.#show(room);
+    try {
+      await this.#store(room);
+    } catch (error) {
+      // Storage has a daily limit. The game can go on from memory without it.
+      console.error("Could not save the room.", error);
+    }
+  }
 
-    this.ctx.storage.kv.put("room", room);
+  #show(room: RoomData) {
+    this.#wind(room);
+    this.#broadcast(room);
+    const bot = this.#botToMove(room);
+    if (!bot || !room.state) {
+      if (this.#botTimer !== null) clearTimeout(this.#botTimer);
+      this.#botTimer = null;
+      return;
+    }
+    const pause = chooseAction(room.state, bot).type === "step" ? BOT_DELAY.step : BOT_DELAY.other;
+    this.#botTimer ??= setTimeout(() => void this.#moveBot(), pause);
+  }
+
+  /**
+   * Moves one bot. Bots always choose the same move in the same position, so a room that restarts
+   * plays their turn again from the last save. That is why only the end of their turn is stored.
+   */
+  async #moveBot() {
+    this.#botTimer = null;
+    const room = this.#room;
+    const bot = room && this.#botToMove(room);
+    if (!bot || !room.state) return;
+    move(room, bot, chooseAction(room.state, bot, room.lobby.level));
+    if (nextBot(room)) this.#show(room);
+    else await this.#settle(room);
+  }
+
+  /** Bots wait while nobody is watching. */
+  #botToMove(room: RoomData) {
+    return this.#sockets().length > 0 ? nextBot(room) : undefined;
+  }
+
+  /** Writes the room down. An alarm that rings too early only looks around and sets the next one. */
+  async #store(room: RoomData) {
+    const { storage } = this.ctx;
+    storage.kv.put("room", room);
     const due = [...Object.values(room.grace), room.touchedAt + IDLE_MS];
-    if (room.botAt !== null) due.push(room.botAt);
+    if (this.#botToMove(room)) due.push(Date.now() + RESCUE_MS);
     if (room.clock?.at != null) due.push(room.clock.at);
-    await this.ctx.storage.setAlarm(Math.max(now, Math.min(...due)));
+    const next = Math.min(...due);
+    const alarm = await storage.getAlarm();
+    // Every new alarm counts as a write, and the free plan has a daily limit for the whole account.
+    if (alarm === null || next < alarm) await storage.setAlarm(next);
     await this.#announce(room);
   }
 }

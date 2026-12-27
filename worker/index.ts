@@ -38,9 +38,14 @@ async function mayPass(request: Request, limiter: RateLimit): Promise<boolean> {
 async function createRoom(request: Request, env: Env): Promise<Response> {
   if (!(await mayPass(request, env.NEW_ROOMS)))
     return problem(429, "Too many new rooms. Wait a minute, then try again.");
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const code = randomCode();
-    if (await env.ROOM.getByName(code).create(code)) return Response.json({ code }, { status: 201 });
+  try {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const code = randomCode();
+      if (await env.ROOM.getByName(code).create(code)) return Response.json({ code }, { status: 201 });
+    }
+  } catch (error) {
+    // Most likely the daily storage limit.
+    console.error("Could not open a room.", error);
   }
   return problem(503, "No free room codes. Try again.");
 }

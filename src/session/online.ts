@@ -17,7 +17,7 @@ export interface LobbySnapshot {
   closed: string | null;
 }
 
-const RETRY_MS = { first: 500, max: 10_000 };
+const RETRY_MS = { first: 500, max: 60_000 };
 const PING_EVERY_MS = 25_000;
 const FINAL_CODES: readonly number[] = Object.values(CLOSE);
 
