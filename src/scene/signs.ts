@@ -70,6 +70,42 @@ export function keycap(label: string) {
   return texture;
 }
 
+const FRAMES = 4;
+let dots: CanvasTexture | null = null;
+/** A balloon with three dots that rise one after another. Four pictures side by side; `offset.x` picks one. */
+export function thinking() {
+  if (dots) return dots;
+  const canvas = document.createElement("canvas");
+  canvas.width = SIZE * FRAMES;
+  canvas.height = SIZE;
+  const pen = canvas.getContext("2d")!;
+  for (let frame = 0; frame < FRAMES; frame++) {
+    const left = frame * SIZE;
+    const balloon = new Path2D();
+    balloon.roundRect(left + 8, 22, SIZE - 16, 66, 33);
+    balloon.moveTo(left + 52, 84);
+    balloon.lineTo(left + 64, 112);
+    balloon.lineTo(left + 76, 84);
+    pen.lineWidth = 11;
+    pen.lineJoin = "round";
+    pen.strokeStyle = "#050407";
+    pen.stroke(balloon);
+    pen.fillStyle = "#fff";
+    // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- a canvas, not an array
+    pen.fill(balloon);
+    pen.fillStyle = "#050407";
+    for (let dot = 0; dot < 3; dot++) {
+      pen.beginPath();
+      pen.arc(left + 38 + dot * 26, dot === frame ? 46 : 56, 8.5, 0, Math.PI * 2);
+      pen.fill();
+    }
+  }
+  dots = new CanvasTexture(canvas);
+  dots.colorSpace = SRGBColorSpace;
+  dots.repeat.x = 1 / FRAMES;
+  return dots;
+}
+
 export interface Sign {
   map: CanvasTexture;
   /** Width for a height of one. */

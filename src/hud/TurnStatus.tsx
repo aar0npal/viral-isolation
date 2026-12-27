@@ -39,7 +39,7 @@ interface TurnStatusProps {
   clock: SessionSnapshot["clock"];
 }
 
-/** Says whose turn it is, for as long as it lasts. */
+/** Your turn, for as long as it lasts, and what the table waits for when the board does not show it. */
 export function TurnStatus({ view, me, shared, clock }: TurnStatusProps) {
   const seconds = useTimeLeft(clock?.at ?? null);
   const late = seconds !== null && seconds <= SHOW_BELOW_S;
@@ -49,6 +49,9 @@ export function TurnStatus({ view, me, shared, clock }: TurnStatusProps) {
   }, [hurry]);
   const botPlays = clock !== null && clock.at === null;
 
+  // Dots over their head or the steps they have left say the rest.
+  const visible = late || botPlays || view.phase.kind === "defend";
+  if (!me && !visible) return <p className="sr-only">{waitingFor(view)}</p>;
   if (!me)
     return (
       <div className="bg-night/90 animate-fade flex items-center gap-2 rounded-full border-2 border-black py-1 pr-4 pl-1.5">

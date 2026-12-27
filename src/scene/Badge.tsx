@@ -2,17 +2,19 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group, Sprite } from "three";
 import { MathUtils, Vector2 } from "three";
-import { coin } from "./signs";
+import { coin, thinking } from "./signs";
 
 const SIZE = 0.95;
 const CENTRE = new Vector2(1.15, 0.2);
 
-/** Floats over whoever takes their turn: the steps they have left, or an arrow while they still have to roll. */
-export type BadgeKind = { steps: number } | "arrow";
+/** Floats over whoever takes their turn: the steps they have left, an arrow while you still have to roll, or dots while somebody else thinks. */
+export type BadgeKind = { steps: number } | "arrow" | "dots";
 
 /** `lift` makes room for a speech balloon. */
 export function Badge({ kind, lift }: { kind: BadgeKind; lift: boolean }) {
   if (kind === "arrow") return <Arrow />;
+  // Nobody thinks and talks at once.
+  if (kind === "dots") return lift ? null : <Dots />;
   return <Coin steps={kind.steps} lift={lift} />;
 }
 
@@ -30,6 +32,21 @@ function Coin({ steps, lift }: { steps: number; lift: boolean }) {
     // Up and to the left, so it never covers the key of the node behind.
     <sprite ref={ref} position={[0, lift ? 2.5 : 1.5, 0]} center={CENTRE} renderOrder={3} raycast={() => null}>
       <spriteMaterial map={coin(steps)} depthTest={false} />
+    </sprite>
+  );
+}
+
+const DOTS_A_SECOND = 4;
+
+function Dots() {
+  const ref = useRef<Sprite>(null);
+  useFrame(({ clock }) => {
+    if (ref.current?.material.map)
+      ref.current.material.map.offset.x = (Math.floor(clock.elapsedTime * DOTS_A_SECOND) % 4) / 4;
+  });
+  return (
+    <sprite ref={ref} position={[0, 2.05, 0]} scale={1.15} renderOrder={3} raycast={() => null}>
+      <spriteMaterial map={thinking()} depthTest={false} />
     </sprite>
   );
 }

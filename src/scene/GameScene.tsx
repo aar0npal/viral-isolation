@@ -3,7 +3,7 @@ import type { Ref } from "react";
 import { Suspense, useCallback, useState } from "react";
 import type { NodeId } from "../board/board";
 import type { GameView, Player, PlayerId, Routes } from "../engine";
-import { isActive, isSurvivor, survivors, viral } from "../engine";
+import { actors, isActive, isSurvivor, survivors, viral } from "../engine";
 import { useSettings } from "../ui/settings";
 import { actsFor } from "./acts";
 import { Lights, Motes, Rain } from "./Atmosphere";
@@ -113,16 +113,17 @@ export function GameScene({
   const acts = state.log
     .slice(-6)
     .flatMap((entry) => actsFor(entry, viralId).map(({ who, act }) => ({ id: entry.id, who, act })));
+  const awaited = actors(state);
   const simple = useSettings().graphics === "simple";
   const [warm, setWarm] = useState(false);
   const wake = useCallback(() => setWarm(true), []);
   const { phase } = state;
-  const badge: BadgeKind | null =
-    phase.kind === "moving"
-      ? { steps: phase.steps }
-      : phase.kind === "ready" && activeId === state.viewer
-        ? "arrow"
-        : null;
+  const badgeOf = (id: PlayerId): BadgeKind | null => {
+    if (phase.kind === "moving") return id === activeId ? { steps: phase.steps } : null;
+    if (!awaited.includes(id)) return null;
+    if (id !== state.viewer) return "dots";
+    return phase.kind === "ready" ? "arrow" : null;
+  };
   const crowds = byNode(players);
   const viewed = state.players[activeId ?? ""];
   const searched = viewed && isSurvivor(viewed) ? viewed.visited : [];
@@ -163,7 +164,7 @@ export function GameScene({
             active={player.id === activeId}
             night={night}
             onInspect={choice ? null : () => onInspect(player)}
-            badge={player.id === activeId ? badge : null}
+            badge={badgeOf(player.id)}
             acts={acts.findLast((other) => other.who === player.id) ?? null}
             says={speech.find((line) => line.who === player.id) ?? null}
           />
