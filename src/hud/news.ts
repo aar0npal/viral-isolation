@@ -11,10 +11,10 @@ export function lastSeen(log: readonly LogEntry[], me: string): number {
   return turns[mine + 1]?.id ?? 0;
 }
 
-/** Newest round first, but every round reads from top to bottom. */
+/** The newest on top, in every round and between them. */
 export function byRound(log: readonly LogEntry[]): { round: number; entries: LogEntry[] }[] {
   const shown = log.filter((entry) => entry.type !== "round" && entry.type !== "turn");
   return [...Map.groupBy(shown, (entry) => entry.round)]
-    .map(([round, entries]) => ({ round, entries }))
+    .map(([round, entries]) => ({ round, entries: entries.toReversed() }))
     .toSorted((a, b) => b.round - a.round);
 }

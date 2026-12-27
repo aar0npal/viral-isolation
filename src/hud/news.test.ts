@@ -21,9 +21,9 @@ test("a player missed everything since their own turn ended", () => {
   expect(lastSeen(evening, "nobody")).toBe(2);
 });
 
-test("the log starts with the newest round and leaves out the turns", () => {
+test("the log starts with the newest entry and leaves out the turns", () => {
   expect(byRound(evening).map(({ round, entries }) => [round, entries.map((entry) => entry.type)])).toEqual([
-    [1, ["house", "roll"]],
+    [1, ["roll", "house"]],
   ]);
 });
 
